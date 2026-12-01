@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Compass, HeartHandshake, SlidersHorizontal, MessageCircle } from 'lucide-react';
+import { Home, Sparkles, Search, MessageCircle } from 'lucide-react';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getStoredUserPhoto } from '@/lib/auth';
 
@@ -68,11 +68,10 @@ export default function DashboardBottomNav({
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[999] lg:hidden px-3 pb-[max(env(safe-area-inset-bottom,0px),10px)] pt-1 pointer-events-none select-none">
-      {/* SIGNATURE DETACHED FLOATING MIDNIGHT-PLUM GLASS DOCK */}
-      <nav className="max-w-md mx-auto bg-[#1A1025]/95 backdrop-blur-xl rounded-[26px] border border-white/12 shadow-[0_14px_38px_rgba(26,16,37,0.38)] px-1.5 py-1.5 grid grid-cols-5 items-center pointer-events-auto touch-manipulation">
+    <div className="fixed bottom-0 left-0 right-0 z-[999] bg-white/98 backdrop-blur-xl border-t border-slate-200/80 lg:hidden shadow-[0_-4px_25px_rgba(0,0,0,0.08)] pb-[max(env(safe-area-inset-bottom,0px),4px)] touch-manipulation select-none pointer-events-auto">
+      <div className="grid grid-cols-5 items-center h-16 px-1">
 
-        {/* 1. DISCOVER */}
+        {/* 1. HOME */}
         <Link
           href="/dashboard"
           prefetch={true}
@@ -80,19 +79,21 @@ export default function DashboardBottomNav({
             setActiveTabOverride('home');
             recordBrowseLocation('/dashboard');
           }}
-          className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all active:scale-92 cursor-pointer ${
-            isHome
-              ? 'bg-gradient-to-r from-[#E21E5B] to-[#AD1457] text-white shadow-md shadow-rose-600/30'
-              : 'text-white/65 hover:text-white'
+          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 flex flex-col items-center justify-center py-1 cursor-pointer ${
+            isHome ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <Compass size={20} className={isHome ? 'stroke-[2.4]' : 'stroke-[1.9]'} />
-          <span className={`text-[10px] mt-0.5 tracking-tight ${isHome ? 'font-extrabold text-white' : 'font-semibold'}`}>
-            Discover
+          <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
+            isHome ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
+          }`}>
+            <Home size={20} className={isHome ? 'stroke-[2.5]' : 'stroke-[1.9]'} />
+          </div>
+          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isHome ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+            Home
           </span>
         </Link>
 
-        {/* 2. RISHTA BOX */}
+        {/* 2. PROPOSALS / ACTIVITY */}
         <Link
           href="/dashboard/activity"
           prefetch={true}
@@ -100,26 +101,26 @@ export default function DashboardBottomNav({
             setActiveTabOverride('activity');
             recordBrowseLocation('/dashboard/activity');
           }}
-          className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all active:scale-92 cursor-pointer ${
-            isActivity
-              ? 'bg-gradient-to-r from-[#E21E5B] to-[#AD1457] text-white shadow-md shadow-rose-600/30'
-              : 'text-white/65 hover:text-white'
+          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 relative flex flex-col items-center justify-center py-1 cursor-pointer ${
+            isActivity ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className="relative">
-            <HeartHandshake size={20} className={isActivity ? 'stroke-[2.4]' : 'stroke-[1.9]'} />
+          <div className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
+            isActivity ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
+          }`}>
+            <Sparkles size={20} className={isActivity ? 'stroke-[2.5]' : 'stroke-[1.9]'} />
             {unreadCount > 0 && !isActivity && (
-              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] bg-[#E21E5B] text-white text-[9px] font-black rounded-full flex items-center justify-center px-1 border border-[#1A1025] shadow-xs">
+              <span className="absolute -top-0.5 -right-1 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight ${isActivity ? 'font-extrabold text-white' : 'font-semibold'}`}>
-            Rishta
+          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isActivity ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+            Proposals
           </span>
         </Link>
 
-        {/* 3. EXPLORE / SEARCH */}
+        {/* 3. SEARCH */}
         <Link
           href="/dashboard/find-match"
           prefetch={true}
@@ -127,19 +128,21 @@ export default function DashboardBottomNav({
             setActiveTabOverride('search');
             recordBrowseLocation('/dashboard/find-match');
           }}
-          className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all active:scale-92 cursor-pointer ${
-            isSearch
-              ? 'bg-gradient-to-r from-[#E21E5B] to-[#AD1457] text-white shadow-md shadow-rose-600/30'
-              : 'text-white/65 hover:text-white'
+          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 flex flex-col items-center justify-center py-1 cursor-pointer ${
+            isSearch ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <SlidersHorizontal size={20} className={isSearch ? 'stroke-[2.4]' : 'stroke-[1.9]'} />
-          <span className={`text-[10px] mt-0.5 tracking-tight ${isSearch ? 'font-extrabold text-white' : 'font-semibold'}`}>
-            Explore
+          <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
+            isSearch ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
+          }`}>
+            <Search size={20} className={isSearch ? 'stroke-[2.5]' : 'stroke-[1.9]'} />
+          </div>
+          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isSearch ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+            Search
           </span>
         </Link>
 
-        {/* 4. SALAAM / CHAT */}
+        {/* 4. CHAT */}
         <Link
           href="/dashboard/messages"
           prefetch={true}
@@ -147,26 +150,26 @@ export default function DashboardBottomNav({
             setActiveTabOverride('chat');
             recordBrowseLocation('/dashboard/messages');
           }}
-          className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all active:scale-92 cursor-pointer ${
-            isChat
-              ? 'bg-gradient-to-r from-[#E21E5B] to-[#AD1457] text-white shadow-md shadow-rose-600/30'
-              : 'text-white/65 hover:text-white'
+          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 relative flex flex-col items-center justify-center py-1 cursor-pointer ${
+            isChat ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className="relative">
+          <div className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
+            isChat ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
+          }`}>
             <MessageCircle size={20} className={isChat ? 'stroke-[2.4]' : 'stroke-[1.9]'} />
             {unreadChatCount > 0 && !isChat && (
-              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] bg-amber-400 text-slate-950 text-[9px] font-black rounded-full flex items-center justify-center px-1 border border-[#1A1025] shadow-xs">
+              <span className="absolute -top-0.5 -right-1 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
                 {unreadChatCount > 99 ? '99+' : unreadChatCount}
               </span>
             )}
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight ${isChat ? 'font-extrabold text-white' : 'font-semibold'}`}>
-            Salaam
+          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isChat ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+            Chat
           </span>
         </Link>
 
-        {/* 5. ACCOUNT / MY PROFILE */}
+        {/* 5. PROFILE */}
         <Link
           href="/dashboard/my-profile"
           prefetch={true}
@@ -174,32 +177,32 @@ export default function DashboardBottomNav({
             setActiveTabOverride('profile');
             recordBrowseLocation('/dashboard/my-profile');
           }}
-          className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all active:scale-92 cursor-pointer ${
-            isProfile
-              ? 'bg-gradient-to-r from-[#E21E5B] to-[#AD1457] text-white shadow-md shadow-rose-600/30'
-              : 'text-white/65 hover:text-white'
+          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 flex flex-col items-center justify-center py-1 cursor-pointer ${
+            isProfile ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className={`w-5 h-5 rounded-lg overflow-hidden border transition-all ${
-            isProfile ? 'border-white ring-1 ring-white/50' : 'border-white/30'
-          }`}>
-            {mounted ? (
-              <img
-                src={userPhoto}
-                alt="Account"
-                className="w-full h-full object-cover object-top"
-                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-              />
-            ) : (
-              <div className="w-full h-full bg-white/20" />
-            )}
+          <div className="relative w-9 h-9 flex items-center justify-center pointer-events-none">
+            <div className={`w-7 h-7 rounded-full overflow-hidden border-2 transition-all ${
+              isProfile ? 'border-[#e21e5b] ring-2 ring-[#e21e5b]/25' : 'border-slate-300'
+            }`}>
+              {mounted ? (
+                <img
+                  src={userPhoto}
+                  alt="Profile"
+                  className="w-full h-full object-cover object-top"
+                  onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                />
+              ) : (
+                <div className="w-full h-full bg-slate-200" />
+              )}
+            </div>
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight ${isProfile ? 'font-extrabold text-white' : 'font-semibold'}`}>
-            Account
+          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isProfile ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+            Profile
           </span>
         </Link>
 
-      </nav>
+      </div>
     </div>
   );
 }

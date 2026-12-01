@@ -492,7 +492,7 @@ export default function VIPCleanDashboardPage() {
   }, [activeTab, loadDashboardData]);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F5] font-sans text-slate-900 pb-28 pt-0 selection:bg-[#e21e5b] selection:text-white">
+    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#e21e5b] selection:text-white">
       <Toaster position="top-center" richColors duration={2000} />
 
       <style jsx global>{`
