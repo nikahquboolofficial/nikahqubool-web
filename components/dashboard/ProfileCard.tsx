@@ -1,12 +1,11 @@
 "use client";
 
 import Link from 'next/link';
-
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import React, { useState } from 'react';
-import { 
-  Heart, Bookmark, Lock, Check, X, MessageCircle, 
-  MapPin, GraduationCap, Briefcase, Loader2, CheckCircle2, Crown, Sparkles, ShieldCheck, Camera, Rocket
+import {
+  Heart, Bookmark, Check, X, MessageCircle, RotateCcw,
+  Loader2, Crown, Camera, Rocket, MapPin, Briefcase, Wallet, Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getOptimizedImageUrl, getFallbackPhoto } from '@/lib/imageUtils';
@@ -16,19 +15,19 @@ import { ProfileStatusIcons, checkIsVerified, checkIsPremium } from '@/component
 export interface ProfileCardProps {
   profile: any;
   actionLoading?: boolean;
-  actionLoadingType?: 'INTEREST' | 'SHORTLIST' | 'CHAT' | string | null;
+  actionLoadingType?: 'INTEREST' | 'UNDO_INTEREST' | 'SHORTLIST' | 'CHAT' | string | null;
   activeTab?: string;
   onInteraction: (receiverUserId: number, type: string, status?: string) => void;
   onViewProfile: (userId: number) => void;
   onInitiateChat?: (profile: any) => void;
 }
 
-export default function ProfileCard({ 
-  profile, 
-  actionLoading = false, 
+export default function ProfileCard({
+  profile,
+  actionLoading = false,
   actionLoadingType = null,
   activeTab = 'best-matches',
-  onInteraction, 
+  onInteraction,
   onViewProfile,
   onInitiateChat
 }: ProfileCardProps) {
@@ -71,15 +70,14 @@ export default function ProfileCard({
   );
 
   const rawPrivacy = String(profile.photoPrivacy || profile.PhotoPrivacy || 'All Members').toLowerCase().replace(/\s+/g, '');
-  const hasRequestedPhoto = Boolean(profile.hasRequestedPhoto ?? profile.HasRequestedPhoto);
   const rawPhotoReqStatus = String(
-    profile.photoRequestStatus || profile.PhotoRequestStatus || 
+    profile.photoRequestStatus || profile.PhotoRequestStatus ||
     profile.galleryRequestStatus || profile.GalleryRequestStatus || ''
   ).trim().toUpperCase();
 
   const isPhotoReqAccepted = (
-    rawPhotoReqStatus === 'ACCEPTED' || 
-    rawPhotoReqStatus === 'SENTACCEPTED' || 
+    rawPhotoReqStatus === 'ACCEPTED' ||
+    rawPhotoReqStatus === 'SENTACCEPTED' ||
     rawPhotoReqStatus === 'APPROVED' ||
     Boolean(profile.isPhotoReqAccepted ?? profile.IsPhotoReqAccepted)
   );
@@ -97,7 +95,7 @@ export default function ProfileCard({
 
   const rawPhoto = profile.mainPhotoUrl || profile.MainPhotoUrl || profile.photoUrl || profile.PhotoUrl || profile.mainPhoto || profile.MainPhoto || profile.profilePhoto || profile.ProfilePhoto || profile.avatarUrl || profile.AvatarUrl || (profile.userPhotos && profile.userPhotos[0]?.photoUrl) || (profile.UserPhotos && profile.UserPhotos[0]?.PhotoUrl);
   const photo = getOptimizedImageUrl(rawPhoto, userIdNum, profile.gender || profile.Gender);
-  
+
   const rawLocation = profile.location || profile.Location || profile.fullLocation || profile.FullLocation;
   const state = profile.stateName || profile.StateName || profile.currentStateName || profile.CurrentStateName || profile.state || profile.State || (rawLocation && rawLocation.includes(',') ? rawLocation.split(',')[1]?.trim() : '') || '';
   const city = profile.cityName || profile.CityName || profile.currentCityName || profile.CurrentCityName || profile.city || profile.City || profile.currentCity || profile.CurrentCity || (rawLocation && rawLocation.includes(',') ? rawLocation.split(',')[0]?.trim() : '') || '';
@@ -112,34 +110,30 @@ export default function ProfileCard({
 
   const displayName = profile.fullName || profile.FullName || profile.name || profile.Name || 'Member';
   const interestStatus = String(profile.interestStatus || profile.InterestStatus || 'None');
-  const isInterestSent = Boolean(
-    profile.isInterestSent || profile.IsInterestSent || 
-    interestStatus === 'SentPending' || interestStatus === 'Sent' || interestStatus === 'SENT'
-  );
-  const isInterestReceived = Boolean(
+  const isConnected = interestStatus === 'Accepted' || interestStatus === 'ACCEPTED';
+  const isInterestReceived = !isConnected && Boolean(
     profile.isInterestReceived || profile.IsInterestReceived ||
-    interestStatus === 'ReceivedPending' || interestStatus === 'Received' || 
+    interestStatus === 'ReceivedPending' || interestStatus === 'Received' ||
     interestStatus === 'RECEIVED' || interestStatus === 'SentToMe' || interestStatus === 'Incoming'
   );
-  const isConnected = interestStatus === 'Accepted' || interestStatus === 'ACCEPTED';
+  const isInterestSent = !isConnected && !isInterestReceived && Boolean(
+    profile.isInterestSent || profile.IsInterestSent ||
+    interestStatus === 'SentPending' || interestStatus === 'Sent' || interestStatus === 'SENT'
+  );
   const isShortlisted = Boolean(profile.isShortlisted || profile.IsShortlisted);
 
   const photosCount = Number(profile.photosCount || profile.PhotosCount || (profile.userPhotos?.length || (rawPhoto ? 1 : 0)));
-
-  // 📝 Line 2: Job/Profession • City, State • Sect/Caste (Exact target screenshot structure)
   const displayJob = job && job !== 'Professional' ? job : (edu && edu !== 'Education N/A' ? edu : 'Professional');
-  const displayCommunity = [sect, caste].filter(Boolean).join('/') || (sect || caste || 'Sunni');
-  const metaLine2 = [displayJob, displayLocation, displayCommunity].filter(Boolean).join(' • ');
+  const displayCommunity = [sect, caste].filter(Boolean).join(' • ') || (sect || caste || 'Sunni');
 
-  // 💰 Line 3: Income formatted cleanly: "Earns Rs. 20 - 35 Lakh"
   const formatIncome = (inc: any) => {
-    if (!inc || String(inc).trim() === '' || String(inc).toLowerCase().includes('no income')) {
-      return 'Earns Not Disclosed';
+    if (!inc || String(inc).trim() === '' || String(inc).toLowerCase().includes('no income') || String(inc).toLowerCase().includes('not disclosed')) {
+      return '';
     }
     const s = String(inc).trim();
-    if (s.toLowerCase().startsWith('earns')) return s;
-    if (s.toLowerCase().startsWith('rs') || s.startsWith('₹')) return `Earns ${s}`;
-    return `Earns Rs. ${s}`;
+    if (s.toLowerCase().startsWith('earns')) return s.replace(/^earns\s+/i, '');
+    if (s.toLowerCase().startsWith('rs') || s.startsWith('₹')) return s;
+    return `₹${s}`;
   };
   const displayIncome = formatIncome(rawIncome);
 
@@ -149,288 +143,300 @@ export default function ProfileCard({
       x: (Math.random() - 0.5) * 120
     }));
     setLocalHearts((prev) => [...prev, ...newHearts]);
-
     setTimeout(() => {
       setLocalHearts((prev) => prev.filter((h) => !newHearts.some((nh) => nh.id === h.id)));
-    }, 1600);
+    }, 1400);
   };
 
   return (
-    <article 
-      className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-300 relative group flex flex-col select-none border border-slate-800/40"
+    <article
+      className="bg-white rounded-[28px] overflow-hidden shadow-[0_10px_34px_rgba(26,16,37,0.08)] hover:shadow-[0_16px_42px_rgba(217,27,92,0.12)] transition-all duration-300 relative group flex flex-col select-none border border-rose-100/80"
       style={{ scrollSnapAlign: 'center', scrollSnapStop: 'always' }}
     >
-      {/* 🖼️ CARD MEDIA CONTAINER */}
-      <div className="relative w-full h-[min(540px,calc(100svh-175px))] sm:h-[500px] md:h-[515px] overflow-hidden select-none">
-        {/* 🔗 FULL CARD LINK (Opens profile instantly with prefetching) */}
-        <Link 
+      {/* 1. CLEAN UNOBSTRUCTED EDITORIAL PORTRAIT (ZERO BUTTONS COVERING THE PHOTO) */}
+      <div className="relative w-full aspect-[4/4.35] sm:aspect-[4/4.2] overflow-hidden bg-slate-900 select-none">
+        <Link
           href={`/dashboard/profile?userId=${userIdNum}`}
           prefetch={true}
           onClick={(e) => {
             e.preventDefault();
             onViewProfile(userIdNum);
           }}
-          className="absolute inset-0 z-10 block cursor-pointer touch-manipulation select-none active:brightness-95 transition-all duration-75"
+          className="absolute inset-0 z-10 block cursor-pointer touch-manipulation"
           aria-label={`View profile of ${displayName}`}
         />
-        {/* PHOTO & SKELETON LOADER */}
+
         {!isImgLoaded && (
-          <div className="absolute inset-0 bg-slate-900 animate-pulse flex items-center justify-center z-0">
-            <Loader2 size={32} className="animate-spin text-slate-600" />
+          <div className="absolute inset-0 bg-slate-100 animate-pulse flex items-center justify-center z-0">
+            <Loader2 size={28} className="animate-spin text-rose-300" />
           </div>
         )}
-        <img 
-          src={photo} 
+        <img
+          src={photo}
           alt={displayName}
           onLoad={() => setIsImgLoaded(true)}
-          className={`w-full h-full object-cover object-top transition-all duration-300 group-hover:scale-[1.03] ${
+          className={`w-full h-full object-cover object-top transition-all duration-500 group-hover:scale-[1.03] ${
             isImgLoaded ? 'opacity-100' : 'opacity-0'
-          } ${isPhotoHidden ? 'blur-2xl scale-110 opacity-75' : ''}`}
-          onError={(e) => { 
+          } ${isPhotoHidden ? 'blur-2xl scale-110 opacity-80' : ''}`}
+          onError={(e) => {
             const fallback = getFallbackPhoto(profile?.gender, profile?.userId || 1);
             if ((e.target as HTMLImageElement).src !== fallback) {
               (e.target as HTMLImageElement).src = fallback;
             }
             setIsImgLoaded(true);
-          }} 
-        />
-
-        {/* 🌓 EXACT NIKAH FOREVER GRADIENT OVERLAY (Seamless transparent to black) */}
-        <div 
-          className="absolute inset-x-0 bottom-0 pointer-events-none z-10"
-          style={{
-            height: '62%',
-            background: 'linear-gradient(rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 28%, rgba(0, 0, 0, 0.88) 72%, #000000 100%)'
           }}
         />
 
-        {/* 🟢 TOP LEFT: BOOSTED OR ONLINE BADGE */}
-        <div className="absolute top-3.5 left-3.5 z-20 pointer-events-none flex items-center gap-1.5">
+        {/* Delicate Soft Vignette Only at Very Bottom Edge for Name Legibility */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-2/5 pointer-events-none z-10"
+          style={{
+            background: 'linear-gradient(to top, rgba(20,12,28,0.86) 0%, rgba(20,12,28,0.35) 55%, rgba(20,12,28,0) 100%)'
+          }}
+        />
+
+        {/* Top-Left: Boosted / Online Status Chips */}
+        <div className="absolute top-3.5 left-3.5 z-20 pointer-events-none flex items-center gap-1.5 flex-wrap">
           {isProfileBoosted && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 via-rose-500 to-[#E21E5B] text-white text-[11px] font-black tracking-tight shadow-[0_2px_10px_rgba(226,30,91,0.5)] border border-white/20 animate-pulse">
-              <Rocket size={12} className="fill-white" />
-              Boosted
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-[#D91B5C] to-[#9D174D] text-white text-[10px] font-black tracking-wide uppercase shadow-md border border-white/25">
+              <Rocket size={11} className="fill-white" />
+              Featured
             </span>
           )}
           {isOnline && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white text-[11px] font-semibold tracking-tight shadow-md">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Online
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-md text-slate-900 text-[10px] font-extrabold shadow-sm border border-white">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              Active Now
             </span>
           )}
         </div>
 
-        {/* 📸 TOP RIGHT: GALLERY COUNT / VERIFIED BADGE */}
+        {/* Top-Right: Photo Counter + VIP Royal Crest */}
         <div className="absolute top-3.5 right-3.5 z-20 pointer-events-none flex items-center gap-1.5">
           {photosCount > 1 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white text-[11px] font-bold shadow-md">
-              <Camera size={13} className="text-white/90" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1A1025]/70 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold shadow-sm">
+              <Camera size={12} />
               {photosCount}
             </span>
           )}
           {isTargetPremium && (
-            <span title="VIP Premium Member" className="w-7 h-7 rounded-full bg-black/50 backdrop-blur-md border border-amber-300/50 text-amber-300 flex items-center justify-center shadow-md">
-              <Crown size={14} className="fill-amber-300" />
+            <span
+              title="Nikah Qubool VIP"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 text-[10px] font-black shadow-md"
+            >
+              <Crown size={11} className="fill-slate-950" />
+              VIP
             </span>
           )}
         </div>
 
-        {/* 💖 LOCAL RISING HEARTS ANIMATION */}
+        {/* Rising Hearts Celebration Burst */}
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
           <AnimatePresence>
             {localHearts.map((heart) => (
               <motion.div
                 key={heart.id}
-                initial={{ opacity: 1, bottom: '60px', left: '50%', x: heart.x, scale: 0.5 }}
-                animate={{ 
-                  opacity: [1, 1, 0], 
-                  bottom: '260px', 
-                  x: heart.x * 2.2, 
-                  scale: [0.5, 1.4, 1.8],
-                  rotate: [0, -15, 15, 0]
+                initial={{ opacity: 1, bottom: '20px', left: '50%', x: heart.x, scale: 0.45 }}
+                animate={{
+                  opacity: [1, 1, 0],
+                  bottom: '220px',
+                  x: heart.x * 2,
+                  scale: [0.5, 1.35, 1.7],
+                  rotate: [0, -14, 14, 0]
                 }}
-                transition={{ duration: 1.5, ease: "easeOut" }}
-                className="absolute text-[#E21E5B] filter drop-shadow-[0_4px_16px_rgba(226,30,91,0.8)]"
+                transition={{ duration: 1.35, ease: "easeOut" }}
+                className="absolute text-[#E21E5B] drop-shadow-[0_4px_14px_rgba(226,30,91,0.85)]"
               >
-                <Heart size={32} className="fill-[#E21E5B] text-[#E21E5B]" />
+                <Heart size={30} className="fill-[#E21E5B] text-[#E21E5B]" />
               </motion.div>
             ))}
           </AnimatePresence>
         </div>
 
-        {/* 📝 PROFILE DETAILS & CIRCULAR ACTIONS OVERLAY */}
-        <div className="absolute bottom-0 inset-x-0 p-4 pb-5 z-20 flex flex-col justify-end text-white space-y-3 pointer-events-auto">
-          
-          {/* NAME, AGE & METADATA (EXACT NIKAH FOREVER FORMAT) */}
-          <div onClick={(e) => { e.preventDefault(); e.stopPropagation(); onViewProfile(userIdNum); }} className="space-y-1 text-left pointer-events-auto cursor-pointer group/meta select-none active:opacity-90 transition-opacity" title={`View profile of ${displayName}`}>
-            {/* Name clickable with hover underline */}
-            {/* Line 1: Mohd Saif, 26 [Verified Star/Badge] */}
-            <h4 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-              <span>{displayName}, {displayAge}</span>
-              <ProfileStatusIcons isVerified={isVerified} isPremium={isTargetPremium} size={19} />
-              
+        {/* Clean Left-Aligned Name + Badges at Bottom of Photo */}
+        <div
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onViewProfile(userIdNum); }}
+          className="absolute bottom-3.5 left-4 right-4 z-20 cursor-pointer flex items-end justify-between gap-2"
+        >
+          <div className="min-w-0">
+            <h4 className="text-xl font-black tracking-tight text-white flex items-center gap-1.5 drop-shadow-sm truncate">
+              <span className="truncate">{displayName}, {displayAge}</span>
+              <ProfileStatusIcons isVerified={isVerified} isPremium={false} size={18} />
             </h4>
-
-            {/* Line 2: Management / Executive • New Delhi, India • Sunni/Sheikh */}
-            {metaLine2 && (
-              <p className="text-xs text-white/90 font-medium leading-relaxed drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] line-clamp-1">
-                {metaLine2}
-              </p>
-            )}
-
-            {/* Line 3: Dedicated Income Line: Earns Rs. 20 - 35 Lakh */}
-            <p className="text-xs sm:text-sm font-semibold text-white/95 flex items-center gap-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
-              <span>{displayIncome}</span>
+            <p className="text-[11px] font-semibold text-white/90 flex items-center gap-1 mt-0.5 truncate">
+              <MapPin size={11} className="text-rose-300 shrink-0" />
+              <span className="truncate">{displayLocation}</span>
             </p>
           </div>
+          {isConnected && (
+            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/95 text-white text-[10px] font-extrabold shadow-sm">
+              <Sparkles size={10} /> Connected
+            </span>
+          )}
+        </div>
+      </div>
 
-          {/* 🔘 EXACT NIKAH FOREVER 3-BUTTON CIRCULAR ACTION DECK */}
-          <div 
-            className="pt-1 flex items-center justify-center gap-6 sm:gap-8 z-30 relative pointer-events-auto"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          >
-            
-            {/* INCOMING INTEREST PROPOSAL DECK: DECLINE / ACCEPT */}
-            {(isInterestReceived || activeTab === 'requests') ? (
-              <div className="flex items-center justify-center gap-8 w-full">
-                {/* DECLINE */}
-                <div className="flex flex-col items-center gap-1.5 min-w-[60px]">
-                  <motion.button 
+      {/* 2. PURE WHITE EDITORIAL INFO + SIGNATURE SCULPTURAL PILL-DOCK FOOTER */}
+      <div className="p-4 bg-white space-y-3.5">
+        {/* Structured Crisp Info Chips (Never Cluttered Over Photo!) */}
+        <div
+          onClick={() => onViewProfile(userIdNum)}
+          className="cursor-pointer space-y-2"
+        >
+          <div className="flex items-center flex-wrap gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF5F7] border border-rose-100/90 text-slate-800 text-[11px] font-bold">
+              <Briefcase size={11} className="text-[#D91B5C] shrink-0" />
+              <span className="truncate max-w-[180px]">{displayJob}</span>
+            </span>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/70 text-slate-700 text-[11px] font-semibold">
+              {displayCommunity}
+            </span>
+            {displayIncome && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50/70 border border-amber-200/60 text-amber-900 text-[11px] font-bold">
+                <Wallet size={11} className="text-amber-600 shrink-0" />
+                <span>{displayIncome}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Signature Nikah Qubool Sculptural Pill-Dock Action Bar */}
+        <div
+          className="flex items-center gap-2.5 pt-0.5"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+        >
+          {(isInterestReceived || activeTab === 'requests') ? (
+            /* INCOMING PROPOSAL: DECLINE + ACCEPT RISHTA */
+            <>
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.96 }}
+                disabled={actionLoading}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInteraction(userIdNum, 'INTEREST', 'DECLINED');
+                }}
+                className="flex-1 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <X size={16} className="stroke-[2.5]" />
+                <span>Not Now</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.96 }}
+                disabled={actionLoading}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  triggerLocalHearts();
+                  onInteraction(userIdNum, 'INTEREST', 'ACCEPTED');
+                }}
+                className="flex-[1.35] h-12 rounded-2xl bg-gradient-to-r from-[#0F766E] to-emerald-600 hover:brightness-105 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+              >
+                {actionLoading ? <Loader2 size={16} className="animate-spin" /> : <Check size={17} className="stroke-[3]" />}
+                <span>Accept Rishta</span>
+              </motion.button>
+            </>
+          ) : (
+            <>
+              {/* 1. Compact Tactile Bookmark / Save Square-Pill */}
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.92 }}
+                disabled={actionLoading}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInteraction(userIdNum, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED');
+                }}
+                className={`w-12 h-12 shrink-0 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
+                  isShortlisted
+                    ? 'bg-amber-50 border-amber-300 text-amber-600 shadow-xs'
+                    : 'bg-slate-50 hover:bg-rose-50/60 border-slate-200/90 text-slate-600 hover:text-[#D91B5C]'
+                }`}
+                title={isShortlisted ? 'Saved to Shortlist' : 'Save Profile'}
+                aria-label={isShortlisted ? 'Saved' : 'Save'}
+              >
+                {actionLoading && actionLoadingType === 'SHORTLIST' ? (
+                  <Loader2 size={17} className="animate-spin text-amber-500" />
+                ) : (
+                  <Bookmark size={19} className={isShortlisted ? 'fill-amber-500 text-amber-500' : 'stroke-[2]'} />
+                )}
+              </motion.button>
+
+              {/* 2. Message / Start Chat Pill */}
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.96 }}
+                disabled={actionLoading}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onInitiateChat) onInitiateChat(profile);
+                }}
+                className={`flex-1 h-12 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  isConnected
+                    ? 'bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white shadow-md shadow-teal-700/20'
+                    : 'bg-[#1A1025] hover:bg-[#2C1C3D] text-white shadow-sm'
+                }`}
+              >
+                {actionLoading && actionLoadingType === 'CHAT' ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <MessageCircle size={16} className="stroke-[2.2]" />
+                )}
+                <span>{isConnected ? 'Start Conversation' : 'Say Salaam'}</span>
+              </motion.button>
+
+              {/* 3. Send Proposal / Recall Pill (Hidden when Connected!) */}
+              {!isConnected && (
+                isInterestSent ? (
+                  <motion.button
                     type="button"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    disabled={actionLoading}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onInteraction(userIdNum, 'INTEREST', 'DECLINED');
+                      onInteraction(userIdNum, 'UNDO_INTEREST', 'WITHDRAWN');
                     }}
-                    disabled={actionLoading}
-                    className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md border border-white/25 text-rose-300 hover:bg-rose-600 hover:text-white flex items-center justify-center shadow-lg transition-all cursor-pointer"
-                    aria-label="Decline proposal"
+                    className="flex-1 h-12 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-[#C2185B] font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    title="Recall sent proposal"
                   >
-                    <X size={20} className="stroke-[2.5]" />
+                    {actionLoading && (actionLoadingType === 'INTEREST' || actionLoadingType === 'UNDO_INTEREST') ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <RotateCcw size={15} className="stroke-[2.3]" />
+                    )}
+                    <span>Recall</span>
                   </motion.button>
-                  <span className="text-[11px] font-medium text-white/90">Decline</span>
-                </div>
-
-                {/* ACCEPT */}
-                <div className="flex flex-col items-center gap-1.5 min-w-[60px]">
-                  <motion.button 
+                ) : (
+                  <motion.button
                     type="button"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    disabled={actionLoading}
                     onClick={(e) => {
                       e.stopPropagation();
                       triggerLocalHearts();
-                      onInteraction(userIdNum, 'INTEREST', 'ACCEPTED');
+                      onInteraction(userIdNum, 'INTEREST', 'PENDING');
                     }}
-                    disabled={actionLoading}
-                    className="w-12 h-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shadow-[0_6px_20px_rgba(16,185,129,0.4)] transition-all cursor-pointer"
-                    aria-label="Accept proposal"
+                    className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#E21E5B] to-[#AD1457] hover:brightness-105 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-rose-500/25 transition-all cursor-pointer"
                   >
-                    {actionLoading ? <Loader2 size={20} className="animate-spin text-white" /> : <Check size={22} className="stroke-[2.8]" />}
-                  </motion.button>
-                  <span className="text-[11px] font-bold text-white">Accept</span>
-                </div>
-              </div>
-            ) : (
-              /* DEFAULT HOME / MATCHES DECK: SHORTLIST (LEFT) • MESSAGE (MIDDLE) • INTEREST (RIGHT) */
-              <>
-                {/* 1. SHORTLIST (LEFT) */}
-                <div className="flex flex-col items-center gap-1.5 min-w-[58px]">
-                  <motion.button 
-                    type="button"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.92 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onInteraction(userIdNum, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED');
-                    }}
-                    disabled={actionLoading}
-                    className={`w-12 h-12 rounded-full backdrop-blur-md border flex items-center justify-center shadow-lg transition-all cursor-pointer ${
-                      isShortlisted 
-                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-amber-400/30' 
-                        : 'bg-white/15 hover:bg-white/25 text-white border-white/25'
-                    }`}
-                    aria-label={isShortlisted ? "Shortlisted" : "Shortlist"}
-                  >
-                    {(actionLoading && actionLoadingType === 'SHORTLIST') ? (
-                      <Loader2 size={18} className="animate-spin text-amber-400" />
+                    {actionLoading && (actionLoadingType === 'INTEREST' || !actionLoadingType) ? (
+                      <Loader2 size={16} className="animate-spin" />
                     ) : (
-                      <Bookmark 
-                        size={20} 
-                        className={isShortlisted ? 'fill-current stroke-[2]' : 'fill-none stroke-[2]'} 
-                      />
+                      <Heart size={16} className="fill-white stroke-none" />
                     )}
+                    <span>Send Proposal</span>
                   </motion.button>
-                  <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-medium text-white/90'}`}>
-                    {isShortlisted ? 'Shortlisted' : 'Shortlist'}
-                  </span>
-                </div>
-
-                {/* 2. MESSAGE (MIDDLE) */}
-                <div className="flex flex-col items-center gap-1.5 min-w-[58px]">
-                  <motion.button 
-                    type="button"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.92 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (onInitiateChat) onInitiateChat(profile);
-                    }}
-                    disabled={actionLoading}
-                    className="w-12 h-12 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] backdrop-blur-md border border-indigo-400/30 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(79,70,229,0.35)] transition-all cursor-pointer"
-                    aria-label="Message"
-                  >
-                    {(actionLoading && actionLoadingType === 'CHAT') ? (
-                      <Loader2 size={18} className="animate-spin text-white" />
-                    ) : (
-                      <MessageCircle size={20} className="stroke-[2] fill-white/20" />
-                    )}
-                  </motion.button>
-                  <span className="text-[11px] font-medium text-white/90">Message</span>
-                </div>
-
-                {/* 3. INTEREST / HEART (RIGHT) */}
-                <div className="flex flex-col items-center gap-1.5 min-w-[58px]">
-                  <motion.button 
-                    type="button"
-                    whileHover={(isInterestSent || isConnected) ? {} : { scale: 1.08 }}
-                    whileTap={(isInterestSent || isConnected) ? {} : { scale: 0.92 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!isInterestSent && !isConnected) {
-                        triggerLocalHearts();
-                        onInteraction(userIdNum, 'INTEREST', 'PENDING');
-                      }
-                    }}
-                    disabled={actionLoading || isInterestSent || isConnected}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
-                      isInterestSent || isConnected
-                        ? 'bg-white/90 text-[#E21E5B] border-2 border-[#E21E5B] cursor-default shadow-lg' 
-                        : 'bg-[#E21E5B] hover:bg-[#CE1B53] text-white shadow-[0_6px_20px_rgba(226,30,91,0.5)] cursor-pointer'
-                    }`}
-                    aria-label={isInterestSent ? 'Sent' : isConnected ? 'Connected' : 'Interest'}
-                  >
-                    {(actionLoading && (actionLoadingType === 'INTEREST' || !actionLoadingType)) ? (
-                      <Loader2 size={20} className="animate-spin text-white" />
-                    ) : (
-                      <Heart 
-                        size={22} 
-                        className={isInterestSent || isConnected ? 'fill-[#E21E5B] stroke-[2]' : 'fill-white text-white stroke-[0]'} 
-                      />
-                    )}
-                  </motion.button>
-                  <span className={`text-[11px] font-bold ${isInterestSent || isConnected ? 'text-rose-200' : 'text-white'}`}>
-                    {isInterestSent ? 'Sent' : isConnected ? 'Connected' : 'Interest'}
-                  </span>
-                </div>
-              </>
-            )}
-
-          </div>
-
+                )
+              )}
+            </>
+          )}
         </div>
-
       </div>
     </article>
   );

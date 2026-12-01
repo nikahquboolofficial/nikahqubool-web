@@ -292,322 +292,290 @@ export default function MyProfilePage() {
   const strokeDashoffset = circumference - (profileCompletion / 100) * circumference;
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#E21E5B] selection:text-white">
+    <div className="min-h-screen bg-[#FAF7F5] font-sans text-slate-900 pb-32 pt-0 selection:bg-[#E21E5B] selection:text-white">
       <Toaster position="top-center" richColors duration={2000} />
 
-      {/* 🏷️ TOP BAR (100% FIXED HEADER) */}
-      <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-3 px-4 sm:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      {/* FIXED EDITORIAL TOP BAR */}
+      <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white/95 backdrop-blur-md py-3 px-4 sm:px-6 border-b border-rose-100/80 shadow-[0_1px_6px_rgba(26,16,37,0.03)]">
         <div className="max-w-xl mx-auto flex items-center justify-between">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            My Profile
-          </h1>
-          
-          <button
-            type="button"
-            onClick={() => handleCopyMemberId(memberId)}
-            className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-full text-xs font-bold text-slate-700 active:scale-95 transition-all cursor-pointer shadow-2xs"
-            title="Click to copy Member ID"
-          >
-            <span>ID: <strong className="text-slate-900 font-extrabold">{memberId}</strong></span>
-            <Copy size={12} className="text-slate-500" />
-          </button>
+          <div>
+            <h1 className="text-lg sm:text-xl font-black tracking-tight text-[#1A1025]">
+              Member Hub
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleCopyMemberId(memberId)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FAF5F7] hover:bg-rose-50 border border-rose-200/70 rounded-xl text-[11px] font-bold text-slate-700 active:scale-95 transition-all cursor-pointer"
+              title="Copy Member ID"
+            >
+              <span><strong className="text-[#1A1025] font-black">{memberId}</strong></span>
+              <Copy size={12} className="text-[#D91B5C]" />
+            </button>
+            <Link
+              prefetch={false}
+              href="/dashboard/settings"
+              className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 flex items-center justify-center transition-colors"
+              aria-label="Account Settings"
+            >
+              <Settings size={16} />
+            </Link>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto px-4 sm:px-6 pt-14 lg:pt-20 space-y-4">
-        
-        {/* 🎴 1. MAIN PROFILE SUMMARY CARD (CIRCULAR RING AVATAR & STATS) */}
-        <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-slate-100 text-center space-y-4 relative overflow-hidden">
-          
-          {/* AVATAR WITH CIRCULAR COMPLETION RING & CAMERA BUTTON */}
-          <div className="relative w-32 h-32 mx-auto flex items-center justify-center">
-            
-            {/* SVG Progress Ring */}
-            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
-              <circle
-                cx="60"
-                cy="60"
-                r={radius}
-                className="stroke-slate-100"
-                strokeWidth="5"
-                fill="transparent"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r={radius}
-                className="stroke-[#E21E5B] transition-all duration-1000 ease-out"
-                strokeWidth="5"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                fill="transparent"
-              />
-            </svg>
+      <div className="max-w-xl mx-auto px-4 sm:px-6 pt-16 lg:pt-24 space-y-4">
 
-            {/* Photo inside Ring - Opens Gallery Directly */}
-            <div 
-              className="absolute inset-2 rounded-full overflow-hidden cursor-pointer group bg-slate-100"
+        {/* 1. ROYAL ELITE MEMBER PASS (100% ORIGINAL HORIZONTAL LUXURY CARD) */}
+        <div className="rounded-[28px] p-5 sm:p-6 bg-gradient-to-br from-[#1A1025] via-[#2D1135] to-[#4A1137] text-white shadow-[0_16px_42px_rgba(26,16,37,0.22)] border border-amber-300/20 relative overflow-hidden space-y-5">
+          {/* Subtle Decorative Glow */}
+          <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-[#E21E5B]/20 blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-14 -left-10 w-36 h-36 rounded-full bg-amber-400/10 blur-2xl pointer-events-none" />
+
+          <div className="relative z-10 flex items-center gap-4">
+            {/* Rounded-2xl Portrait + Camera Trigger */}
+            <div
+              className="relative w-20 h-24 rounded-2xl overflow-hidden shrink-0 border-2 border-amber-300/40 shadow-lg cursor-pointer group bg-white/10"
               onClick={() => {
-                if (typeof window !== "undefined") {
-                  sessionStorage.setItem('gallery_return_url', '/dashboard/my-profile');
-                }
+                if (typeof window !== "undefined") sessionStorage.setItem('gallery_return_url', '/dashboard/my-profile');
                 router.push('/dashboard/gallery');
               }}
-              title="Click to manage photos"
+              title="Open Photo Studio"
             >
               {hasRealPhoto && !isPhotoLoaded && (
-                <div className="absolute inset-0 bg-slate-200 animate-pulse flex items-center justify-center z-10">
-                  <Loader2 size={24} className="animate-spin text-slate-400" />
+                <div className="absolute inset-0 bg-white/10 animate-pulse flex items-center justify-center z-10">
+                  <Loader2 size={20} className="animate-spin text-white/60" />
                 </div>
               )}
-              <img 
-                src={photo} 
-                alt={fullName} 
+              <img
+                src={photo}
+                alt={fullName}
                 onLoad={() => setIsPhotoLoaded(true)}
-                className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105 ${hasRealPhoto && !isPhotoLoaded ? 'opacity-0' : 'opacity-100'}`}
-                onError={(e) => { 
+                className={`w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300 ${hasRealPhoto && !isPhotoLoaded ? 'opacity-0' : 'opacity-100'}`}
+                onError={(e) => {
                   (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
                   setIsPhotoLoaded(true);
                 }}
               />
+              <div className="absolute bottom-1 right-1 w-6 h-6 rounded-lg bg-[#E21E5B] text-white flex items-center justify-center shadow-md border border-white/30">
+                <Camera size={12} />
+              </div>
             </div>
 
-            {/* Camera Overlay Icon on Avatar */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (typeof window !== "undefined") {
-                  sessionStorage.setItem('gallery_return_url', '/dashboard/my-profile');
-                }
-                router.push('/dashboard/gallery');
-              }}
-              className="absolute top-1 right-1 w-7 h-7 rounded-full bg-white border border-rose-200 text-[#E21E5B] shadow-sm flex items-center justify-center hover:bg-rose-50 transition-all cursor-pointer z-20"
-              title="Manage Photos"
-            >
-              <Camera size={13} />
-            </button>
-
-            {/* Percentage Badge */}
-            <div 
-              onClick={(e) => {
-                e.stopPropagation();
-                if (typeof window !== "undefined") {
-                  sessionStorage.setItem('gallery_return_url', '/dashboard/my-profile');
-                }
-                router.push('/dashboard/gallery');
-              }}
-              className="absolute -bottom-1 inset-x-0 mx-auto w-fit px-3 py-0.5 rounded-full bg-[#E21E5B] text-white text-[11px] font-black shadow-sm border-2 border-white z-20 cursor-pointer hover:scale-105 transition-transform"
-              title="Click to view photo gallery"
-            >
-              {profileCompletion}%
-            </div>
-          </div>
-
-          {/* STATUS PILL BADGE */}
-          <div className="pt-1">
-            {isIncomplete ? (
-              <span 
-                onClick={() => router.push('/dashboard/edit-profile')}
-                className="inline-flex items-center px-4 py-1 rounded-full bg-rose-50 text-[#E21E5B] text-xs font-bold cursor-pointer hover:bg-rose-100 transition-colors"
-              >
-                Incomplete Profile &bull; Click to Edit
-              </span>
-            ) : (
-              <span 
-                onClick={() => {
-                  if (typeof window !== "undefined") {
-                    sessionStorage.setItem('gallery_return_url', '/dashboard/my-profile');
-                  }
-                  router.push('/dashboard/gallery');
-                }}
-                className="inline-flex items-center px-4 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold cursor-pointer hover:bg-emerald-100 transition-colors"
-                title="Profile Completed • Click to manage photos"
-              >
-                Profile Completed
-              </span>
-            )}
-          </div>
-
-          {/* NAME, VERIFIED BADGE & VIP CROWN */}
-          <div className="space-y-1">
-            <h2 
-              onClick={() => router.push('/dashboard/edit-profile')}
-              className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center justify-center gap-1.5 cursor-pointer hover:text-[#E21E5B] transition-colors"
-              title="Click to edit profile"
-            >
-              <span>{fullName}</span>
-              {isVerified && (
-                <span title="Verified Member">
-                  <CheckCircle2 size={18} className="fill-[#0284C7] text-white" />
+            {/* Identity & Membership Tier */}
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                  isPaid
+                    ? 'bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950'
+                    : 'bg-white/15 text-rose-200 border border-white/15'
+                }`}>
+                  {isPaid ? <Crown size={10} className="fill-slate-950" /> : <Sparkles size={10} />}
+                  {planName}
                 </span>
-              )}
-              {isPaid && (
-                <span title="VIP Member">
-                  <Crown size={16} className="fill-amber-400 text-amber-500" />
-                </span>
-              )}
-            </h2>
-
-            {/* ACTIVE PLAN & EXPIRY DETAILS */}
-            <div className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center justify-center gap-1.5 pt-0.5">
-              {isPaid ? (
-                <>
-                  <Crown size={15} className="fill-amber-400 text-amber-500" />
-                  <span className="font-bold text-slate-900">{planName}</span>
-                  {displayExpiry && (
-                    <>
-                      <span className="text-slate-400">•</span>
-                      <span className="text-slate-500 font-medium">{displayExpiry}</span>
-                    </>
-                  )}
-                </>
-              ) : isExpired ? (
-                <>
-                  <span className="text-rose-600 font-bold">
-                    Plan Expired {displayExpiry ? `(${displayExpiry})` : ''}
+                {isVerified && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">
+                    <CheckCircle2 size={10} /> Verified
                   </span>
-                  <span className="text-slate-300">•</span>
-                  <Link prefetch={false} href="/dashboard/membership" className="text-[#E21E5B] font-extrabold hover:underline">
-                    Renew Plan
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <span className="text-slate-500 font-medium">Free Member</span>
-                  <span className="text-slate-300">•</span>
-                  <Link prefetch={false} href="/dashboard/membership" className="text-[#E21E5B] font-bold hover:underline">
-                    Upgrade to VIP
-                  </Link>
-                </>
-              )}
+                )}
+              </div>
+
+              <h2
+                onClick={() => router.push('/dashboard/edit-profile')}
+                className="text-lg sm:text-xl font-black tracking-tight text-white truncate cursor-pointer hover:text-rose-200 transition-colors"
+              >
+                {fullName}
+              </h2>
+
+              <p className="text-[11px] font-medium text-white/75">
+                {isPaid
+                  ? (displayExpiry || 'Active VIP Membership')
+                  : isExpired
+                    ? `Plan Expired ${displayExpiry ? `(${displayExpiry})` : ''}`
+                    : 'Unlock direct Salaam & private contacts with VIP'}
+              </p>
             </div>
           </div>
 
+          {/* Horizontal Profile Strength Progress Bar */}
+          <div className="relative z-10 bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/12 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-white/90">
+                Profile Strength: <strong className="text-amber-300 font-black">{profileCompletion}%</strong>
+              </span>
+              {isIncomplete ? (
+                <button
+                  type="button"
+                  onClick={() => router.push('/dashboard/edit-profile')}
+                  className="text-[11px] font-extrabold text-rose-200 hover:text-white flex items-center gap-0.5 cursor-pointer"
+                >
+                  <span>Complete Now</span>
+                  <ChevronRight size={13} />
+                </button>
+              ) : (
+                <span className="text-[11px] font-extrabold text-emerald-300 flex items-center gap-1">
+                  <Check size={13} className="stroke-[3]" /> All Set
+                </span>
+              )}
+            </div>
+            <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#E21E5B] via-rose-400 to-amber-300 transition-all duration-700"
+                style={{ width: `${profileCompletion}%` }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* 👑 2. UPGRADE TO ADVANCED PLAN BANNER CARD */}
-        <Link prefetch={false} href="/dashboard/membership"
-          className="bg-[#FFFBF2] hover:bg-[#FFF7E6] border border-[#FDE68A] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between text-slate-900 transition-all shadow-xs group cursor-pointer block"
+        {/* 2. 2x2 ROYAL BENTO QUICK-ACTION GRID (COMPLETELY ORIGINAL LAYOUT!) */}
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            prefetch={false}
+            href="/dashboard/edit-profile"
+            className="bg-white rounded-[22px] p-4 border border-rose-100/80 shadow-[0_6px_20px_rgba(26,16,37,0.04)] hover:border-[#E21E5B]/40 hover:shadow-md transition-all group flex flex-col justify-between gap-3"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-rose-50 text-[#D91B5C] flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Edit3 size={19} />
+            </div>
+            <div>
+              <div className="text-xs sm:text-sm font-black text-[#1A1025]">Edit Biodata</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">Personal, career & family</div>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined") sessionStorage.setItem('gallery_return_url', '/dashboard/my-profile');
+              router.push('/dashboard/gallery');
+            }}
+            className="bg-white rounded-[22px] p-4 border border-rose-100/80 shadow-[0_6px_20px_rgba(26,16,37,0.04)] hover:border-amber-300/70 hover:shadow-md transition-all group flex flex-col justify-between gap-3 text-left cursor-pointer"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Camera size={19} />
+            </div>
+            <div>
+              <div className="text-xs sm:text-sm font-black text-[#1A1025]">Photo Studio</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">Upload & manage album</div>
+            </div>
+          </button>
+
+          <Link
+            prefetch={false}
+            href="/dashboard/settings?tab=preferences"
+            className="bg-white rounded-[22px] p-4 border border-rose-100/80 shadow-[0_6px_20px_rgba(26,16,37,0.04)] hover:border-teal-300/70 hover:shadow-md transition-all group flex flex-col justify-between gap-3"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <SlidersHorizontal size={19} />
+            </div>
+            <div>
+              <div className="text-xs sm:text-sm font-black text-[#1A1025]">Ideal Partner</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">Match preferences</div>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (hasRealPhoto) setIsPrivacyModalOpen(true);
+              else router.push('/dashboard/settings');
+            }}
+            className="bg-white rounded-[22px] p-4 border border-rose-100/80 shadow-[0_6px_20px_rgba(26,16,37,0.04)] hover:border-purple-300/70 hover:shadow-md transition-all group flex flex-col justify-between gap-3 text-left cursor-pointer"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Lock size={19} />
+            </div>
+            <div>
+              <div className="text-xs sm:text-sm font-black text-[#1A1025]">Privacy Vault</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">{selectedPrivacy}</div>
+            </div>
+          </button>
+        </div>
+
+        {/* 3. VIP PRIVILEGES BANNER */}
+        <Link
+          prefetch={false}
+          href="/dashboard/membership"
+          className="bg-gradient-to-r from-[#FFF8EB] via-[#FFFDF7] to-[#FFF5F7] hover:brightness-[0.99] border border-amber-200/90 rounded-[22px] p-4 flex items-center justify-between shadow-xs group cursor-pointer block"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-amber-400/20 text-amber-600 flex items-center justify-center shrink-0">
-              <Crown size={18} className="fill-amber-400 text-amber-600" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
+              <Crown size={18} className="fill-slate-950" />
             </div>
-            <span className="text-xs sm:text-sm font-bold text-slate-900">
-              Upgrade to advanced plan with more benefits.
-            </span>
+            <div>
+              <span className="text-xs sm:text-sm font-black text-[#1A1025] block">
+                {isPaid ? 'Explore VIP Add-ons & Renewals' : 'Elevate to Nikah Qubool VIP'}
+              </span>
+              <span className="text-[11px] font-medium text-slate-500 block">
+                Unlimited Salaam messages, direct phone access & priority visibility
+              </span>
+            </div>
           </div>
-          <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform shrink-0" />
+          <ChevronRight size={18} className="text-amber-600 group-hover:translate-x-1 transition-transform shrink-0" />
         </Link>
 
-        {/* 📋 3. STACKED APP-STYLE MENU OPTIONS LIST CARD */}
-        <div className="bg-white rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-slate-100 overflow-hidden divide-y divide-slate-100">
-          
-          {/* 1. Edit my profile */}
-          <Link prefetch={false} href="/dashboard/edit-profile"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
+        {/* 4. ACCOUNT & CONCIERGE PANEL */}
+        <div className="bg-white rounded-[24px] shadow-[0_6px_24px_rgba(26,16,37,0.04)] border border-rose-100/80 overflow-hidden divide-y divide-slate-100">
+          <Link
+            prefetch={false}
+            href="/dashboard/payment-info"
+            className="w-full p-4 flex items-center justify-between hover:bg-[#FAF7F5] transition-colors group cursor-pointer"
           >
             <div className="flex items-center gap-3.5">
-              <Edit3 size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <span className="text-sm font-semibold text-slate-800">Edit my profile</span>
+              <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-rose-50 group-hover:text-[#D91B5C] flex items-center justify-center transition-colors">
+                <CreditCard size={16} />
+              </div>
+              <span className="text-sm font-bold text-slate-800">Billing & Invoices</span>
             </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
+            <ChevronRight size={17} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
           </Link>
 
-          {/* 2. Partner Preference */}
-          <Link prefetch={false} href="/dashboard/settings?tab=preferences"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
+          <Link
+            prefetch={false}
+            href="/dashboard/support"
+            className="w-full p-4 flex items-center justify-between hover:bg-[#FAF7F5] transition-colors group cursor-pointer"
           >
             <div className="flex items-center gap-3.5">
-              <SlidersHorizontal size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
+              <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-rose-50 group-hover:text-[#D91B5C] flex items-center justify-center transition-colors">
+                <HelpCircle size={16} />
+              </div>
+              <span className="text-sm font-bold text-slate-800">Member Concierge & Help</span>
+            </div>
+            <ChevronRight size={17} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
+          </Link>
+
+          <Link
+            prefetch={false}
+            href="/dashboard/settings"
+            className="w-full p-4 flex items-center justify-between hover:bg-[#FAF7F5] transition-colors group cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-rose-50 group-hover:text-[#D91B5C] flex items-center justify-center transition-colors">
+                <Settings size={16} />
+              </div>
               <div className="text-left">
-                <span className="text-sm font-semibold text-slate-800 block">Partner Preference</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Set ideal matches criteria</span>
+                <span className="text-sm font-bold text-slate-800 block">Account & Security Controls</span>
+                <span className="text-[11px] text-slate-400 block font-medium">Blocked members, alerts & deactivation</span>
               </div>
             </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
+            <ChevronRight size={17} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
           </Link>
 
-          {/* 3. Profile Privacy - Only visible when user has at least 1 photo */}
-          {Boolean(profileData?.photoUrl || profileData?.mainPhotoUrl || profileData?.MainPhotoUrl || (profileData?.userPhotos && profileData.userPhotos.length > 0)) && (
-            <button
-              type="button"
-              onClick={() => setIsPrivacyModalOpen(true)}
-              className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer text-left"
-            >
-              <div className="flex items-center gap-3.5">
-                <Lock size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-                <div>
-                  <span className="text-sm font-semibold text-slate-800 block">Profile Privacy</span>
-                  <span className="text-[11px] text-slate-400 block font-medium">Currently: {selectedPrivacy}</span>
-                </div>
-              </div>
-              <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-            </button>
-          )}
-
-          {/* 4. Explore Plans */}
-          <Link prefetch={false} href="/dashboard/membership"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <Crown size={18} className="text-slate-600 group-hover:text-amber-500 transition-colors" />
-              <span className="text-sm font-semibold text-slate-800">Explore Plans</span>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          {/* 5. Payment Info */}
-          <Link prefetch={false} href="/dashboard/payment-info"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <CreditCard size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <span className="text-sm font-semibold text-slate-800">Payment Info</span>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          {/* 6. Help & Support */}
-          <Link prefetch={false} href="/dashboard/support"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <HelpCircle size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <span className="text-sm font-semibold text-slate-800">Help & Support</span>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          {/* 7. Account Settings */}
-          <Link prefetch={false} href="/dashboard/settings"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <Settings size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <div className="text-left">
-                <span className="text-sm font-semibold text-slate-800 block">Account Settings</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Blocked users, notifications & manage</span>
-              </div>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          {/* 8. Logout */}
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-rose-50/50 transition-colors group cursor-pointer text-left"
+            className="w-full p-4 flex items-center justify-between hover:bg-rose-50/50 transition-colors group cursor-pointer text-left"
           >
             <div className="flex items-center gap-3.5 text-rose-600">
-              <LogOut size={18} />
-              <span className="text-sm font-semibold">Logout Account</span>
+              <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <LogOut size={16} />
+              </div>
+              <span className="text-sm font-bold">Sign Out</span>
             </div>
-            <ChevronRight size={18} className="text-slate-300 group-hover:translate-x-1 transition-transform" />
+            <ChevronRight size={17} className="text-rose-300 group-hover:translate-x-1 transition-transform" />
           </button>
-
         </div>
 
       </div>

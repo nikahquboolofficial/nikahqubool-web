@@ -921,6 +921,15 @@ export default function ChatWindow({
 
           {showMenu && (
             <div className="absolute right-0 top-11 w-52 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-50 text-slate-800 animate-in fade-in zoom-in-95">
+              {!isDeletedUser && !isDeactiveUser && !isAdminBlockedUser && (
+                <button 
+                  type="button"
+                  onClick={(e) => { setShowMenu(false); handleViewProfile(e); }}
+                  className="w-full px-4 py-2.5 text-left text-xs font-bold flex items-center gap-2.5 hover:bg-slate-50 text-slate-800 transition-colors cursor-pointer border-b border-slate-100"
+                >
+                  <Sparkles size={15} className="text-[#E21E5B]" /> View Full Profile
+                </button>
+              )}
               <button 
                 type="button"
                 onClick={handleToggleBlock}
@@ -1131,8 +1140,35 @@ export default function ChatWindow({
         </div>
       )}
 
-      {/* 📌 WHATSAPP-STYLE DOCKED INPUT PANEL */}
+      {/* 📌 WHATSAPP-STYLE DOCKED INPUT PANEL + HALAL ICEBREAKERS */}
       <div className="shrink-0 bg-white/95 backdrop-blur-md border-t border-slate-100 z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] p-2.5 sm:p-3 space-y-2 pb-[max(env(safe-area-inset-bottom,0px),10px)]">
+        {!isBlocked && !loading && messages.length <= 1 && (
+          <div className="max-w-4xl mx-auto space-y-1.5 pb-1">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
+              Quick conversation starters
+            </span>
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              {[
+                "Assalam-o-Alaikum! 😊",
+                "Aapki profile bahut pasand aayi 🌸",
+                "Kya hum aage baat kar sakte hain? 🤲",
+                "Family ke baare me jaanna chahenge?"
+              ].map((starter) => (
+                <button
+                  key={starter}
+                  type="button"
+                  onClick={() => {
+                    setMsg(starter);
+                    requestAnimationFrame(() => inputRef.current?.focus());
+                  }}
+                  className="shrink-0 px-3 py-1.5 rounded-full bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200/80 text-[#C2185B] text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         
         {isBlocked ? (
           <div className="p-3 bg-slate-50 rounded-2xl text-center border border-slate-200">

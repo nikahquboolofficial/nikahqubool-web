@@ -507,44 +507,57 @@ export default function FindMatchPage() {
     });
   };
 
-  // Interaction (Shortlist, Interest, Chat)
-  const handleAction = async (receiverId: number, type: string) => {
+  // Interaction (Save, Connect, Withdraw, Accept, Decline)
+  const handleAction = async (receiverId: number, type: string, explicitStatus?: string) => {
     const token = getToken();
     if (!token) return;
 
     try {
       const targetUser = profiles.find(p => Number(p.userId || p.UserId) === receiverId);
       const isCurShort = Boolean(targetUser?.isShortlisted || targetUser?.IsShortlisted);
-      const actionStat = type === 'SHORTLIST' ? (isCurShort ? 'NONE' : 'SHORTLISTED') : 'PENDING';
+      const actionStat = explicitStatus || (type === 'SHORTLIST' ? (isCurShort ? 'NONE' : 'SHORTLISTED') : type === 'UNDO_INTEREST' ? 'WITHDRAWN' : 'PENDING');
       const res = await handleInteractionApiCall(receiverId, type, actionStat, token);
       if (res && res.success) {
-        if (type === 'INTEREST') {
-          toast.success("Interest sent successfully!");
-          saveInterestSentState(receiverId);
-          // Mark interest sent in local state
-          setProfiles(prev => prev.map(p => {
-            if (Number(p.userId || p.UserId) === receiverId) {
-              return { 
-                ...p, 
-                hasSentInterest: true, 
-                isInterestSent: true, 
-                IsInterestSent: true, 
-                interestStatus: 'Sent', 
-                InterestStatus: 'Sent' 
-              };
-            }
-            return p;
-          }));
+        if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {
+          toast.info("Proposal withdrawn.");
+          saveInterestSentState(receiverId, 'WITHDRAWN');
+          setProfiles(prev => prev.map(p =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, hasSentInterest: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn' }
+              : p
+          ));
+        } else if (type === 'INTEREST' && actionStat === 'ACCEPTED') {
+          toast.success("Proposal accepted! You are now connected.");
+          saveInterestSentState(receiverId, 'ACCEPTED');
+          setProfiles(prev => prev.map(p =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, isInterestReceived: false, IsInterestReceived: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Accepted', InterestStatus: 'Accepted' }
+              : p
+          ));
+        } else if (type === 'INTEREST' && actionStat === 'DECLINED') {
+          toast.info("Proposal declined.");
+          saveInterestSentState(receiverId, 'DECLINED');
+          setProfiles(prev => prev.map(p =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Declined', InterestStatus: 'Declined' }
+              : p
+          ));
+        } else if (type === 'INTEREST') {
+          toast.success("Proposal sent successfully!");
+          saveInterestSentState(receiverId, 'SENT');
+          setProfiles(prev => prev.map(p =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
+              : p
+          ));
         } else if (type === 'SHORTLIST') {
-          // 0ms instant sync without intrusive toast
           const nextVal = !Boolean(isCurShort);
           saveShortlistState(receiverId, nextVal);
-          setProfiles(prev => prev.map(p => {
-            if (Number(p.userId || p.UserId) === receiverId) {
-              return { ...p, isShortlisted: nextVal, IsShortlisted: nextVal };
-            }
-            return p;
-          }));
+          setProfiles(prev => prev.map(p =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, isShortlisted: nextVal, IsShortlisted: nextVal }
+              : p
+          ));
         }
       } else {
         toast.error(res?.message || "Action could not be completed.");
@@ -645,7 +658,7 @@ export default function FindMatchPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-24 selection:bg-[#E21E5B] selection:text-white">
+    <div className="min-h-screen bg-[#FAF7F5] font-sans text-slate-900 pb-24 selection:bg-[#E21E5B] selection:text-white">
       <Toaster position="top-center" richColors />
 
       {/* ========================================================================= */}
@@ -676,17 +689,46 @@ export default function FindMatchPage() {
               >
                 <ChevronLeft size={20} className="stroke-[2.5]" />
               </button>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                Search Profiles
+              <h1 className="text-lg sm:text-xl font-black tracking-tight text-[#1A1025]">
+                Curate Your Match
               </h1>
             </div>
           </div>
 
-          <div className="max-w-md mx-auto px-4 pt-14 lg:pt-22 pb-32 space-y-5">
+          <div className="max-w-md mx-auto px-4 pt-16 lg:pt-24 pb-32 space-y-5">
 
-          {/* 🌟 SECTION 1: BASIC DETAILS */}
+          {/* 1-TAP QUICK PRESET CHIPS */}
+          <div className="bg-white rounded-[24px] p-4 border border-rose-100/80 shadow-[0_6px_20px_rgba(26,16,37,0.04)] space-y-2.5">
+            <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">Quick Filters</div>
+            <div className="flex items-center flex-wrap gap-2">
+              {([
+                { key: 'verifiedOnly', label: 'Verified Only' },
+                { key: 'withPhotoOnly', label: 'With Photos' },
+                { key: 'onlineOnly', label: 'Active Now' },
+                { key: 'premiumOnly', label: 'VIP Members' },
+              ] as const).map((chip) => {
+                const active = filters[chip.key];
+                return (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => setFilters((prev) => ({ ...prev, [chip.key]: !prev[chip.key] }))}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#1A1025] text-white shadow-xs'
+                        : 'bg-[#FAF5F7] text-slate-700 border border-rose-100 hover:border-[#E21E5B]/40'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* SECTION 1: ESSENTIALS */}
           <div className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 pl-1">Basic Details</h2>
+            <h2 className="text-xs font-black uppercase tracking-wider text-[#1A1025]/70 pl-1">Essentials</h2>
 
             {/* AGE DUAL SLIDER CARD */}
             <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3">
@@ -1126,117 +1168,179 @@ export default function FindMatchPage() {
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` / ${user.caste || user.Caste}` : ''}`;
                 const profession = user.profession || user.Profession || user.education || user.Education || 'Professional';
                 const photoUrl = getOptimizedImageUrl(user.photoUrl || user.PhotoUrl);
-                const hasSentInterest = Boolean(user.hasSentInterest);
-                const isShortlisted = Boolean(user.isShortlisted);
+                const rawIntStatus = String(user.interestStatus || user.InterestStatus || 'None');
+                const isConnected = rawIntStatus === 'Accepted' || rawIntStatus === 'ACCEPTED';
+                const isPendingReceived = !isConnected && (rawIntStatus === 'ReceivedPending' || Boolean(user.isInterestReceived || user.IsInterestReceived));
+                const hasSentInterest = !isConnected && !isPendingReceived && Boolean(
+                  user.hasSentInterest || user.isInterestSent || user.IsInterestSent ||
+                  rawIntStatus === 'SentPending' || rawIntStatus === 'Sent' || rawIntStatus === 'SENT'
+                );
+                const isShortlisted = Boolean(user.isShortlisted || user.IsShortlisted);
 
                 return (
-                  <div 
+                  <article
                     key={uId || idx}
-                    className="relative aspect-[4/5] rounded-3xl overflow-hidden shadow-md bg-slate-900 border border-slate-200/60 group"
+                    className="bg-white rounded-[28px] overflow-hidden shadow-[0_10px_32px_rgba(26,16,37,0.07)] border border-rose-100/80 group"
                   >
-                    {/* Background Image */}
-                    <img 
-                      src={photoUrl}
-                      alt={name}
-                      onClick={() => openProfileDetail(user)}
-                      className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-102 transition-transform duration-300"
-                      onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-                    />
-
-                    {/* Gradient Overlay for Text & Buttons */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
-
-                    {/* Top Badges */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none">
-                      {isVerified ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm backdrop-blur-xs">
-                          <CheckCircle2 size={11} className="stroke-[3]" /> Verified
-                        </span>
-                      ) : <span />}
-
-                      {isPremium && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-sm">
-                          <Crown size={11} className="fill-slate-950" /> VIP
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Profile Details Overlay at Bottom */}
-                    <div className="absolute bottom-0 inset-x-0 p-4 space-y-3 z-10">
-                      <div 
+                    {/* Clean Unobstructed Portrait */}
+                    <div className="relative aspect-[4/4.2] bg-slate-900 overflow-hidden">
+                      <img
+                        src={photoUrl}
+                        alt={name}
                         onClick={() => openProfileDetail(user)}
-                        className="text-white text-center cursor-pointer space-y-0.5"
-                      >
-                        <div className="flex items-center justify-center gap-1.5 text-base sm:text-lg font-black tracking-tight drop-shadow-xs">
-                          <span>{name}, {age}</span>
-                          {isPremium && <Crown size={15} className="fill-amber-400 text-amber-400" />}
-                        </div>
-                        <div className="text-xs text-white/90 font-medium drop-shadow-xs">
-                          {location} &bull; {community}
-                        </div>
-                        <div className="text-[11px] text-white/80 font-medium drop-shadow-xs">
-                          {profession}
+                        className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-[1.03] transition-transform duration-500"
+                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                      />
+
+                      <div
+                        className="absolute inset-x-0 bottom-0 h-2/5 pointer-events-none"
+                        style={{
+                          background: 'linear-gradient(to top, rgba(20,12,28,0.88) 0%, rgba(20,12,28,0.3) 55%, rgba(20,12,28,0) 100%)',
+                        }}
+                      />
+
+                      <div className="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between z-10 pointer-events-none">
+                        {isVerified ? (
+                          <span className="px-2.5 py-1 rounded-full bg-white/92 text-emerald-700 text-[10px] font-extrabold flex items-center gap-1 shadow-sm">
+                            <CheckCircle2 size={11} className="stroke-[2.5]" /> Verified
+                          </span>
+                        ) : <span />}
+
+                        <div className="flex flex-col items-end gap-1.5">
+                          {isPremium && (
+                            <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-md">
+                              <Crown size={11} className="fill-slate-950" /> VIP
+                            </span>
+                          )}
+                          {isPendingReceived && (
+                            <span className="px-2.5 py-1 rounded-full bg-[#1A1025]/80 text-white text-[10px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md border border-white/20">
+                              <Heart size={10} className="fill-[#FF4D79] text-[#FF4D79]" /> Sent proposal too
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      {/* 3 Circular Action Buttons (Screenshot 5) */}
-                      <div className="flex items-center justify-center gap-6 pt-1">
-                        {/* 1. Shortlist Button */}
-                        <div className="flex flex-col items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleAction(uId, 'SHORTLIST')}
-                            className={`w-11 h-11 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform cursor-pointer backdrop-blur-xs ${
-                              isShortlisted 
-                                ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-amber-400/30' 
-                                : 'bg-black/40 text-white border border-white/30 hover:bg-black/60'
-                            }`}
-                            aria-label={isShortlisted ? 'Shortlisted' : 'Shortlist'}
-                          >
-                            <Bookmark size={18} className={isShortlisted ? 'fill-current stroke-[2]' : 'fill-none stroke-[2]'} />
-                          </button>
-                          <span className={`text-[10px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-medium text-white/90'}`}>
-                            {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                      <div
+                        onClick={() => openProfileDetail(user)}
+                        className="absolute bottom-3.5 left-4 right-4 z-10 cursor-pointer flex items-end justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <h4 className="text-lg sm:text-xl font-black text-white tracking-tight truncate drop-shadow-xs">
+                            {name}, {age}
+                          </h4>
+                          <p className="text-[11px] font-semibold text-white/90 flex items-center gap-1 mt-0.5 truncate">
+                            <MapPin size={11} className="text-rose-300 shrink-0" />
+                            <span className="truncate">{location}</span>
+                          </p>
+                        </div>
+                        {isConnected && (
+                          <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/95 text-white text-[10px] font-extrabold shadow-xs">
+                            <Sparkles size={10} /> Connected
                           </span>
-                        </div>
-
-                        {/* 2. Chat Button */}
-                        <div className="flex flex-col items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleStartChat(user)}
-                            className="w-12 h-12 rounded-full bg-[#E5B54F] text-white flex items-center justify-center shadow-lg active:scale-90 transition-transform cursor-pointer"
-                          >
-                            <MessageCircle size={20} className="fill-white stroke-none" />
-                          </button>
-                          <span className="text-[10px] font-semibold text-white/90">Chat</span>
-                        </div>
-
-                        {/* 3. Send Interest Button */}
-                        <div className="flex flex-col items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={hasSentInterest}
-                            onClick={() => handleAction(uId, 'INTEREST')}
-                            className={`w-11 h-11 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform cursor-pointer ${
-                              hasSentInterest 
-                                ? 'bg-emerald-500 text-white' 
-                                : 'bg-[#E21E5B] text-white hover:bg-[#d91b5c]'
-                            }`}
-                          >
-                            {hasSentInterest ? (
-                              <Check size={18} className="stroke-[3]" />
-                            ) : (
-                              <Heart size={18} className="fill-white stroke-none" />
-                            )}
-                          </button>
-                          <span className="text-[10px] font-semibold text-white/90">
-                            {hasSentInterest ? 'Sent' : 'Send Interest'}
-                          </span>
-                        </div>
+                        )}
                       </div>
                     </div>
-                  </div>
+
+                    {/* Pure White Editorial Footer & Sculptural Pill-Dock */}
+                    <div className="p-4 bg-white space-y-3.5">
+                      <div
+                        onClick={() => openProfileDetail(user)}
+                        className="flex items-center flex-wrap gap-1.5 cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF5F7] border border-rose-100/90 text-slate-800 text-[11px] font-bold">
+                          <Briefcase size={11} className="text-[#D91B5C] shrink-0" />
+                          <span className="truncate max-w-[180px]">{profession}</span>
+                        </span>
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/70 text-slate-700 text-[11px] font-semibold">
+                          {community}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        {isPendingReceived ? (
+                          <>
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => handleAction(uId, 'INTEREST', 'DECLINED')}
+                              className="flex-1 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <X size={16} className="stroke-[2.5]" />
+                              <span>Not Now</span>
+                            </motion.button>
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => handleAction(uId, 'INTEREST', 'ACCEPTED')}
+                              className="flex-[1.35] h-12 rounded-2xl bg-gradient-to-r from-[#0F766E] to-emerald-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer"
+                            >
+                              <Check size={17} className="stroke-[3]" />
+                              <span>Accept Rishta</span>
+                            </motion.button>
+                          </>
+                        ) : (
+                          <>
+                            <motion.button
+                              type="button"
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.92 }}
+                              onClick={() => handleAction(uId, 'SHORTLIST')}
+                              className={`w-12 h-12 shrink-0 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
+                                isShortlisted
+                                  ? 'bg-amber-50 border-amber-300 text-amber-600 shadow-xs'
+                                  : 'bg-slate-50 hover:bg-rose-50/60 border-slate-200/90 text-slate-600 hover:text-[#D91B5C]'
+                              }`}
+                              aria-label={isShortlisted ? 'Bookmarked' : 'Bookmark'}
+                            >
+                              <Bookmark size={19} className={isShortlisted ? 'fill-amber-500 text-amber-500' : 'stroke-[2]'} />
+                            </motion.button>
+
+                            <motion.button
+                              type="button"
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => handleStartChat(user)}
+                              className={`flex-1 h-12 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                isConnected
+                                  ? 'bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white shadow-md shadow-teal-700/20'
+                                  : 'bg-[#1A1025] hover:bg-[#2C1C3D] text-white shadow-xs'
+                              }`}
+                            >
+                              <MessageCircle size={16} className="stroke-[2.2]" />
+                              <span>{isConnected ? 'Start Chat' : 'Say Salaam'}</span>
+                            </motion.button>
+
+                            {!isConnected && (
+                              hasSentInterest ? (
+                                <motion.button
+                                  type="button"
+                                  whileHover={{ scale: 1.02 }}
+                                  whileTap={{ scale: 0.96 }}
+                                  onClick={() => handleAction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
+                                  className="flex-1 h-12 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-[#C2185B] font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                                  title="Recall proposal"
+                                >
+                                  <RotateCcw size={15} className="stroke-[2.3]" />
+                                  <span>Recall</span>
+                                </motion.button>
+                              ) : (
+                                <motion.button
+                                  type="button"
+                                  whileHover={{ scale: 1.02 }}
+                                  whileTap={{ scale: 0.96 }}
+                                  onClick={() => handleAction(uId, 'INTEREST', 'PENDING')}
+                                  className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#E21E5B] to-[#AD1457] hover:brightness-105 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-rose-500/25 cursor-pointer transition-all"
+                                >
+                                  <Heart size={15} className="fill-white stroke-none" />
+                                  <span>Send Proposal</span>
+                                </motion.button>
+                              )
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </article>
                 );
               })}
             </div>

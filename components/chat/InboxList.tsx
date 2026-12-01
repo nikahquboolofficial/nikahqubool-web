@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Search, MessageSquare, UserX, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useSignalR } from '@/context/SignalRContext';
-import { fetchChatInboxApi, markChatReadApi, blockUserApiCall } from '@/lib/api';
+import { fetchChatInboxApi, markChatReadApi, blockUserApiCall, fetchDashboardApi } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken } from '@/lib/auth';
 import { parseChatUtcDate } from '@/lib/dateUtils';
@@ -39,6 +39,8 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
     return !(memoryInboxCache?.length || (typeof window !== 'undefined' && sessionStorage.getItem("cached_chat_inbox")));
   });
   const [searchTerm, setSearchTerm] = useState("");
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'online'>('all');
+  const [connectedMatches, setConnectedMatches] = useState<any[]>([]);
   const selectedIdRef = useRef(selectedId); 
   const isFetchingInboxRef = useRef(false);
 
@@ -178,6 +180,17 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
 
   useEffect(() => { 
     fetchInbox(1, false);
+    const token = getToken();
+    if (token) {
+      fetchDashboardApi('accepted', 1, token)
+        .then((res) => {
+          if (res?.success && res.data) {
+            const list = Array.isArray(res.data) ? res.data : (res.data.profiles || res.data.Profiles || []);
+            setConnectedMatches(list.slice(0, 15));
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   // 🔔 REAL-TIME MESSAGE RECEPTION (DIRECT SINGLE GLOBAL EVENT BUS WITH DEDUPLICATION)
@@ -394,7 +407,17 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   };
 
   const safeChatList = Array.isArray(chats) ? chats : [];
-  const filteredChats = safeChatList.filter(c => (c.fullName ?? c.FullName ?? "").toLowerCase().includes(searchTerm.toLowerCase()));
+  const totalUnreadThreads = safeChatList.filter(c => Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0).length;
+  const filteredChats = safeChatList.filter((c) => {
+    const matchesSearch = (c.fullName ?? c.FullName ?? "").toLowerCase().includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (inboxFilter === 'unread') return Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0;
+    if (inboxFilter === 'online') {
+      const cid = Number(c.userId ?? c.UserId);
+      return Boolean(onlineUsers[cid]?.isOnline);
+    }
+    return true;
+  });
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
@@ -429,6 +452,75 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
             placeholder="Search conversations..." 
             className="w-full bg-slate-50 border border-slate-200/90 py-2.5 pl-10 pr-4 rounded-2xl text-xs font-medium text-slate-800 outline-none focus:bg-white focus:ring-1 focus:ring-[#E21E5B] focus:border-[#E21E5B] transition-all placeholder-slate-400 shadow-2xs" 
           />
+        </div>
+
+        {/* Connected Matches Quick-Launch Avatar Strip */}
+        {connectedMatches.length > 0 && (
+          <div className="mt-3 pt-2.5 border-t border-slate-100">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-extrabold text-slate-700 tracking-tight">Your Connections</span>
+              <button
+                type="button"
+                onClick={() => router.push('/dashboard/activity?cat=interests&tab=accepted')}
+                className="text-[11px] font-bold text-[#E21E5B] hover:underline cursor-pointer"
+              >
+                See all
+              </button>
+            </div>
+            <div className="flex items-center gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              {connectedMatches.map((m) => {
+                const mId = Number(m.userId ?? m.UserId);
+                const mName = String(m.fullName ?? m.FullName ?? 'Member');
+                const mPhoto = getOptimizedImageUrl(m.photoUrl ?? m.PhotoUrl ?? m.mainPhotoUrl);
+                const mOnline = Boolean(onlineUsers[mId]?.isOnline);
+                return (
+                  <button
+                    key={mId}
+                    type="button"
+                    onClick={() => onSelectUser({ userId: mId, fullName: mName, name: mName, photoUrl: m.photoUrl ?? m.PhotoUrl ?? '' })}
+                    className="flex flex-col items-center gap-1 shrink-0 group cursor-pointer"
+                  >
+                    <div className="relative p-0.5 rounded-full bg-gradient-to-tr from-[#E21E5B] to-amber-400">
+                      <img
+                        src={mPhoto}
+                        alt={mName}
+                        className="w-11 h-11 rounded-full object-cover object-top border-2 border-white group-hover:scale-105 transition-transform"
+                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                      />
+                      {mOnline && (
+                        <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
+                      )}
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-700 max-w-[52px] truncate">
+                      {mName.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Inbox Filter Pills (All / Unread / Online) */}
+        <div className="flex items-center gap-2 mt-3">
+          {([
+            { id: 'all', label: 'All' },
+            { id: 'unread', label: totalUnreadThreads > 0 ? `Unread (${totalUnreadThreads})` : 'Unread' },
+            { id: 'online', label: 'Online Now' },
+          ] as const).map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setInboxFilter(pill.id)}
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                inboxFilter === pill.id
+                  ? 'bg-slate-950 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
         </div>
       </div>
 

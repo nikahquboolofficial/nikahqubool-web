@@ -1319,10 +1319,10 @@ function SettingsContent() {
                 <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm space-y-3">
                   <div className="space-y-2.5">
                     {(masterData.PHOTO_PRIVACY && masterData.PHOTO_PRIVACY.length > 0 
-                      ? masterData.PHOTO_PRIVACY.map(opt => ({
-                          id: opt.id || opt.value,
-                          title: opt.value || opt.id,
-                          desc: opt.description || (opt.id === 'All Members' ? 'Sabhi verified members dekh sakte hain.' : opt.id === 'Premium Only' ? 'Sirf serious active VIP rishte dekh sakte hain.' : 'Sirf aapki ijazat ke baad hi photo dikhegi.')
+                      ? masterData.PHOTO_PRIVACY.map((opt: any) => ({
+                          id: String(opt.id || opt.value || ''),
+                          title: String(opt.value || opt.id || ''),
+                          desc: opt.description || (String(opt.id) === 'All Members' ? 'Sabhi verified members dekh sakte hain.' : String(opt.id) === 'Premium Only' ? 'Sirf serious active VIP rishte dekh sakte hain.' : 'Sirf aapki ijazat ke baad hi photo dikhegi.')
                         }))
                       : [
                           { id: "All Members", title: "Visible to All", desc: "Sabhi verified members dekh sakte hain (Recommended for faster proposals)." },

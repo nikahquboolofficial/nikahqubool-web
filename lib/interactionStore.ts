@@ -53,7 +53,12 @@ export function saveShortlistState(targetUserId: number, isShortlisted: boolean)
   });
 }
 
-export function saveInterestSentState(targetUserId: number): void {
+export type PersistedInterestStatus = 'SENT' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
+export type PersistedPhotoStatus = 'SENT' | 'ACCEPTED' | 'DECLINED';
+
+const PHOTO_STORAGE_KEY_PREFIX = "persisted_photo_";
+
+export function saveInterestSentState(targetUserId: number, status: PersistedInterestStatus = 'SENT'): void {
   if (typeof window === "undefined" || !targetUserId) return;
   const currentUserId = getCurrentUserId();
   const keys = [
@@ -63,8 +68,25 @@ export function saveInterestSentState(targetUserId: number): void {
   keys.forEach((key) => {
     try {
       const raw = localStorage.getItem(key);
-      const map: Record<number, boolean> = raw ? JSON.parse(raw) : {};
-      map[targetUserId] = true;
+      const map: Record<number, PersistedInterestStatus | boolean> = raw ? JSON.parse(raw) : {};
+      map[targetUserId] = status;
+      localStorage.setItem(key, JSON.stringify(map));
+    } catch (e) {}
+  });
+}
+
+export function savePhotoRequestState(targetUserId: number, status: PersistedPhotoStatus): void {
+  if (typeof window === "undefined" || !targetUserId) return;
+  const currentUserId = getCurrentUserId();
+  const keys = [
+    `${PHOTO_STORAGE_KEY_PREFIX}${currentUserId}`,
+    `${PHOTO_STORAGE_KEY_PREFIX}active`
+  ];
+  keys.forEach((key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      const map: Record<number, PersistedPhotoStatus> = raw ? JSON.parse(raw) : {};
+      map[targetUserId] = status;
       localStorage.setItem(key, JSON.stringify(map));
     } catch (e) {}
   });
@@ -77,7 +99,8 @@ export function applyPersistedInteractions<T extends Record<string, any>>(profil
 
   const currentUserId = getCurrentUserId();
   let shortlistMap: Record<number, boolean> = {};
-  let interestMap: Record<number, boolean> = {};
+  let interestMap: Record<number, PersistedInterestStatus | boolean> = {};
+  let photoMap: Record<number, PersistedPhotoStatus> = {};
 
   try {
     const sRaw = localStorage.getItem(`${SHORTLIST_STORAGE_KEY_PREFIX}${currentUserId}`) || localStorage.getItem(`${SHORTLIST_STORAGE_KEY_PREFIX}active`);
@@ -89,22 +112,28 @@ export function applyPersistedInteractions<T extends Record<string, any>>(profil
     if (iRaw) interestMap = JSON.parse(iRaw);
   } catch (e) {}
 
+  try {
+    const pRaw = localStorage.getItem(`${PHOTO_STORAGE_KEY_PREFIX}${currentUserId}`) || localStorage.getItem(`${PHOTO_STORAGE_KEY_PREFIX}active`);
+    if (pRaw) photoMap = JSON.parse(pRaw);
+  } catch (e) {}
+
   return profiles.map((p) => {
     const uId = Number(p.userId || p.UserId || 0);
     if (!uId) return p;
 
     let isShort = Boolean(p.isShortlisted || p.IsShortlisted);
+    let intStatus = String(p.interestStatus || p.InterestStatus || 'None');
     let isIntSent = Boolean(
       p.isInterestSent || p.IsInterestSent || p.hasSentInterest ||
-      p.interestStatus === 'SentPending' || p.interestStatus === 'Sent' || p.interestStatus === 'SENT'
+      intStatus === 'SentPending' || intStatus === 'Sent' || intStatus === 'SENT'
     );
-    let intStatus = p.interestStatus || p.InterestStatus || 'None';
+    let isIntReceived = Boolean(p.isInterestReceived || p.IsInterestReceived || intStatus === 'ReceivedPending');
+    let isDeclinedByMe = Boolean(p.isInterestDeclinedByMe || p.IsInterestDeclinedByMe);
 
     // Apply Shortlist override if present in local persistent store
     if (shortlistMap[uId] !== undefined) {
       isShort = Boolean(shortlistMap[uId]);
     } else if (isShort) {
-      // Sync from DB truth into store
       shortlistMap[uId] = true;
       try {
         localStorage.setItem(`${SHORTLIST_STORAGE_KEY_PREFIX}${currentUserId}`, JSON.stringify(shortlistMap));
@@ -112,19 +141,48 @@ export function applyPersistedInteractions<T extends Record<string, any>>(profil
       } catch (e) {}
     }
 
-    // Apply Interest override if present in local persistent store
-    if (interestMap[uId]) {
-      isIntSent = true;
+    // Apply Interest override (respects ACCEPTED / DECLINED / WITHDRAWN / SENT without breaking DB truth)
+    const savedInt = interestMap[uId];
+    if (savedInt === 'ACCEPTED') {
+      intStatus = 'Accepted';
+      isIntSent = false;
+      isIntReceived = false;
+    } else if (savedInt === 'DECLINED') {
+      if (intStatus !== 'Accepted' && intStatus !== 'ACCEPTED') {
+        intStatus = 'Declined';
+        isIntSent = false;
+        isIntReceived = false;
+        isDeclinedByMe = true;
+      }
+    } else if (savedInt === 'WITHDRAWN') {
+      if (intStatus !== 'Accepted' && intStatus !== 'ACCEPTED' && intStatus !== 'ReceivedPending') {
+        intStatus = 'Withdrawn';
+        isIntSent = false;
+      }
+    } else if (savedInt === 'SENT' || savedInt === true) {
       if (intStatus === 'None' || !intStatus || intStatus === '') {
         intStatus = 'SentPending';
+        isIntSent = true;
       }
-    } else if (isIntSent) {
-      // Sync from DB truth into store
-      interestMap[uId] = true;
+    } else if (intStatus === 'Accepted' || intStatus === 'ACCEPTED') {
+      interestMap[uId] = 'ACCEPTED';
       try {
         localStorage.setItem(`${INTEREST_STORAGE_KEY_PREFIX}${currentUserId}`, JSON.stringify(interestMap));
         localStorage.setItem(`${INTEREST_STORAGE_KEY_PREFIX}active`, JSON.stringify(interestMap));
       } catch (e) {}
+    }
+
+    let photoStatus = String(p.photoRequestStatus || p.PhotoRequestStatus || 'None');
+    let hasReqMyPhoto = Boolean(p.hasRequestedMyPhoto || p.HasRequestedMyPhoto);
+    const savedPhoto = photoMap[uId];
+    if (savedPhoto === 'ACCEPTED') {
+      photoStatus = 'Accepted';
+      hasReqMyPhoto = false;
+    } else if (savedPhoto === 'DECLINED') {
+      if (photoStatus !== 'Accepted' && photoStatus !== 'ReceivedAccepted') {
+        photoStatus = 'Declined';
+        hasReqMyPhoto = false;
+      }
     }
 
     return {
@@ -134,8 +192,16 @@ export function applyPersistedInteractions<T extends Record<string, any>>(profil
       isInterestSent: isIntSent,
       IsInterestSent: isIntSent,
       hasSentInterest: isIntSent,
+      isInterestReceived: isIntReceived,
+      IsInterestReceived: isIntReceived,
+      isInterestDeclinedByMe: isDeclinedByMe,
+      IsInterestDeclinedByMe: isDeclinedByMe,
       interestStatus: intStatus,
-      InterestStatus: intStatus
+      InterestStatus: intStatus,
+      photoRequestStatus: photoStatus,
+      PhotoRequestStatus: photoStatus,
+      hasRequestedMyPhoto: hasReqMyPhoto,
+      HasRequestedMyPhoto: hasReqMyPhoto,
     };
   });
 }

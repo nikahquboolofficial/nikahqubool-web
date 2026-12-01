@@ -1,4 +1,4 @@
-import { saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
+import { saveShortlistState, saveInterestSentState, savePhotoRequestState } from '@/lib/interactionStore';
 
 export const API_BASE_URL = 
   (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"))
@@ -614,11 +614,36 @@ export const handleInteractionApiCall = async (receiverUserId: number, interacti
             isShortlisted: isShort
           }
         }));
-      } else if (finalType === 'INTEREST') {
-        saveInterestSentState(targetNum);
+      } else if (finalType === 'INTEREST' || finalType === 'UNDO_INTEREST') {
+        const mappedStatus =
+          finalType === 'UNDO_INTEREST' || finalStatus === 'WITHDRAWN' || finalStatus === 'UNDO'
+            ? 'WITHDRAWN'
+            : finalStatus === 'ACCEPTED'
+              ? 'ACCEPTED'
+              : finalStatus === 'DECLINED'
+                ? 'DECLINED'
+                : 'SENT';
+        saveInterestSentState(targetNum, mappedStatus);
         window.dispatchEvent(new CustomEvent('interest_sent_updated', {
           detail: {
-            userId: targetNum
+            userId: targetNum,
+            status: mappedStatus
+          }
+        }));
+      } else if (finalType === 'PHOTO_REQUEST') {
+        const mappedPhotoStatus = finalStatus === 'ACCEPTED' ? 'ACCEPTED' : finalStatus === 'DECLINED' ? 'DECLINED' : 'SENT';
+        savePhotoRequestState(targetNum, mappedPhotoStatus);
+        window.dispatchEvent(new CustomEvent('photo_request_updated', {
+          detail: {
+            userId: targetNum,
+            status: mappedPhotoStatus
+          }
+        }));
+      } else if (finalType === 'BLOCK' || finalType === 'UNBLOCK') {
+        window.dispatchEvent(new CustomEvent('user_blocked_updated', {
+          detail: {
+            userId: targetNum,
+            isBlocked: finalType === 'BLOCK' && finalStatus !== 'UNBLOCKED' && finalStatus !== 'NONE'
           }
         }));
       }

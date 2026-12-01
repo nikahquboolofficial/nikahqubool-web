@@ -14,7 +14,7 @@ import {
   Flag, Ban, Star, MessageCircle, Loader2, ChevronLeft, ChevronRight, Crown, Camera,
   MapPin, Briefcase, Calendar, User, UserX, ShieldCheck, Check, X, Maximize2,
   BookOpen, Home, HeartHandshake, Compass, Phone, Copy, Mail, Share2, Printer, Mic,
-  Ruler, Globe, Wallet, Bookmark, ChevronDown, ChevronUp
+  Ruler, Globe, Wallet, Bookmark, ChevronDown, ChevronUp, RotateCcw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
@@ -458,7 +458,18 @@ export default function ProfileDetailPage() {
 
     if (res.success) {
       const targetId = Number(profileData?.userId || profileData?.UserId || 0);
-      if (type === 'INTEREST') {
+      if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+        saveInterestSentState(targetId, 'WITHDRAWN');
+        setProfileData((prev: any) => ({
+          ...prev,
+          isInterestSent: false,
+          IsInterestSent: false,
+          hasSentInterest: false,
+          interestStatus: 'Withdrawn',
+          InterestStatus: 'Withdrawn'
+        }));
+        toast.info("Proposal withdrawn.");
+      } else if (type === 'INTEREST') {
         saveInterestSentState(targetId, status === 'ACCEPTED' ? 'ACCEPTED' : status === 'DECLINED' ? 'DECLINED' : 'SENT');
         setProfileData((prev: any) => ({
           ...prev,
@@ -467,11 +478,11 @@ export default function ProfileDetailPage() {
           interestStatus: status === 'ACCEPTED' ? 'Accepted' : status === 'DECLINED' ? 'Declined' : 'SentPending'
         }));
         if (status === "ACCEPTED") {
-          toast.success("Request accepted! You are now connected.");
+          toast.success("Proposal accepted! You are now connected.");
         } else if (status === "DECLINED") {
-          toast.info("Request declined.");
+          toast.info("Proposal declined.");
         } else {
-          toast.success("Interest sent successfully!");
+          toast.success("Proposal sent successfully!");
         }
       } else if (type === 'SHORTLIST') {
         const nextShort = (status === 'SHORTLISTED' || status === 'ACTIVE');
@@ -998,7 +1009,7 @@ export default function ProfileDetailPage() {
     interestStatus === 'ReceivedPending' || interestStatus.includes('Received') ||
     interestStatus === 'RECEIVED'
   );
-  const isConnected = interestStatus === 'Accepted' || interestStatus === 'ACCEPTED' || Boolean(profileData.isCanChat ?? profileData.IsCanChat);
+  const isConnected = interestStatus === 'Accepted' || interestStatus === 'ACCEPTED';
   const isShortlisted = Boolean(profileData.isShortlisted || profileData.IsShortlisted);
 
   return (
@@ -1108,19 +1119,60 @@ export default function ProfileDetailPage() {
               className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-2xl scale-110 opacity-60' : ''}`}
             />
 
-            {/* PHOTO COUNT BADGE */}
+            {/* PHOTO COUNT BADGE + DIRECT MULTI-IMAGE ARROWS & DOTS */}
             {!isPhotoHidden && (
-              <button 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowPhotoModal(true);
-                }}
-                className="absolute top-4 right-16 z-30 px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white flex items-center gap-1.5 border border-white/20 shadow-md cursor-pointer transition-all text-xs font-bold"
-                title="View Photo Gallery"
-              >
-                <Camera size={14} />
-                <span>{allPhotos.length}</span>
-              </button>
+              <>
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowPhotoModal(true);
+                  }}
+                  className="absolute top-4 right-28 z-30 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md text-white flex items-center gap-1.5 border border-white/20 shadow-md cursor-pointer transition-all text-xs font-bold"
+                  title="View Full Photo Gallery"
+                >
+                  <Camera size={14} />
+                  <span>{activePhotoIndex + 1} / {allPhotos.length}</span>
+                </button>
+
+                {allPhotos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePhotoIndex((prev) => (prev > 0 ? prev - 1 : allPhotos.length - 1));
+                      }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center cursor-pointer transition-all active:scale-90"
+                      aria-label="Previous photo"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePhotoIndex((prev) => (prev < allPhotos.length - 1 ? prev + 1 : 0));
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center cursor-pointer transition-all active:scale-90"
+                      aria-label="Next photo"
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+
+                    {/* Story-style sleek progress dots at top */}
+                    <div className="absolute top-1.5 inset-x-4 z-30 flex items-center gap-1.5 pointer-events-none">
+                      {allPhotos.map((_, i) => (
+                        <div
+                          key={i}
+                          className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                            i === activePhotoIndex ? 'bg-white shadow-xs' : 'bg-white/35'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
             )}
 
             {/* PHOTO HIDDEN PRIVACY BADGE */}
@@ -2067,125 +2119,113 @@ export default function ProfileDetailPage() {
               </button>
             </div>
 
-            {/* 3 Circular Action Buttons - Dashboard Best Matches Theme & Colors */}
-            <div className="flex items-center justify-center gap-8 pt-2">
-              {/* 1. Shortlist */}
-              <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.92 }}
-                  onClick={(e) => handleInteraction(e, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
-                  disabled={actionLoading}
-                  className={`w-13 h-13 sm:w-14 sm:h-14 rounded-full border flex items-center justify-center shadow-md transition-all cursor-pointer ${
-                    isShortlisted
-                      ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-amber-400/30'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200 hover:border-slate-300 shadow-slate-200/50'
-                  }`}
-                  aria-label={isShortlisted ? "Shortlisted" : "Shortlist"}
-                >
-                  {actionLoading && actionLoadingType === 'SHORTLIST' ? (
-                    <Loader2 size={20} className="animate-spin text-amber-500" />
-                  ) : (
-                    <Bookmark size={22} className={isShortlisted ? 'fill-current stroke-[2]' : 'fill-none stroke-[2]'} />
-                  )}
-                </motion.button>
-                <span className={`text-xs font-bold ${isShortlisted ? 'text-amber-500' : 'text-slate-600'}`}>
-                  {isShortlisted ? 'Shortlisted' : 'Shortlist'}
-                </span>
-              </div>
-
-              {/* 2. Message */}
-              <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.92 }}
-                  onClick={handleInitiateChat}
-                  disabled={actionLoading}
-                  className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white flex items-center justify-center shadow-lg shadow-indigo-500/25 transition-all cursor-pointer"
-                  aria-label="Message"
-                >
-                  {actionLoading && actionLoadingType === 'CHAT' ? (
-                    <Loader2 size={20} className="animate-spin text-white" />
-                  ) : (
-                    <MessageCircle size={22} className="stroke-[2] fill-white/20" />
-                  )}
-                </motion.button>
-                <span className="text-xs font-bold text-slate-600">Message</span>
-              </div>
-
-              {/* 3. Interest or Accept/Decline */}
+            {/* Signature Nikah Qubool Sculptural Pill-Dock Action Bar */}
+            <div className="flex items-center justify-center gap-2.5 pt-3 max-w-md mx-auto">
               {isInterestReceived ? (
-                <div className="flex items-center gap-3">
-                  <div className="flex flex-col items-center gap-1">
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.92 }}
-                      onClick={(e) => handleInteraction(e, 'INTEREST', 'DECLINED')}
-                      disabled={actionLoading}
-                      className="w-12 h-12 rounded-full bg-slate-700 hover:bg-slate-800 text-white flex items-center justify-center shadow-md cursor-pointer active:scale-90 transition-all"
-                      aria-label="Decline"
-                    >
-                      {actionLoading && actionLoadingType === 'DECLINED' ? (
-                        <Loader2 size={18} className="animate-spin text-white" />
-                      ) : (
-                        <X size={20} className="stroke-[2.5]" />
-                      )}
-                    </motion.button>
-                    <span className="text-[11px] font-bold text-slate-600">Decline</span>
-                  </div>
-
-                  <div className="flex flex-col items-center gap-1">
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.92 }}
-                      onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
-                      disabled={actionLoading}
-                      className="w-12 h-12 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md cursor-pointer shadow-emerald-500/25 active:scale-90 transition-all"
-                      aria-label="Accept"
-                    >
-                      {actionLoading && actionLoadingType === 'ACCEPTED' ? (
-                        <Loader2 size={18} className="animate-spin text-white" />
-                      ) : (
-                        <Check size={22} className="stroke-[3]" />
-                      )}
-                    </motion.button>
-                    <span className="text-[11px] font-bold text-emerald-600">Accept</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                <>
                   <motion.button
                     type="button"
-                    whileHover={(isInterestSent || isConnected) ? {} : { scale: 1.08 }}
-                    whileTap={(isInterestSent || isConnected) ? {} : { scale: 0.92 }}
-                    onClick={(e) => {
-                      if (!isInterestSent && !isConnected) {
-                        handleInteraction(e, 'INTEREST', 'PENDING');
-                      }
-                    }}
-                    disabled={actionLoading || isInterestSent || isConnected}
-                    className={`w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all ${
-                      isInterestSent || isConnected
-                        ? 'bg-rose-50 text-[#E21E5B] border-2 border-[#E21E5B] cursor-default shadow-md'
-                        : 'bg-[#E21E5B] hover:bg-[#CE1B53] text-white shadow-lg shadow-rose-500/35 cursor-pointer'
-                    }`}
-                    aria-label={isInterestSent ? 'Sent' : isConnected ? 'Connected' : 'Interest'}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'DECLINED')}
+                    disabled={actionLoading}
+                    className="flex-1 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                   >
-                    {actionLoading && actionLoadingType === 'INTEREST' ? (
-                      <Loader2 size={22} className="animate-spin text-white" />
+                    {actionLoading && actionLoadingType === 'DECLINED' ? <Loader2 size={16} className="animate-spin" /> : <X size={17} className="stroke-[2.5]" />}
+                    <span>Not Now</span>
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
+                    disabled={actionLoading}
+                    className="flex-[1.35] h-12 rounded-2xl bg-gradient-to-r from-[#0F766E] to-emerald-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer transition-all"
+                  >
+                    {actionLoading && actionLoadingType === 'ACCEPTED' ? <Loader2 size={16} className="animate-spin" /> : <Check size={18} className="stroke-[3]" />}
+                    <span>Accept Rishta</span>
+                  </motion.button>
+                </>
+              ) : (
+                <>
+                  {/* 1. Bookmark / Save */}
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.92 }}
+                    onClick={(e) => handleInteraction(e, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
+                    disabled={actionLoading}
+                    className={`w-12 h-12 shrink-0 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
+                      isShortlisted
+                        ? 'bg-amber-50 border-amber-300 text-amber-600 shadow-xs'
+                        : 'bg-slate-50 hover:bg-rose-50/60 border-slate-200 text-slate-600 hover:text-[#D91B5C]'
+                    }`}
+                    aria-label={isShortlisted ? "Bookmarked" : "Bookmark"}
+                  >
+                    {actionLoading && actionLoadingType === 'SHORTLIST' ? (
+                      <Loader2 size={18} className="animate-spin text-amber-500" />
                     ) : (
-                      <Heart
-                        size={24}
-                        className={isInterestSent || isConnected ? 'fill-[#E21E5B] stroke-[2]' : 'fill-white text-white stroke-[0]'}
-                      />
+                      <Bookmark size={20} className={isShortlisted ? 'fill-amber-500 text-amber-500' : 'stroke-[2]'} />
                     )}
                   </motion.button>
-                  <span className={`text-xs font-bold ${isInterestSent || isConnected ? 'text-[#E21E5B]' : 'text-slate-600'}`}>
-                    {isInterestSent ? 'Sent' : isConnected ? 'Connected' : 'Interest'}
-                  </span>
-                </div>
+
+                  {/* 2. Message / Start Chat */}
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={handleInitiateChat}
+                    disabled={actionLoading}
+                    className={`flex-1 h-12 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      isConnected
+                        ? 'bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white shadow-md shadow-teal-700/20'
+                        : 'bg-[#1A1025] hover:bg-[#2C1C3D] text-white shadow-xs'
+                    }`}
+                  >
+                    {actionLoading && actionLoadingType === 'CHAT' ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <MessageCircle size={17} className="stroke-[2.2]" />
+                    )}
+                    <span>{isConnected ? 'Start Conversation' : 'Say Salaam'}</span>
+                  </motion.button>
+
+                  {/* 3. Send Proposal / Recall (Hidden when Connected) */}
+                  {!isConnected && (
+                    isInterestSent ? (
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
+                        disabled={actionLoading}
+                        className="flex-1 h-12 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-[#C2185B] font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                      >
+                        {actionLoading && (actionLoadingType === 'UNDO_INTEREST' || actionLoadingType === 'INTEREST') ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <RotateCcw size={16} className="stroke-[2.3]" />
+                        )}
+                        <span>Recall</span>
+                      </motion.button>
+                    ) : (
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={(e) => handleInteraction(e, 'INTEREST', 'PENDING')}
+                        disabled={actionLoading}
+                        className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#E21E5B] to-[#AD1457] hover:brightness-105 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-rose-500/25 cursor-pointer transition-all"
+                      >
+                        {actionLoading && actionLoadingType === 'INTEREST' ? (
+                          <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <Heart size={16} className="fill-white stroke-none" />
+                        )}
+                        <span>Send Proposal</span>
+                      </motion.button>
+                    )
+                  )}
+                </>
               )}
             </div>
           </div>

@@ -444,34 +444,29 @@ export default function VIPCleanDashboardPage() {
       });
     };
     const handleInterestSentUpdate = (e: any) => {
-      const { userId } = e.detail || {};
+      const { userId, status } = e.detail || {};
       if (!userId) return;
       const targetNum = Number(userId);
 
-      setProfiles((prev) =>
-        prev.map((p) => {
-          if (Number(p.userId || p.UserId || 0) === targetNum) {
-            return { ...p, isInterestSent: true, interestStatus: 'Sent' };
-          }
-          return p;
-        })
-      );
+      const applyPatch = (p: any) => {
+        if (Number(p.userId || p.UserId || 0) !== targetNum) return p;
+        if (status === 'ACCEPTED') {
+          return { ...p, isInterestSent: false, IsInterestSent: false, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Accepted', InterestStatus: 'Accepted' };
+        }
+        if (status === 'DECLINED') {
+          return { ...p, isInterestSent: false, IsInterestSent: false, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Declined', InterestStatus: 'Declined' };
+        }
+        if (status === 'WITHDRAWN') {
+          return { ...p, isInterestSent: false, IsInterestSent: false, hasSentInterest: false, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn' };
+        }
+        return { ...p, isInterestSent: true, IsInterestSent: true, hasSentInterest: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' };
+      };
+
+      setProfiles((prev) => prev.map(applyPatch));
 
       Object.keys(globalFeedCache).forEach((tabKey) => {
         if (globalFeedCache[tabKey]?.profiles) {
-          globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map((p) => {
-            if (Number(p.userId || p.UserId || 0) === targetNum) {
-              return { 
-                ...p, 
-                isInterestSent: true, 
-                IsInterestSent: true, 
-                hasSentInterest: true, 
-                interestStatus: 'Sent', 
-                InterestStatus: 'Sent' 
-              };
-            }
-            return p;
-          });
+          globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(applyPatch);
           if (typeof window !== "undefined") {
             try {
               sessionStorage.setItem(`cached_dashboard_feed_${tabKey}`, JSON.stringify(globalFeedCache[tabKey]));
@@ -497,7 +492,7 @@ export default function VIPCleanDashboardPage() {
   }, [activeTab, loadDashboardData]);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#e21e5b] selection:text-white">
+    <div className="min-h-screen bg-[#FAF7F5] font-sans text-slate-900 pb-28 pt-0 selection:bg-[#e21e5b] selection:text-white">
       <Toaster position="top-center" richColors duration={2000} />
 
       <style jsx global>{`
