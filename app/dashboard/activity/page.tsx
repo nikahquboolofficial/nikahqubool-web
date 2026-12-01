@@ -21,6 +21,7 @@ import { getAuthToken } from '@/lib/auth';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
+import { useSignalR } from '@/context/SignalRContext';
 
 type MainTab = 'recent' | 'interests' | 'visitors' | 'contacts' | 'gallery' | 'shortlist';
 
@@ -237,6 +238,7 @@ function getCrossActivityBadges(user: any, activeMainTab: MainTab): CrossActivit
 function ActivityContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { resolvePresence, fetchBulkOnlineStatuses, isConnected: isSignalRConnected } = useSignalR();
 
   const initialMainTab: MainTab = normalizeMainTab(searchParams.get('cat'));
   const rawTabParam = searchParams.get('tab');
@@ -426,6 +428,13 @@ function ActivityContent() {
   }, [getToken]);
 
   useEffect(() => {
+    if (profiles.length > 0) {
+      const ids = profiles.map((p) => Number(p.userId || p.UserId)).filter((id) => id > 0);
+      if (ids.length > 0) fetchBulkOnlineStatuses(ids);
+    }
+  }, [profiles, isSignalRConnected, fetchBulkOnlineStatuses]);
+
+  useEffect(() => {
     const handleScroll = () => {
       if (loading || fetchingMore || !hasMore) return;
       if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 400) {
@@ -593,11 +602,9 @@ function ActivityContent() {
         clearAllActivityCache();
 
         if (type === 'UNBLOCK') {
-          toast.success("Member unblocked successfully.");
           setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
           refreshTabCounts();
         } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
-          toast.info("Interest withdrawn.");
           saveInterestSentState(receiverId, 'WITHDRAWN');
           if (activeSubTab === 'interests-sent') {
             setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
@@ -612,7 +619,6 @@ function ActivityContent() {
           }
           refreshTabCounts();
         } else if (type === 'PHOTO_REQUEST' && status === 'ACCEPTED') {
-          toast.success("Photo access allowed!");
           savePhotoRequestState(receiverId, 'ACCEPTED');
           if (activeSubTab === 'gallery-requests-received' || activeSubTab === 'gallery-requests-declined') {
             setTimeout(() => {
@@ -629,14 +635,12 @@ function ActivityContent() {
           }
           refreshTabCounts();
         } else if (type === 'PHOTO_REQUEST' && status === 'DECLINED') {
-          toast.info("Photo request denied.");
           savePhotoRequestState(receiverId, 'DECLINED');
           if (activeSubTab === 'gallery-requests-received') {
             setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
           }
           refreshTabCounts();
         } else if (type === 'INTEREST' && status === 'ACCEPTED') {
-          toast.success("Mubarak! You are now connected.");
           saveInterestSentState(receiverId, 'ACCEPTED');
           if (activeSubTab === 'requests' || activeSubTab === 'declined') {
             setTimeout(() => {
@@ -653,7 +657,6 @@ function ActivityContent() {
           }
           refreshTabCounts();
         } else if (type === 'INTEREST' && status === 'DECLINED') {
-          toast.info("Interest declined.");
           saveInterestSentState(receiverId, 'DECLINED');
           if (activeSubTab === 'requests') {
             setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
@@ -668,7 +671,6 @@ function ActivityContent() {
           }
           refreshTabCounts();
         } else if (type === 'INTEREST' && status === 'PENDING') {
-          toast.success("Interest sent successfully!");
           saveInterestSentState(receiverId, 'SENT');
           if (activeSubTab === 'withdrawn') {
             setTimeout(() => {
@@ -701,10 +703,10 @@ function ActivityContent() {
           });
         }
       } else {
-        toast.error(res?.message || "Could not complete action.");
+        toast.error(res?.message || "Could not complete action.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Something went wrong. Please try again.");
+      toast.error("Something went wrong. Please try again.", { id: 'nq-toast' });
     } finally {
       setActionInProgress((prev) => ({ ...prev, [receiverId]: false }));
     }
@@ -898,7 +900,6 @@ function ActivityContent() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-24 selection:bg-[#E21E5B] selection:text-white">
-      <Toaster position="top-center" richColors />
 
       {/* FIXED CLEAN WHITE HEADER: TEXT MAIN TABS WITH UNDERLINE + PILL SUB-TABS */}
       <div className="fixed top-0 lg:top-15 inset-x-0 z-40 bg-white pt-3 pb-2.5 px-4 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
@@ -1073,7 +1074,7 @@ function ActivityContent() {
                 const name = user.fullName || user.FullName || 'Member';
                 const age = user.age || user.Age || 24;
                 const isPremium = Boolean(user.isPremium || user.IsPremium);
-                const isOnline = Boolean(user.isOnline || user.IsOnline);
+                const isOnline = resolvePresence(uId, Boolean(user.isOnline || user.IsOnline)).isOnline;
                 const location = `${user.cityName || user.CityName || 'India'}${user.stateName || user.StateName ? `, ${user.stateName || user.StateName}` : ''}`;
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` • ${user.caste || user.Caste}` : ''}`;
                 const profession = user.profession || user.Profession || user.education || user.Education || 'Professional';

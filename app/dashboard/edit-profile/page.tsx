@@ -894,10 +894,10 @@ export default function EditMyProfilePage() {
 
         closeSheet();
       } else {
-        toast.error(res.message || "Failed to update detail.");
+        toast.error(res.message || "Failed to update detail.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Failed to connect to server.");
+      toast.error("Failed to connect to server.", { id: 'nq-toast' });
     } finally {
       setSavingField(null);
     }
@@ -909,31 +909,31 @@ export default function EditMyProfilePage() {
     if (!token) return;
 
     if (!familyWizardData.familyType) {
-      toast.error("Please select Family Type.");
+      toast.error("Please select Family Type.", { id: 'nq-toast' });
       return;
     }
     if (!familyWizardData.familyStatus) {
-      toast.error("Please select Family Status.");
+      toast.error("Please select Family Status.", { id: 'nq-toast' });
       return;
     }
     if (!familyWizardData.nativeLocation && !familyWizardData.nativeStateId) {
-      toast.error("Please select Native Location.");
+      toast.error("Please select Native Location.", { id: 'nq-toast' });
       return;
     }
     if (!familyWizardData.fatherOccupation) {
-      toast.error("Please select Father's Occupation.");
+      toast.error("Please select Father's Occupation.", { id: 'nq-toast' });
       return;
     }
     if (!familyWizardData.motherOccupation) {
-      toast.error("Please select Mother's Occupation.");
+      toast.error("Please select Mother's Occupation.", { id: 'nq-toast' });
       return;
     }
     if (familyWizardData.totalBrothers === undefined || familyWizardData.totalBrothers === null) {
-      toast.error("Please select number of Brothers.");
+      toast.error("Please select number of Brothers.", { id: 'nq-toast' });
       return;
     }
     if (familyWizardData.totalSisters === undefined || familyWizardData.totalSisters === null) {
-      toast.error("Please select number of Sisters.");
+      toast.error("Please select number of Sisters.", { id: 'nq-toast' });
       return;
     }
 
@@ -996,10 +996,10 @@ export default function EditMyProfilePage() {
           nextSection: !isReligiousCompleted ? 'religious' : (!isLifestyleCompleted ? 'lifestyle' : (!isOtherCompleted ? 'other' : undefined))
         });
       } else {
-        toast.error(res.message || "Failed to save family details");
+        toast.error(res.message || "Failed to save family details", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Network error saving family details");
+      toast.error("Network error saving family details", { id: 'nq-toast' });
     } finally {
       setSavingField(null);
     }
@@ -1011,23 +1011,23 @@ export default function EditMyProfilePage() {
     if (!token) return;
 
     if (!religiousWizardData.namazHabit) {
-      toast.error("Please select Namaz Habit.");
+      toast.error("Please select Namaz Habit.", { id: 'nq-toast' });
       return;
     }
     if (!religiousWizardData.quranReading) {
-      toast.error("Please select Quran Recitation habit.");
+      toast.error("Please select Quran Recitation habit.", { id: 'nq-toast' });
       return;
     }
     if (!religiousWizardData.rozaHabit) {
-      toast.error("Please select Roza (Fasting) habit.");
+      toast.error("Please select Roza (Fasting) habit.", { id: 'nq-toast' });
       return;
     }
     if (!religiousWizardData.zakatHabit) {
-      toast.error("Please select Zakat Habit.");
+      toast.error("Please select Zakat Habit.", { id: 'nq-toast' });
       return;
     }
     if (!religiousWizardData.hajjUmrah) {
-      toast.error("Please select Hajj or Umrah status.");
+      toast.error("Please select Hajj or Umrah status.", { id: 'nq-toast' });
       return;
     }
 
@@ -1081,10 +1081,10 @@ export default function EditMyProfilePage() {
           nextSection: !isLifestyleCompleted ? 'lifestyle' : (!isOtherCompleted ? 'other' : undefined)
         });
       } else {
-        toast.error(res.message || "Failed to save religious details");
+        toast.error(res.message || "Failed to save religious details", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Network error saving religious details");
+      toast.error("Network error saving religious details", { id: 'nq-toast' });
     } finally {
       setSavingField(null);
     }
@@ -1096,31 +1096,31 @@ export default function EditMyProfilePage() {
     if (!token) return;
 
     if (!lifestyleWizardData.dietType) {
-      toast.error("Please select Diet Type.");
+      toast.error("Please select Diet Type.", { id: 'nq-toast' });
       return;
     }
     if (!lifestyleWizardData.smokeHabit) {
-      toast.error("Please select Smoking Habit.");
+      toast.error("Please select Smoking Habit.", { id: 'nq-toast' });
       return;
     }
     if (!lifestyleWizardData.drinkHabit) {
-      toast.error("Please select Drinking Habit.");
+      toast.error("Please select Drinking Habit.", { id: 'nq-toast' });
       return;
     }
     if (lifestyleWizardData.sports.length === 0) {
-      toast.error("Please select at least one Sport or Fitness activity.");
+      toast.error("Please select at least one Sport or Fitness activity.", { id: 'nq-toast' });
       return;
     }
     if (lifestyleWizardData.languages.length === 0) {
-      toast.error("Please select at least one Language.");
+      toast.error("Please select at least one Language.", { id: 'nq-toast' });
       return;
     }
     if (lifestyleWizardData.hobbies.length === 0) {
-      toast.error("Please select at least one Hobby.");
+      toast.error("Please select at least one Hobby.", { id: 'nq-toast' });
       return;
     }
     if (lifestyleWizardData.music.length === 0) {
-      toast.error("Please select at least one Music preference.");
+      toast.error("Please select at least one Music preference.", { id: 'nq-toast' });
       return;
     }
 
@@ -1173,10 +1173,10 @@ export default function EditMyProfilePage() {
           nextSection: !isOtherCompleted ? 'other' : undefined
         });
       } else {
-        toast.error(res.message || "Failed to save lifestyle details");
+        toast.error(res.message || "Failed to save lifestyle details", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Network error saving lifestyle details");
+      toast.error("Network error saving lifestyle details", { id: 'nq-toast' });
     } finally {
       setSavingField(null);
     }
@@ -1188,15 +1188,15 @@ export default function EditMyProfilePage() {
     if (!token) return;
 
     if (!otherWizardData.collegeName.trim()) {
-      toast.error("Please enter College / University Name.");
+      toast.error("Please enter College / University Name.", { id: 'nq-toast' });
       return;
     }
     if (!otherWizardData.disability) {
-      toast.error("Please select Disability status.");
+      toast.error("Please select Disability status.", { id: 'nq-toast' });
       return;
     }
     if (!otherWizardData.partnerExpectations.trim()) {
-      toast.error("Please enter Partner Expectations.");
+      toast.error("Please enter Partner Expectations.", { id: 'nq-toast' });
       return;
     }
 
@@ -1236,10 +1236,10 @@ export default function EditMyProfilePage() {
           remainingScore: 100 - newScore,
         });
       } else {
-        toast.error(res.message || "Failed to save details");
+        toast.error(res.message || "Failed to save details", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Network error saving details");
+      toast.error("Network error saving details", { id: 'nq-toast' });
     } finally {
       setSavingField(null);
     }
@@ -1288,7 +1288,7 @@ export default function EditMyProfilePage() {
   const handleSaveTextInput = () => {
     const cleanVal = textInputData.value.trim();
     if (!cleanVal) {
-      toast.error(`Please enter a valid ${textInputData.title || 'value'}. It cannot be empty.`);
+      toast.error(`Please enter a valid ${textInputData.title || 'value'}. It cannot be empty.`, { id: 'nq-toast' });
       return;
     }
     saveFieldValue(textInputData.fieldKey, cleanVal);
@@ -1305,11 +1305,11 @@ export default function EditMyProfilePage() {
   const handleSendMobileOtp = async () => {
     const cleanNum = newMobileNumber.replace(/\D/g, '');
     if (cleanNum.length !== 10) {
-      toast.error("Please enter a valid 10-digit mobile number.");
+      toast.error("Please enter a valid 10-digit mobile number.", { id: 'nq-toast' });
       return;
     }
     if (cleanNum === String(formData.MobileNumber || '').replace(/\D/g, '')) {
-      toast.error("New number cannot be the same as your current registered number.");
+      toast.error("New number cannot be the same as your current registered number.", { id: 'nq-toast' });
       return;
     }
 
@@ -1319,16 +1319,16 @@ export default function EditMyProfilePage() {
 
     if (res.success || res.Success === 1) {
       setMobileOtpSent(true);
-      toast.success(`Verification code sent to +91 ${cleanNum}`);
+      toast.success(`Verification code sent to +91 ${cleanNum}`, { id: 'nq-toast' });
     } else {
-      toast.error(res.message || res.Message || "Failed to send OTP to new number.");
+      toast.error(res.message || res.Message || "Failed to send OTP to new number.", { id: 'nq-toast' });
     }
   };
 
   const handleVerifyAndUpdateMobile = async () => {
     const cleanNum = newMobileNumber.replace(/\D/g, '');
     if (!mobileOtpCode || mobileOtpCode.trim().length < 4) {
-      toast.error("Please enter the 6-digit verification code.");
+      toast.error("Please enter the 6-digit verification code.", { id: 'nq-toast' });
       return;
     }
 
@@ -1353,9 +1353,9 @@ export default function EditMyProfilePage() {
         });
       }
       closeSheet();
-      toast.success("Mobile number updated successfully!");
+      toast.success("Mobile number updated successfully!", { id: 'nq-toast' });
     } else {
-      toast.error(res.message || res.Message || "Invalid OTP code. Please try again.");
+      toast.error(res.message || res.Message || "Invalid OTP code. Please try again.", { id: 'nq-toast' });
     }
   };
 
@@ -1547,7 +1547,7 @@ export default function EditMyProfilePage() {
 
   const handleSaveMultiSelect = () => {
     if (multiSelectItems.length === 0) {
-      toast.error(`Please select at least 1 ${multiSelectTitle || 'item'}. You cannot leave it empty.`);
+      toast.error(`Please select at least 1 ${multiSelectTitle || 'item'}. You cannot leave it empty.`, { id: 'nq-toast' });
       return;
     }
 
@@ -1574,7 +1574,7 @@ export default function EditMyProfilePage() {
   const handleSaveBio = () => {
     const cleanBio = bioDraft.trim();
     if (!cleanBio) {
-      toast.error("Please enter something about yourself. It cannot be empty.");
+      toast.error("Please enter something about yourself. It cannot be empty.", { id: 'nq-toast' });
       return;
     }
     saveFieldValue('AboutMe', cleanBio);
@@ -1610,7 +1610,7 @@ export default function EditMyProfilePage() {
   const handleSaveOption = () => {
     const selectedObj = sheetOptions.find(o => String(o.id) === String(selectedSheetValue) || o.value === selectedSheetValue);
     if (!selectedObj) {
-      toast.error("Please select an option.");
+      toast.error("Please select an option.", { id: 'nq-toast' });
       return;
     }
 
@@ -1677,10 +1677,10 @@ export default function EditMyProfilePage() {
         setFormData((prev: any) => ({ ...prev, PhotoPrivacy: privacyValue }));
         closeSheet();
       } else {
-        toast.error("Failed to update photo privacy.");
+        toast.error("Failed to update photo privacy.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Network error.");
+      toast.error("Network error.", { id: 'nq-toast' });
     }
   };
 
@@ -1692,7 +1692,7 @@ export default function EditMyProfilePage() {
     const invalidExts = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.iso', '.zip', '.rar', '.exe', '.tar', '.gz'];
     const nameLower = file.name.toLowerCase();
     if (invalidExts.some(ext => nameLower.endsWith(ext))) {
-      toast.error("Please choose a valid photo file (JPG, PNG, WEBP, etc.)");
+      toast.error("Please choose a valid photo file (JPG, PNG, WEBP, etc.)", { id: 'nq-toast' });
       return;
     }
 
@@ -1752,7 +1752,7 @@ export default function EditMyProfilePage() {
       const faceResult = await clientValidateSingleFace(dataUrl);
 
       if (!faceResult.isValid) {
-        toast.error(faceResult.message || "Please upload a clear solo photo of yourself. Screenshots and scenery are not allowed.");
+        toast.error(faceResult.message || "Please upload a clear solo photo of yourself. Screenshots and scenery are not allowed.", { id: 'nq-toast' });
         return;
       }
 
@@ -1794,10 +1794,10 @@ export default function EditMyProfilePage() {
           });
         }
       } else {
-        toast.error(res.message || "Failed to upload photo.");
+        toast.error(res.message || "Failed to upload photo.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Photo verification failed. Please try another image.");
+      toast.error("Photo verification failed. Please try another image.", { id: 'nq-toast' });
     } finally {
       setUploadingPhotoSlot(null);
       e.target.value = '';
@@ -1835,16 +1835,16 @@ export default function EditMyProfilePage() {
       }
 
       setPhotos(remaining);
-      toast.success("Photo removed successfully.");
+      toast.success("Photo removed successfully.", { id: 'nq-toast' });
     } catch {
-      toast.error("Failed to remove photo.");
+      toast.error("Failed to remove photo.", { id: 'nq-toast' });
     }
   };
 
   // Submit Govt ID Document
   const handleSubmitGovtDoc = async () => {
     if (!govtDocFile) {
-      toast.error("Please choose a document image or PDF first.");
+      toast.error("Please choose a document image or PDF first.", { id: 'nq-toast' });
       return;
     }
     const token = getAuthToken();
@@ -1898,17 +1898,17 @@ export default function EditMyProfilePage() {
       fd.append("DocumentType", "Aadhaar");
       const res = await uploadGovtDocumentApi(fd, token) as any;
       if (res?.success || res?.Success === 1) {
-        toast.success("Document uploaded successfully! It is under verification.");
+        toast.success("Document uploaded successfully! It is under verification.", { id: 'nq-toast' });
         setFormData((prev: any) => ({
           ...prev,
           GovtIdDocUrl: res?.data?.documentUrl || res?.data?.url || 'uploaded',
         }));
         closeSheet();
       } else {
-        toast.error(res?.message || "Failed to upload document.");
+        toast.error(res?.message || "Failed to upload document.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Network error uploading document.");
+      toast.error("Network error uploading document.", { id: 'nq-toast' });
     } finally {
       setUploadingGovtDoc(false);
     }
@@ -2040,7 +2040,6 @@ export default function EditMyProfilePage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 pb-28 font-sans selection:bg-[#d91b5c] selection:text-white">
-      <Toaster position="top-center" richColors />
 
       {/* 🌟 1. 100% FIXED APP BAR AT TOP */}
       <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-100 px-4 py-3 shadow-2xs">

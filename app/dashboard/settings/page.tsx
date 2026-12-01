@@ -524,9 +524,7 @@ function SettingsContent() {
       localStorage.setItem("user_notif_prefs", JSON.stringify({ emailNotif, appNotif, matchAlerts }));
     }
     setTimeout(() => {
-      setLoading(false);
-      toast.success("Notification preferences updated successfully!");
-    }, 400);
+      setLoading(false);    }, 400);
   };
 
   const handleSavePartnerPreferences = async () => {
@@ -573,10 +571,8 @@ function SettingsContent() {
 
     const res = await savePartnerPreferencesApi(prefPayload, token);
     setSavingPref(false);
-    if (res.success) {
-      toast.success("Partner preferences saved successfully!");
-    } else {
-      toast.error(res.message || "Failed to save preferences.");
+    if (res.success) {    } else {
+      toast.error(res.message || "Failed to save preferences.", { id: 'nq-toast' });
     }
   };
 
@@ -585,10 +581,8 @@ function SettingsContent() {
     setSavingPhotoPrivacy(true);
     const res = await updatePhotoPrivacyApiCall(photoPrivacy, token);
     setSavingPhotoPrivacy(false);
-    if (res.success) {
-      toast.success("Photo privacy settings updated successfully!");
-    } else {
-      toast.error(res.message || "Failed to update photo privacy.");
+    if (res.success) {    } else {
+      toast.error(res.message || "Failed to update photo privacy.", { id: 'nq-toast' });
     }
   };
 
@@ -599,10 +593,8 @@ function SettingsContent() {
     setUnblockingUserId(null);
 
     if (res.success) {
-      setBlockedUsers(prev => prev.filter(u => (u.userId ?? u.UserId) !== targetUserId));
-      toast.success("User unblocked successfully!");
-    } else {
-      toast.error(res.message || "Failed to unblock user.");
+      setBlockedUsers(prev => prev.filter(u => (u.userId ?? u.UserId) !== targetUserId));    } else {
+      toast.error(res.message || "Failed to unblock user.", { id: 'nq-toast' });
     }
   };
 
@@ -614,11 +606,9 @@ function SettingsContent() {
     setPausingLoading(false);
     if (res.success) {
       setIsAccountPaused(true);
-      setShowPauseModal(false);
-      toast.success("Your profile is now paused. You can log back in anytime to reactivate.");
-      handleLogout();
+      setShowPauseModal(false);      handleLogout();
     } else {
-      toast.error(res.message || "Failed to pause account.");
+      toast.error(res.message || "Failed to pause account.", { id: 'nq-toast' });
     }
   };
 
@@ -628,16 +618,14 @@ function SettingsContent() {
     const res = await deactivateAccountApi("Reactivated", false, token);
     setPausingLoading(false);
     if (res.success) {
-      setIsAccountPaused(false);
-      toast.success("Welcome back! Your profile is now active and visible to matches.");
-    } else {
-      toast.error(res.message || "Failed to reactivate account.");
+      setIsAccountPaused(false);    } else {
+      toast.error(res.message || "Failed to reactivate account.", { id: 'nq-toast' });
     }
   };
 
   const handleConfirmDeleteAccount = async () => {
     if (deleteKeyword.trim().toUpperCase() !== 'DELETE') {
-      toast.error("Please type DELETE to confirm permanent deletion.");
+      toast.error("Please type DELETE to confirm permanent deletion.", { id: 'nq-toast' });
       return;
     }
     const token = getToken();
@@ -645,14 +633,12 @@ function SettingsContent() {
     setDeletingLoading(true);
     const res = await deleteAccountApi(finalReason, token);
     setDeletingLoading(false);
-    if (res.success) {
-      toast.success("Account deleted permanently.");
-      setShowDeleteModal(false);
+    if (res.success) {      setShowDeleteModal(false);
       setTimeout(() => {
         handleLogout();
       }, 800);
     } else {
-      toast.error(res.message || "Failed to delete account.");
+      toast.error(res.message || "Failed to delete account.", { id: 'nq-toast' });
     }
   };
 
@@ -1007,9 +993,7 @@ function SettingsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-3 sm:pt-5 selection:bg-[#d91b5c] selection:text-white">
-      <Toaster position="top-center" richColors duration={2000} />
-
+    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-3 sm:pt-5 selection:bg-[#d91b5c] selection:text-white">
       {/* 🏷️ TOP NAVIGATION BAR (100% FIXED AT TOP) */}
       <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-2.5 px-4 sm:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
         <div className="max-w-xl mx-auto flex items-center gap-2.5">

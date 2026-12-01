@@ -1,103 +1,131 @@
 import { MetadataRoute } from 'next';
+import { SEO_CITIES, SEO_SECTS, SEO_PROFESSIONS, SEO_NICHE_INTENTS } from '@/lib/seoCities';
+import { SEO_GUIDES } from '@/lib/seoGuides';
+
+function slugify(input: string): string {
+  return String(input || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://nikahqubool.in';
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.nikahqubool.in/api';
+  const now = new Date().toISOString();
 
-  const staticPages = [
-    '',
-    '/about-us',
-    '/contact-us',
-    '/faq',
-    '/privacy-policy',
-    '/terms-conditions',
-    '/refund-policy',
-    '/pricing-policy',
-    '/safety-tips',
-    '/dashboard/find-match',
-    '/dashboard/membership',
-  ];
+  const seenUrls = new Set<string>();
+  const routes: MetadataRoute.Sitemap = [];
 
-  const routes: MetadataRoute.Sitemap = staticPages.map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: new Date().toISOString(),
-    changeFrequency: route === '' ? 'daily' : 'weekly',
-    priority: route === '' ? 1.0 : 0.8,
-  }));
+  const pushRoute = (path: string, changeFrequency: 'daily' | 'weekly' | 'monthly', priority: number) => {
+    const url = `${baseUrl}${path}`;
+    if (seenUrls.has(url)) return;
+    seenUrls.add(url);
+    routes.push({ url, lastModified: now, changeFrequency, priority });
+  };
 
-  // Fallback defaults in case API is offline or returning empty
-  let sects = ['sunni', 'shia', 'syed', 'deobandi', 'barelvi', 'pathan', 'ansari', 'siddiqui'];
-  let cities = ['delhi', 'mumbai', 'lucknow', 'hyderabad', 'bareilly', 'noida', 'kanpur', 'aligarh', 'moradabad', 'agra', 'patna', 'bhopal'];
-  let professions = ['doctor', 'engineer', 'ca', 'advocate', 'teacher', 'software-engineer', 'business'];
+  // 1. Core Static & Legal Pages
+  pushRoute('', 'daily', 1.0);
+  pushRoute('/matrimony', 'daily', 0.96);
+  pushRoute('/matrimony/bareilly-muslim-matrimony', 'daily', 0.98);
+  pushRoute('/matrimony/muslim-matrimony-in-bareilly', 'daily', 0.96);
+  pushRoute('/matrimony/muslim-brides-in-bareilly', 'daily', 0.95);
+  pushRoute('/matrimony/muslim-grooms-in-bareilly', 'daily', 0.95);
+  pushRoute('/matrimony/nikah-bureau-in-bareilly', 'daily', 0.95);
+  pushRoute('/about-us', 'monthly', 0.85);
+  pushRoute('/contact-us', 'monthly', 0.85);
+  pushRoute('/faq', 'weekly', 0.85);
+  pushRoute('/safety-tips', 'monthly', 0.8);
+  pushRoute('/pricing-policy', 'monthly', 0.8);
+  pushRoute('/privacy-policy', 'monthly', 0.7);
+  pushRoute('/terms-conditions', 'monthly', 0.7);
+  pushRoute('/refund-policy', 'monthly', 0.7);
+  pushRoute('/register', 'weekly', 0.85);
+  pushRoute('/login', 'weekly', 0.8);
 
-  // 🌐 TRY FETCHING LIVE DYNAMIC MASTER DATA FROM BACKEND API
+  // 2. Collect All Curated + Live Database Cities, Sects & Castes (Zero Static Gaps!)
+  const allCitySlugs = new Set<string>(SEO_CITIES.map((c) => c.slug));
+  const allSectSlugs = new Set<string>(SEO_SECTS.map((s) => s.slug));
+  const allProfSlugs = new Set<string>(SEO_PROFESSIONS.map((p) => p.slug));
+
   try {
-    const [sectRes, cityRes, profRes] = await Promise.allSettled([
-      fetch(`${apiUrl}/Master/SECT`, { next: { revalidate: 86400 } }),
+    const [cityRes, sectRes, casteRes, profRes] = await Promise.allSettled([
       fetch(`${apiUrl}/Master/CITIES`, { next: { revalidate: 86400 } }),
+      fetch(`${apiUrl}/Master/SECTS`, { next: { revalidate: 86400 } }),
+      fetch(`${apiUrl}/Master/CASTES`, { next: { revalidate: 86400 } }),
       fetch(`${apiUrl}/Master/PROFESSION`, { next: { revalidate: 86400 } }),
     ]);
 
-    if (sectRes.status === 'fulfilled' && sectRes.value.ok) {
-      const data = await sectRes.value.json();
-      const list = data?.data || data?.Data;
-      if (Array.isArray(list) && list.length > 0) {
-        sects = Array.from(new Set(list.map((item: any) => 
-          (item.value || item.Value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-        ).filter(Boolean)));
+    const ingest = async (res: PromiseSettledResult<Response>, target: Set<string>, limit: number) => {
+      if (res.status !== 'fulfilled' || !res.value.ok) return;
+      const json = await res.value.json();
+      const list = Array.isArray(json) ? json : (json?.data || json?.Data || []);
+      if (!Array.isArray(list)) return;
+      let count = 0;
+      for (const item of list) {
+        if (count >= limit) break;
+        const s = slugify(item?.value || item?.Value || item?.name || item?.Name || '');
+        if (s && s.length >= 2 && s !== 'other' && s !== 'others' && s !== 'not-applicable') {
+          target.add(s);
+          count++;
+        }
       }
-    }
+    };
 
-    if (cityRes.status === 'fulfilled' && cityRes.value.ok) {
-      const data = await cityRes.value.json();
-      const list = data?.data || data?.Data;
-      if (Array.isArray(list) && list.length > 0) {
-        cities = Array.from(new Set(list.map((item: any) => 
-          (item.value || item.Value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-        ).filter(Boolean)));
-      }
-    }
-
-    if (profRes.status === 'fulfilled' && profRes.value.ok) {
-      const data = await profRes.value.json();
-      const list = data?.data || data?.Data;
-      if (Array.isArray(list) && list.length > 0) {
-        professions = Array.from(new Set(list.map((item: any) => 
-          (item.value || item.Value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-        ).filter(Boolean)));
-      }
-    }
-  } catch (e) {
-    // Graceful fallback to static master list if network/API is down
+    await Promise.all([
+      ingest(cityRes, allCitySlugs, 350),
+      ingest(sectRes, allSectSlugs, 30),
+      ingest(casteRes, allSectSlugs, 40),
+      ingest(profRes, allProfSlugs, 30),
+    ]);
+  } catch {
+    // Graceful fallback to curated master catalog
   }
 
-  const generatedSlugs = new Set<string>();
+  // 3. Every Indian City Landing Page (Curated + Live DB Cities!)
+  const featuredSet = new Set(SEO_CITIES.filter((c) => c.featured).map((c) => c.slug));
+  allCitySlugs.forEach((citySlug) => {
+    if (citySlug === 'bareilly') return;
+    const isFeatured = featuredSet.has(citySlug);
+    pushRoute(`/matrimony/muslim-matrimony-in-${citySlug}`, 'weekly', isFeatured ? 0.92 : 0.85);
+    if (isFeatured) {
+      pushRoute(`/matrimony/muslim-brides-in-${citySlug}`, 'weekly', 0.88);
+      pushRoute(`/matrimony/muslim-grooms-in-${citySlug}`, 'weekly', 0.88);
+      pushRoute(`/matrimony/nikah-bureau-in-${citySlug}`, 'weekly', 0.87);
+    }
+  });
 
-  // 1. Sect + City combinations
-  sects.forEach((sect) => {
-    cities.forEach((city) => {
-      generatedSlugs.add(`${sect}-rishte-in-${city}`);
+  // 4. Bareilly x ALL Sects & Biradaris (Hyper-Local #1 Ranking in Bareilly!)
+  allSectSlugs.forEach((sectSlug) => {
+    pushRoute(`/matrimony/${sectSlug}-rishte-in-bareilly`, 'weekly', 0.94);
+    pushRoute(`/matrimony/${sectSlug}-muslim-matrimony`, 'weekly', 0.86);
+  });
+
+  // 5. Top Featured & UP Cities x Core Sects
+  const coreSects = ['sunni', 'barelvi', 'deobandi', 'shia', 'syed', 'pathan', 'ansari', 'sheikh'];
+  SEO_CITIES.filter((c) => c.featured || c.state === 'Uttar Pradesh').forEach((city) => {
+    coreSects.forEach((sectSlug) => {
+      pushRoute(`/matrimony/${sectSlug}-rishte-in-${city.slug}`, 'weekly', city.slug === 'bareilly' ? 0.94 : 0.86);
     });
   });
 
-  // 2. Muslim Matrimony in City
-  cities.forEach((city) => {
-    generatedSlugs.add(`muslim-matrimony-in-${city}`);
+  // 6. Profession-Specific Rishte
+  allProfSlugs.forEach((profSlug) => {
+    pushRoute(`/matrimony/muslim-${profSlug}-rishte`, 'weekly', 0.85);
   });
 
-  // 3. Profession specific rishte
-  professions.forEach((prof) => {
-    generatedSlugs.add(`muslim-${prof}-rishte`);
+  // 7. High-Intent Niche Pages (Second Marriage, Divorced, Widow, NRI, Hafiz/Alim, Online Shadi, Free Rishte)
+  SEO_NICHE_INTENTS.forEach((niche) => {
+    pushRoute(`/matrimony/${niche.slug}`, 'weekly', 0.91);
   });
+  pushRoute('/matrimony/second-marriage-in-bareilly', 'weekly', 0.93);
+  pushRoute('/matrimony/divorced-muslim-rishte-in-bareilly', 'weekly', 0.93);
 
-  // Push all generated dynamic SEO URLs to sitemap
-  generatedSlugs.forEach((slug) => {
-    routes.push({
-      url: `${baseUrl}/matrimony/${slug}`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    });
+  // 8. Evergreen Islamic Matrimony & Biodata SEO Guides (/blog)
+  pushRoute('/blog', 'weekly', 0.9);
+  SEO_GUIDES.forEach((guide) => {
+    pushRoute(`/blog/${guide.slug}`, 'monthly', 0.88);
   });
 
   return routes;

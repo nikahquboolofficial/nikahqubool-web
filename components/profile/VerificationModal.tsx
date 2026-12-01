@@ -35,12 +35,12 @@ export default function VerificationModal({
   // Handle Govt Document Upload
   const handleDocSubmit = async () => {
     if (!docFile) {
-      toast.error("Please select a Govt ID document file (Aadhaar, Passport, or DL).");
+      toast.error("Please select a Govt ID document file (Aadhaar, Passport, or DL).", { id: 'nq-toast' });
       return;
     }
 
     if (docFile.size > 5 * 1024 * 1024) {
-      toast.error("Document file size cannot exceed 5 MB.");
+      toast.error("Document file size cannot exceed 5 MB.", { id: 'nq-toast' });
       return;
     }
 
@@ -52,11 +52,11 @@ export default function VerificationModal({
     setUploadingDoc(false);
 
     if (res.success) {
-      toast.success(res.message || "Document uploaded successfully! Sent for Admin review.");
+      toast.success(res.message || "Document uploaded successfully! Sent for Admin review.", { id: 'nq-toast' });
       onVerificationSuccess();
       onClose();
     } else {
-      toast.error(res.message || "Failed to upload document.");
+      toast.error(res.message || "Failed to upload document.", { id: 'nq-toast' });
     }
   };
 

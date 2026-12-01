@@ -1,130 +1,126 @@
-"use client";
-
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, RefreshCw, AlertCircle, Mail, Phone, Clock, CreditCard } from 'lucide-react';
+import type { Metadata } from 'next';
+import { RefreshCw, CheckCircle2, AlertTriangle, Clock, ShieldCheck } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Refund & Cancellation Policy | Nikah Qubool Matrimony',
+  description:
+    'Transparent Refund and Cancellation Policy of Nikah Qubool Matrimony. Covers instant digital VIP subscriptions, valid duplicate-payment refund eligibility, 5-7 business day settlement timelines, and billing support.',
+  keywords: [
+    'Nikah Qubool Refund Policy',
+    'Matrimony Subscription Cancellation Policy',
+    'VIP Membership Refund Rules India',
+  ],
+  alternates: { canonical: 'https://nikahqubool.in/refund-policy' },
+  openGraph: {
+    title: 'Refund & Cancellation Policy | Nikah Qubool Matrimony',
+    description: 'Clear, transparent refund & cancellation rules for Nikah Qubool VIP subscriptions and digital add-ons.',
+    url: 'https://nikahqubool.in/refund-policy',
+    siteName: 'Nikah Qubool Matrimony',
+    images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'Nikah Qubool Refund Policy' }],
+    type: 'article',
+  },
+};
 
 export default function RefundPolicyPage() {
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-[8%] font-sans text-slate-800 selection:bg-[#d91b5c] selection:text-white">
-      <div className="max-w-4xl mx-auto bg-white rounded-3xl p-6 sm:p-12 shadow-xl border border-slate-200">
-        
-        {/* HEADER */}
-        <div className="text-center mb-10 pb-6 border-b border-slate-100">
-          <span className="bg-rose-50 text-[#d91b5c] border border-rose-200 text-[11px] font-black uppercase px-3.5 py-1 rounded-full tracking-widest inline-flex items-center gap-1.5">
-            <RefreshCw size={13} /> Transparent Billing
+    <div className="min-h-screen bg-slate-50 py-10 sm:py-16 px-4 sm:px-6 lg:px-[8%] font-sans text-slate-800 selection:bg-[#d91b5c] selection:text-white">
+      <article className="max-w-4xl mx-auto bg-white rounded-3xl p-6 sm:p-12 shadow-sm border border-slate-200/90 space-y-9">
+        <header className="text-center pb-8 border-b border-slate-100 space-y-3">
+          <span className="bg-rose-50 text-[#d91b5c] border border-rose-200 text-[11px] font-black uppercase px-4 py-1.5 rounded-full tracking-widest inline-flex items-center gap-1.5">
+            <RefreshCw size={13} /> Billing Transparency
           </span>
-          <h1 className="text-2xl sm:text-4xl font-serif font-black text-slate-900 mt-3">
-            Refund & Cancellation Policy
+          <h1 className="text-3xl sm:text-4xl font-serif font-black text-slate-900">
+            Refund &amp; Cancellation Policy
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-2">
-            Last updated: September 2026 • Official Billing Guidelines for Nikah Qubool Members
+          <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto">
+            Last Updated: December 2026 &bull; Applies to all paid VIP Membership Plans and Profile Boosts purchased on <strong>nikahqubool.in</strong>.
           </p>
-        </div>
+        </header>
 
-        {/* CONTENT SECTIONS */}
         <div className="space-y-8 text-xs sm:text-sm text-slate-700 leading-relaxed">
-          
-          <div className="bg-rose-50/50 rounded-2xl p-5 border border-rose-100 space-y-2">
-            <h3 className="font-serif font-extrabold text-slate-900 text-base flex items-center gap-2 text-[#d91b5c]">
-              <ShieldCheck size={18} /> Our Commitment to Fairness
-            </h3>
-            <p className="text-slate-600 font-medium">
-              At <strong className="text-slate-900">Nikah Qubool</strong> (A Property of IT Creative Solution), we aim to provide a transparent and satisfying matchmaking experience. Please review our refund and cancellation terms below before purchasing any VIP or Premium Membership plan.
-            </p>
-          </div>
-
-          {/* SECTION 1 */}
-          <div className="space-y-3">
-            <h3 className="font-serif font-bold text-base text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              1. Digital Service Nature & Instant Activation
-            </h3>
+          <section className="space-y-2.5">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              1. Nature of Digital Matrimony Subscriptions
+            </h2>
             <p>
-              Nikah Qubool provides digital matchmaking services. Upon completing payment for a Premium or VIP Membership plan, all digital features—including verified profile contact access, direct messaging, priority placement, and profile views—are activated instantly on your account.
+              Nikah Qubool provides instant digital matrimonial services. The moment a payment is successfully authorized via our PCI-DSS compliant payment partners (Razorpay / Cashfree), your account immediately receives digital benefits including VIP badge visibility, verified contact view credits, unlimited direct chat access, and unlimited daily profile browsing. Because these digital entitlements are provisioned and consumable instantly, <strong>subscription fees paid are generally non-refundable once the membership has been activated and utilized.</strong>
             </p>
-          </div>
+          </section>
 
-          {/* SECTION 2 */}
-          <div className="space-y-3">
-            <h3 className="font-serif font-bold text-base text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              2. Refund Eligibility Criteria
-            </h3>
-            <p>
-              Because digital services and contact information are unlocked immediately upon payment confirmation, membership purchases are generally non-refundable. However, refunds will be evaluated and granted under the following specific exceptional circumstances:
-            </p>
-            <ul className="list-disc pl-6 space-y-2 text-slate-600 font-medium">
-              <li>
-                <strong className="text-slate-900">Duplicate Billing:</strong> If your account was charged twice for the same transaction due to a technical payment gateway failure.
-              </li>
-              <li>
-                <strong className="text-slate-900">Service Disruption:</strong> If you paid for a VIP subscription but technical issues on our platform prevented service activation for more than 48 consecutive hours after payment.
-              </li>
-              <li>
-                <strong className="text-slate-900">Unauthorized Transaction:</strong> Payment made fraudulently using your card/UPI without authorization, provided it is reported to us within 24 hours of transaction before contact unlocks are utilized.
-              </li>
-            </ul>
-          </div>
+          <section className="space-y-3">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              2. Eligible Scenarios for a 100% Refund
+            </h2>
+            <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+              <p className="font-bold text-emerald-950 flex items-center gap-1.5">
+                <CheckCircle2 size={16} className="text-emerald-600" /> We Guarantee a Full Refund in the Following Verified Cases:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-emerald-950/90">
+                <li><strong>Duplicate / Double Payment:</strong> Your bank account, UPI, or card was charged twice for the exact same subscription order due to a network or gateway glitch.</li>
+                <li><strong>Payment Debited Without Plan Activation:</strong> Money was deducted from your account, yet your VIP plan was not activated on Nikah Qubool even after 24 hours of reporting to support.</li>
+                <li><strong>Verified Unauthorized Transaction:</strong> Proven fraudulent or unauthorized charge verified jointly with our payment gateway&apos;s risk team.</li>
+              </ul>
+            </div>
+          </section>
 
-          {/* SECTION 3 */}
-          <div className="space-y-3">
-            <h3 className="font-serif font-bold text-base text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+          <section className="space-y-3">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
               3. Non-Refundable Scenarios
-            </h3>
-            <p>Refunds will <strong>NOT</strong> be issued in the following cases:</p>
-            <ul className="list-disc pl-6 space-y-2 text-slate-600 font-medium">
-              <li>Change of mind after accessing or viewing profile contact details.</li>
-              <li>Account termination due to violation of our Terms of Service (e.g. abusive behavior, fake credentials).</li>
-              <li>If your marriage/match is fixed outside or through Nikah Qubool during your active subscription period.</li>
-            </ul>
-          </div>
-
-          {/* SECTION 4 */}
-          <div className="space-y-3">
-            <h3 className="font-serif font-bold text-base text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              4. Refund Request Process & Processing Timeline
-            </h3>
-            <p>
-              To request a refund, please send an official email to <strong className="text-[#d91b5c]">support@nikahqubool.in</strong> or <strong className="text-[#d91b5c]">support@nikahqubool.com</strong> with the following details:
-            </p>
-            <div className="bg-slate-100 p-4 rounded-xl space-y-1 font-mono text-xs text-slate-800">
-              <p>• Registered Mobile Number & Email Address</p>
-              <p>• Payment Reference / Transaction ID (Razorpay/Cashfree ID)</p>
-              <p>• Proof of Duplicate Payment (Bank statement/Receipt)</p>
-              <p>• Detailed reason for refund request</p>
+            </h2>
+            <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+              <p className="font-bold text-amber-950 flex items-center gap-1.5">
+                <AlertTriangle size={16} className="text-amber-600" /> Refunds Cannot Be Issued When:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-amber-950/90">
+                <li>You have already used VIP benefits (e.g., unlocked one or more member contact numbers, sent direct chat messages, or activated a Profile Boost).</li>
+                <li>You decide to pause or permanently delete your account after finding a match (Mubarak!) or due to a change of personal plans before the subscription expiry date.</li>
+                <li>A specific member does not respond to or declines your proposal/message (matchmaking responses depend solely on mutual consent).</li>
+                <li>Your account is suspended or permanently banned due to violating our <Link href="/terms-conditions" className="text-[#d91b5c] font-bold underline">Terms &amp; Conditions</Link> (fake profile, harassment, dowry solicitation, or scam activity).</li>
+              </ul>
             </div>
-            <p className="mt-2">
-              Approved refunds will be processed within <strong className="text-slate-900">5 to 7 working days</strong> and will be credited directly back to your original payment method (Bank Account / UPI / Credit Card).
-            </p>
-          </div>
+          </section>
 
-          {/* SECTION 5 */}
-          <div className="space-y-3">
-            <h3 className="font-serif font-bold text-base text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              5. Subscription Cancellation
-            </h3>
+          <section className="space-y-2.5">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              4. Cancellation &amp; Zero Auto-Renewal Assurance
+            </h2>
             <p>
-              You may cancel your recurring subscription at any time by accessing your Dashboard Account Settings or by emailing support. Cancellation stops future renewals; current active period benefits remain accessible until expiration.
+              Nikah Qubool VIP memberships are <strong>one-time prepaid plans</strong> — we do <strong>not</strong> lock members into hidden recurring auto-debit mandates. When your validity period expires, your account simply returns to Free Member status unless you voluntarily choose to renew. You may also pause or permanently delete your profile at any time from <em>Account Settings</em> without any cancellation penalty.
             </p>
-          </div>
+          </section>
 
-          {/* CONTACT BOX */}
-          <div className="pt-6 border-t border-slate-200 mt-8">
-            <div className="bg-slate-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <h4 className="font-bold text-sm text-amber-300">Need Payment Support?</h4>
-                <p className="text-xs text-slate-300 mt-1">Our billing team is active Monday to Saturday (10 AM - 7 PM IST).</p>
-              </div>
-              <Link
-                href="/contact-us"
-                className="px-5 py-2.5 rounded-xl bg-[#d91b5c] hover:bg-rose-600 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all whitespace-nowrap"
-              >
-                Contact Billing Team
-              </Link>
+          <section className="space-y-2.5">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              5. How to Request a Refund &amp; Settlement Timeline
+            </h2>
+            <p>If your transaction qualifies under Section 2, please raise a request within <strong>7 days of the transaction date</strong>:</p>
+            <ol className="list-decimal pl-5 space-y-1.5">
+              <li>Email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> or WhatsApp <strong>+91 84452 20256</strong> with the subject <em>&ldquo;Billing / Refund Request&rdquo;</em>.</li>
+              <li>Include your <strong>Registered Mobile Number</strong>, <strong>Member ID</strong>, <strong>Payment Date</strong>, and <strong>Transaction / UTR / Razorpay Order ID</strong> (along with payment screenshot).</li>
+              <li>Our billing verification desk reviews and responds within <strong>24–48 business hours</strong>.</li>
+              <li>Once approved, the refund is initiated immediately back to your <strong>original payment source</strong> (UPI / Debit Card / Credit Card / Net Banking) and typically reflects in your bank statement within <strong>5–7 business days</strong> depending on your bank&apos;s settlement cycle.</li>
+            </ol>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3 text-xs text-slate-700 mt-3">
+              <Clock size={18} className="text-[#d91b5c] shrink-0" />
+              <span><strong>Standard Refund Processing Time:</strong> Approved refunds are processed within 2 business days by Nikah Qubool and credited to your source bank/UPI account within <strong>5–7 working days</strong>.</span>
             </div>
-          </div>
+          </section>
 
+          <section className="p-6 rounded-2xl bg-slate-950 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-bold text-sm text-amber-300 flex items-center gap-1.5">
+                <ShieldCheck size={16} /> Need Urgent Billing Help?
+              </p>
+              <p className="text-xs text-slate-300">Reach our Bareilly billing support team directly before raising any bank chargeback — we resolve genuine gateway issues on priority.</p>
+            </div>
+            <Link href="/contact-us" className="px-5 py-2.5 rounded-xl bg-[#E21E5B] hover:bg-rose-600 text-white text-xs font-bold shrink-0 transition-all">
+              Contact Billing Desk
+            </Link>
+          </section>
         </div>
-      </div>
+      </article>
     </div>
   );
 }

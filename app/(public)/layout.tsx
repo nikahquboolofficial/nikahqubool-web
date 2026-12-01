@@ -33,10 +33,10 @@ export const metadata: Metadata = {
     siteName: 'Nikah Qubool Matrimony',
     images: [
       {
-        url: '/nikah-qubool-logo.png',
+        url: '/opengraph-image',
         width: 1200,
         height: 630,
-        alt: 'Nikah Qubool Halal Matrimony Logo',
+        alt: 'Nikah Qubool Halal Matrimony – Bareilly & Pan-India',
       },
     ],
     type: 'website',
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Nikah Qubool Matrimony | Verified Muslim Rishte',
     description: 'Find your perfect Halal life partner on Nikah Qubool. 100% verified proposals.',
-    images: ['/nikah-qubool-logo.png'],
+    images: ['/opengraph-image'],
   },
 };
 

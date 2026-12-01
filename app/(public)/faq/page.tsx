@@ -1,154 +1,130 @@
-"use client";
+import React from 'react';
+import type { Metadata } from 'next';
+import FaqClient, { FaqItem } from '@/components/public/FaqClient';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { HelpCircle, ChevronRight, Phone, MessageSquare, ArrowRight } from 'lucide-react';
+export const metadata: Metadata = {
+  title: 'Frequently Asked Questions (FAQ) | Nikah Qubool Muslim Matrimony',
+  description:
+    'Find answers to common questions about Nikah Qubool Matrimony: free registration, selfie & Govt ID verification, photo privacy lock, proposals, VIP membership, contact views, and Bareilly & India matchmaking.',
+  keywords: [
+    'Nikah Qubool FAQ',
+    'Muslim Matrimony Questions India',
+    'How to Protect Photos on Muslim Matrimony',
+    'Bareilly Muslim Matrimony Help',
+    'Halal Matchmaking FAQ',
+  ],
+  alternates: { canonical: 'https://nikahqubool.in/faq' },
+  openGraph: {
+    title: 'FAQ – Nikah Qubool Halal Muslim Matrimony',
+    description: 'Detailed answers about registration, verification, photo locks, VIP plans, privacy, and safety on Nikah Qubool.',
+    url: 'https://nikahqubool.in/faq',
+    siteName: 'Nikah Qubool Matrimony',
+    images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'Nikah Qubool FAQ' }],
+    type: 'website',
+  },
+};
 
-const faqCategories = [
+const FAQ_ITEMS: FaqItem[] = [
   {
-    category: "Registration & Account",
-    items: [
-      {
-        q: "Is registration on Nikah Qubool completely free?",
-        a: "Yes, creating your profile on Nikah Qubool is 100% free. You can register using your 10-digit mobile number, verify via OTP, set your partner preferences, and browse compatible verified proposals at no cost."
-      },
-      {
-        q: "Can parents or family members create a profile on behalf of their children?",
-        a: "Yes. During registration, you can choose whether the profile is created for 'Self', 'Son', 'Daughter', 'Brother', 'Sister', or 'Friend/Relative'. Many of our active profiles are managed with complete dignity by parents and guardians."
-      },
-      {
-        q: "What details do I need to complete my profile?",
-        a: "To ensure quality matches, we ask for your marital status, date of birth, mother tongue, height, education, occupation, city of residence, sect/maslak, family background, and partner expectations."
-      }
-    ]
+    category: 'Registration & Verification',
+    q: 'Is registration free on Nikah Qubool Matrimony?',
+    a: 'Yes! Registering your profile, uploading up to 4 photos, configuring photo privacy controls, browsing curated matches (up to 20 profiles per feed daily), shortlisting, and sending/receiving proposals are completely free. You only upgrade to VIP if you want unlimited daily browsing, direct chat initiation, and verified contact number unlocks.',
   },
   {
-    category: "Safety, Privacy & Photo Controls",
-    items: [
-      {
-        q: "Can I keep my photos private on Nikah Qubool?",
-        a: "Yes, absolutely. Modesty and privacy are paramount. You can set your photo visibility to 'Visible to all', 'Blurred preview', or 'Visible only on request'. No user can see your private photos unless you accept their request."
-      },
-      {
-        q: "Is my mobile number visible to everyone?",
-        a: "No. Your mobile number is strictly protected and never displayed publicly. Only mutually accepted and verified connections with active membership can request to view contact details."
-      },
-      {
-        q: "How does Nikah Qubool prevent fake profiles?",
-        a: "We implement mandatory 6-digit SMS OTP verification on every registration. Additionally, our dedicated safety team manually screens profile contents, photographs, and bio details to reject spam, commercial, or casual dating entries."
-      }
-    ]
+    category: 'Registration & Verification',
+    q: 'Can parents or siblings create a profile on behalf of a bride or groom?',
+    a: 'Absolutely. Nikah Qubool is designed for respected Muslim families. Parents, guardians (Wali), brothers, sisters, or relatives can create and manage profiles on behalf of their loved one with their full consent.',
   },
   {
-    category: "Matchmaking & Messaging",
-    items: [
-      {
-        q: "How do I connect with someone I like?",
-        a: "When you find a compatible profile, you can click 'Send Interest'. If they accept your interest, a mutual connection is established, enabling direct, secure messaging in our chat window."
-      },
-      {
-        q: "Can Free members message and reply?",
-        a: "Yes! Free members can reply to incoming messages and ongoing conversations uninterrupted. Upgrading to a VIP membership unlocks direct cold messaging and instant contact viewing."
-      },
-      {
-        q: "What should I do if I encounter an inappropriate user?",
-        a: "You can instantly block the user and click 'Report Profile' in the chat or profile view. Our safety moderation team reviews reported accounts within a few hours and issues permanent bans for policy violations."
-      }
-    ]
-  }
+    category: 'Registration & Verification',
+    q: 'How does Selfie & Government ID Verification work?',
+    a: 'Every account first verifies their 10-digit mobile number via SMS OTP. Additionally, you can verify your live selfie (automated face match against your profile photo) and optionally submit a Government ID (Aadhaar, Passport, or Driving Licence) to earn a Verified Trust Badge. Your Govt ID is strictly confidential and is NEVER visible to other members.',
+  },
+  {
+    category: 'Registration & Verification',
+    q: 'What is the minimum age to register on Nikah Qubool?',
+    a: 'Following Indian marriage law strictly, Brides must be at least 18 completed years old and Grooms must be at least 21 completed years old. Our registration and search filters enforce these legal age requirements automatically.',
+  },
+  {
+    category: 'Privacy & Photo Protection',
+    q: 'How can I hide or lock my photos from unknown users?',
+    a: 'Go to My Profile → Manage Photos or Account Settings → Photo Privacy. You can select "Visible to Approved Requests Only" (Private Album) or "Visible to VIP Members Only". When set to Approved Requests Only, your photos remain blurred until someone sends a Photo Access Request and you personally tap Allow inside Activity → Photo Access.',
+  },
+  {
+    category: 'Privacy & Photo Protection',
+    q: 'Will my mobile number be shown publicly to everyone?',
+    a: 'No, never! Your registered mobile number is completely hidden from free users and search engines. Only eligible verified VIP members within their contact unlock quota can request your contact details, and you can immediately see who viewed your contact inside Activity → Contacts → Viewed Yours.',
+  },
+  {
+    category: 'Privacy & Photo Protection',
+    q: 'Can I pause or permanently delete my profile once my Nikah is fixed?',
+    a: 'Yes! Inside Account Settings, you can either Pause your profile (instantly hiding it from all searches and feeds until you sign back in) or Permanently Delete your account anytime by typing DELETE to confirm.',
+  },
+  {
+    category: 'Proposals & Activity Center',
+    q: 'What happens when someone accepts my proposal?',
+    a: 'When either side accepts a proposal, both members move to the Connected tab inside Activity → Proposals → Connected. On connected profiles, the Send Interest button automatically hides so you see clean Shortlist and Message options to take the conversation forward.',
+  },
+  {
+    category: 'Proposals & Activity Center',
+    q: 'Can I withdraw a sent proposal or reconsider a declined proposal?',
+    a: 'Yes! If you accidentally sent an interest, tap Withdraw on the profile or inside Proposals → Outgoing (it moves to Proposals → Withdrawn where you can resend later if you change your mind). Similarly, if you declined someone’s proposal and later reconsider, visit Proposals → Declined and tap Accept.',
+  },
+  {
+    category: 'Proposals & Activity Center',
+    q: 'How do Online indicators work on Nikah Qubool?',
+    a: 'Nikah Qubool uses live WebSocket presence across Dashboard, Activity, Find Match, Profile Detail, and Chat. You see a green Online indicator ONLY when a member is actively online right now — once they close the app or go offline, the indicator disappears automatically.',
+  },
+  {
+    category: 'VIP Membership & Billing',
+    q: 'What extra benefits do VIP Premium members receive?',
+    a: 'VIP members unlock unlimited daily profile viewing (removing the 20/day free cap), unlimited direct messaging with members, verified family contact number unlocks per plan quota, access to advanced search filters (city, income, education), and a distinguished VIP Crown badge.',
+  },
+  {
+    category: 'VIP Membership & Billing',
+    q: 'How quickly does my VIP plan activate after payment?',
+    a: 'Activation is instant (typically 0–5 seconds, maximum 15 minutes) via Razorpay / Cashfree using UPI, Debit Card, Credit Card, or Net Banking. You can immediately download your digital payment receipt from My Profile → Payment Info.',
+  },
+  {
+    category: 'VIP Membership & Billing',
+    q: 'Are there any hidden auto-renewal charges on VIP plans?',
+    a: 'No! All Nikah Qubool VIP plans are transparent one-time prepaid packages. We never auto-debit your card or UPI after expiry.',
+  },
+  {
+    category: 'Bareilly & Pan-India Coverage',
+    q: 'Does Nikah Qubool have verified Muslim proposals from Bareilly and Uttar Pradesh?',
+    a: 'Yes! Nikah Qubool is headquartered in Civil Lines / Stadium Road, Bareilly (UP 243001) and has one of the strongest verified communities across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR — along with active verified proposals from Mumbai, Hyderabad, Bengaluru, Pune, Patna, Bhopal, Jaipur, Kolkata, and NRI families.',
+  },
+  {
+    category: 'Bareilly & Pan-India Coverage',
+    q: 'Which Muslim sects and biradaris are supported?',
+    a: 'Nikah Qubool welcomes all Muslim sects and communities including Sunni, Shia, Hanafi, Barelvi, Deobandi, Ahl-e-Hadees, and biradaris such as Syed, Sheikh, Pathan, Ansari, Siddiqui, Qureshi, Khan, Malik, Mansoori, Saifi, Farooqui, Usmani, Rizvi, and Zaidi — plus "Open to All" preference options.',
+  },
+  {
+    category: 'Safety & Support',
+    q: 'What should I do if someone behaves inappropriately or asks for money/dowry?',
+    a: 'Never transfer money or share OTPs with any member. Immediately open the 3-dot menu on their Profile or Chat Window and tap Block User and Report Profile. You can also contact our Safety Desk directly at +91 84452 20256 or support@nikahqubool.in for immediate moderation action.',
+  },
 ];
 
 export default function FaqPage() {
-  const [openItems, setOpenItems] = useState<{ [key: string]: boolean }>({
-    "0-0": true,
-    "1-0": true
-  });
-
-  const toggleItem = (key: string) => {
-    setOpenItems(prev => ({ ...prev, [key]: !prev[key] }));
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ_ITEMS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
   };
 
   return (
-    <div className="min-h-screen bg-white py-12 sm:py-16 px-4 sm:px-6 lg:px-[8%] font-sans text-slate-800">
-      <div className="max-w-4xl mx-auto space-y-12">
-        
-        {/* HEADER */}
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="bg-rose-50 text-[#d91b5c] border border-rose-200 text-[11px] font-black uppercase px-3.5 py-1 rounded-full tracking-widest inline-flex items-center gap-1.5">
-            <HelpCircle size={13} /> Help Center
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-serif font-black text-slate-900 tracking-tight">
-            Frequently Asked Questions
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed">
-            Find answers to commonly asked questions about registration, photo privacy, verification, and matchmaking.
-          </p>
-        </div>
-
-        {/* FAQ CATEGORIES */}
-        <div className="space-y-8 text-left">
-          {faqCategories.map((group, groupIdx) => (
-            <div key={groupIdx} className="space-y-3">
-              <h2 className="text-base sm:text-lg font-serif font-bold text-slate-900 border-b border-rose-100 pb-2">
-                {group.category}
-              </h2>
-
-              <div className="space-y-2.5">
-                {group.items.map((item, itemIdx) => {
-                  const key = `${groupIdx}-${itemIdx}`;
-                  const isOpen = !!openItems[key];
-
-                  return (
-                    <div
-                      key={itemIdx}
-                      className="rounded-2xl border border-slate-200 bg-[#faf7f5] overflow-hidden shadow-xs transition-all"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleItem(key)}
-                        className="w-full p-4 sm:p-5 text-left flex items-center justify-between text-xs sm:text-sm font-bold text-slate-900 hover:text-[#d91b5c] transition-colors cursor-pointer"
-                      >
-                        <span>{item.q}</span>
-                        <ChevronRight
-                          size={16}
-                          className={`text-slate-400 transition-transform duration-200 shrink-0 ml-2 ${
-                            isOpen ? 'rotate-90 text-[#d91b5c]' : ''
-                          }`}
-                        />
-                      </button>
-                      {isOpen && (
-                        <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-rose-100/60 bg-white">
-                          <p className="pt-3">{item.a}</p>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* STILL HAVE QUESTIONS CARD */}
-        <div className="p-8 rounded-3xl bg-[#faf7f5] border border-rose-100 text-center space-y-3">
-          <h3 className="text-lg font-serif font-bold text-slate-900">
-            Still Have Questions?
-          </h3>
-          <p className="text-xs text-slate-600 max-w-md mx-auto">
-            Our matrimonial coordinators are available Mon – Sat (10 AM to 7 PM IST) to guide you.
-          </p>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/contact-us"
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#d91b5c] hover:bg-[#c21450] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer"
-            >
-              <span>Contact Support</span>
-              <ArrowRight size={13} />
-            </Link>
-          </div>
-        </div>
-
-      </div>
-    </div>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <FaqClient items={FAQ_ITEMS} />
+    </>
   );
 }

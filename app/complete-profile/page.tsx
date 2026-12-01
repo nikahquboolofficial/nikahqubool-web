@@ -449,7 +449,7 @@ export default function CompleteProfilePage() {
   const nextStep = () => {
     const check = validateCurrentStep(step);
     if (!check.valid) {
-      if (check.error) toast.error(check.error);
+      if (check.error) toast.error(check.error, { id: 'nq-toast' });
       return;
     }
 
@@ -671,7 +671,7 @@ export default function CompleteProfilePage() {
       '.cmd', '.bin', '.msi', '.dmg'
     ];
     if (forbiddenExts.some(ext => fileName.endsWith(ext))) {
-      toast.error('Documents (PDF, Word, etc.) and archive files are not allowed. Please choose a photo.');
+      toast.error('Documents (PDF, Word, etc.) and archive files are not allowed. Please choose a photo.', { id: 'nq-toast' });
       return;
     }
 
@@ -680,7 +680,7 @@ export default function CompleteProfilePage() {
     const isImageExt = allowedExts.some(ext => fileName.endsWith(ext));
 
     if (!isImageMime && !isImageExt) {
-      toast.error('Please choose a valid photo file (JPG, PNG, WEBP, etc.)');
+      toast.error('Please choose a valid photo file (JPG, PNG, WEBP, etc.)', { id: 'nq-toast' });
       return;
     }
 
@@ -724,10 +724,10 @@ export default function CompleteProfilePage() {
         return compacted;
       });
 
-      toast.success(slotIdx === 0 ? 'Main photo added!' : `Photo #${slotIdx + 1} added!`);
+      toast.success(slotIdx === 0 ? 'Main photo added!' : `Photo #${slotIdx + 1} added!`, { id: 'nq-toast' });
     } catch (err) {
       setValidatingSlotIndex(null);
-      toast.error('Unable to verify photo. Please try another image.');
+      toast.error('Unable to verify photo. Please try another image.', { id: 'nq-toast' });
     }
   };
 
@@ -894,15 +894,15 @@ export default function CompleteProfilePage() {
           window.dispatchEvent(new Event("user_photo_updated"));
         }
 
-        toast.success("Profile completed successfully! Welcome to your Dashboard.");
+        toast.success("Profile completed successfully! Welcome to your Dashboard.", { id: 'nq-toast' });
         setTimeout(() => {
           router.push('/dashboard');
         }, 300);
       } else {
-        toast.error(res.message || "Unable to save profile. Please try again.");
+        toast.error(res.message || "Unable to save profile. Please try again.", { id: 'nq-toast' });
       }
     } catch (e: any) {
-      toast.error(e?.message || "Network error. Please try again.");
+      toast.error(e?.message || "Network error. Please try again.", { id: 'nq-toast' });
     } finally {
       setLoading(false);
       setSubmitStatus("");
@@ -926,7 +926,7 @@ export default function CompleteProfilePage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col justify-between selection:bg-[#e21e5b] selection:text-white">
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-center" richColors visibleToasts={1} duration={1800} />
 
       {/* 🌟 TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100 px-4 py-2.5 sm:py-3 flex items-center justify-between max-w-md mx-auto w-full">

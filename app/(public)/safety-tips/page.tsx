@@ -1,102 +1,162 @@
-"use client";
-
 import React from 'react';
 import Link from 'next/link';
-import { 
-  ShieldAlert, Lock, Eye, AlertTriangle, CheckCircle2, 
-  PhoneCall, Users, ArrowRight 
+import type { Metadata } from 'next';
+import {
+  ShieldCheck, AlertTriangle, Users, Lock, Banknote,
+  MapPin, PhoneCall, Flag, CheckCircle2, Eye
 } from 'lucide-react';
+
+export const metadata: Metadata = {
+  title: 'Safe Matrimony Guidelines & Fraud Prevention | Nikah Qubool',
+  description:
+    'Essential safety tips, family verification checklist, photo privacy advice, anti-scam warnings, and cybercrime reporting resources for Muslim brides, grooms, and parents on Nikah Qubool.',
+  keywords: [
+    'Safe Muslim Matrimony Tips',
+    'Matrimony Fraud Prevention India',
+    'Halal Matchmaking Safety Guide',
+    'Protect Photos on Matrimony Site',
+    'Nikah Qubool Safety Guidelines',
+  ],
+  alternates: { canonical: 'https://nikahqubool.in/safety-tips' },
+  openGraph: {
+    title: 'Safe Matrimony Guidelines | Nikah Qubool',
+    description: 'Stay safe while searching for a Halal life partner: family involvement, photo locks, red flags, and instant block/report tools.',
+    url: 'https://nikahqubool.in/safety-tips',
+    siteName: 'Nikah Qubool Matrimony',
+    images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'Nikah Qubool Safety Guidelines' }],
+    type: 'article',
+  },
+};
 
 export default function SafetyTipsPage() {
   return (
-    <div className="min-h-screen bg-white py-12 sm:py-16 px-4 sm:px-6 lg:px-[8%] font-sans text-slate-800">
-      <div className="max-w-4xl mx-auto space-y-10">
-        
-        {/* HEADER */}
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="bg-rose-50 text-[#d91b5c] border border-rose-200 text-[11px] font-black uppercase px-3.5 py-1 rounded-full tracking-widest inline-flex items-center gap-1.5">
-            <ShieldAlert size={13} /> Trust & Security
+    <div className="min-h-screen bg-slate-50 py-10 sm:py-16 px-4 sm:px-6 lg:px-[8%] font-sans text-slate-800 selection:bg-[#d91b5c] selection:text-white">
+      <article className="max-w-4xl mx-auto bg-white rounded-3xl p-6 sm:p-12 shadow-sm border border-slate-200/90 space-y-10">
+        <header className="text-center pb-8 border-b border-slate-100 space-y-3">
+          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black uppercase px-4 py-1.5 rounded-full tracking-widest inline-flex items-center gap-1.5">
+            <ShieldCheck size={13} /> Trust &amp; Family Safety Center
           </span>
-          <h1 className="text-3xl sm:text-5xl font-serif font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-serif font-black text-slate-900">
             Safe Matrimony Guidelines
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed">
-            Your safety and dignity are our highest priorities. Please review these essential guidelines for a secure matrimonial journey.
+          <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed">
+            Your dignity, emotional well-being, and financial security come first. Please follow these Sunnah-aligned safety practices before exchanging personal contact details or meeting any match in person.
           </p>
-        </div>
+        </header>
 
-        {/* INTRO ALERT */}
-        <div className="p-5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs sm:text-sm text-amber-900 flex items-start gap-3">
-          <AlertTriangle size={20} className="text-amber-600 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-bold">Golden Rule: Never Share Financial Details or Transfer Money</p>
-            <p className="text-amber-800 text-xs leading-relaxed">
-              Nikah Qubool will NEVER ask you for bank account numbers, UPI PINs, or money transfers for matchmaking. Beware of anyone asking for financial help under any pretext.
+        {/* CRITICAL FINANCIAL WARNING BANNER */}
+        <div className="p-5 sm:p-6 rounded-2xl bg-rose-50 border-2 border-rose-200 flex items-start gap-4">
+          <div className="w-11 h-11 rounded-2xl bg-[#E21E5B] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <Banknote size={22} />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-sm sm:text-base font-black text-rose-950">
+              Golden Rule: NEVER Send Money, Gifts, or OTPs to Any Match
+            </h2>
+            <p className="text-xs sm:text-sm text-rose-900/90 leading-relaxed">
+              No genuine bride, groom, or respectable Muslim family will ever ask you for urgent medical money, customs clearance fees for an &ldquo;NRI gift parcel&rdquo;, flight tickets, crypto/stock investments, loan transfers, or bank OTPs. If anyone asks for money — even after weeks of polite conversation — <strong>stop immediately, block them, and report the profile</strong>.
             </p>
           </div>
         </div>
 
-        {/* GUIDELINES GRID */}
-        <div className="space-y-6 text-left">
-          
-          <div className="p-6 rounded-2xl bg-[#faf7f5] border border-slate-200 space-y-3 shadow-xs">
-            <h3 className="text-base font-serif font-bold text-slate-900 flex items-center gap-2">
-              <Users size={18} className="text-[#d91b5c]" /> 1. Involve Your Family & Guardians Early
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              Islamic marriage is a union of two families. Always keep your parents, guardians (Wali), or elder family members informed right from the initial conversations. Direct family-to-family interaction guarantees transparency and genuine intentions.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-[#faf7f5] border border-slate-200 space-y-3 shadow-xs">
-            <h3 className="text-base font-serif font-bold text-slate-900 flex items-center gap-2">
-              <Lock size={18} className="text-[#d91b5c]" /> 2. Protect Your Personal Contact Information
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              Use Nikah Qubool&apos;s built-in secure chat system during your initial interactions. Do not share your personal phone number, home address, or social media handles until you and your family have thoroughly established trust.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-[#faf7f5] border border-slate-200 space-y-3 shadow-xs">
-            <h3 className="text-base font-serif font-bold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 size={18} className="text-[#d91b5c]" /> 3. Verify Background & Documentation Independently
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              While Nikah Qubool performs phone OTP and manual screenings, families are strongly advised to independently verify key details such as profession, employer, family background, and marital history before finalizing any proposal.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-[#faf7f5] border border-slate-200 space-y-3 shadow-xs">
-            <h3 className="text-base font-serif font-bold text-slate-900 flex items-center gap-2">
-              <Eye size={18} className="text-[#d91b5c]" /> 4. Meet Only in Safe, Public Spaces with Family
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              If both families agree to an in-person meeting, arrange it in a dignified, well-lit, public setting (such as a family restaurant) or at the bride&apos;s home in the presence of parents or trusted guardians. Never agree to meet alone in private places.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-[#faf7f5] border border-slate-200 space-y-3 shadow-xs">
-            <h3 className="text-base font-serif font-bold text-slate-900 flex items-center gap-2">
-              <PhoneCall size={18} className="text-[#d91b5c]" /> 5. Report Suspicious Activity Immediately
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              If you encounter any member exhibiting inappropriate behavior, asking for money, or providing contradictory details, block them and use the &quot;Report User&quot; button immediately. Our safety team investigates and takes immediate action within hours.
-            </p>
-          </div>
-
+        {/* 6 CORE SAFETY CARDS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {[
+            {
+              icon: Users,
+              title: '1. Involve Parents / Wali Early',
+              body: 'Keep your parents, elder siblings, or guardian informed from the initial proposal stage. Genuine profiles welcome early family-to-family phone calls and introductions. Be cautious of anyone who insists on keeping conversations secret from both families.',
+            },
+            {
+              icon: Lock,
+              title: '2. Use Nikah Qubool Photo Privacy Locks',
+              body: 'Prefer our "Approved Requests Only" setting in Photo Privacy if you want strict modesty. Your photos stay blurred until you personally review the requester’s profile and tap Allow. Avoid sharing private family photos on external apps until trust is verified.',
+            },
+            {
+              icon: Eye,
+              title: '3. Verify Details Independently',
+              body: 'A Verified Badge confirms mobile OTP / selfie / ID authenticity on our platform, NOT employment or family background. Always verify education degrees, workplace details, residential address, and marital history independently through trusted community or family references.',
+            },
+            {
+              icon: MapPin,
+              title: '4. Meet Only in Safe Public Places with Family',
+              body: 'For first meetings, always choose a reputable public location (such as a family restaurant or community center) during daytime hours, accompanied by parents or a Mahram/relative. Never travel alone to an unfamiliar city or private residence.',
+            },
+            {
+              icon: ShieldCheck,
+              title: '5. Keep Initial Chats Inside Nikah Qubool',
+              body: 'Use Nikah Qubool’s encrypted in-app messaging until you are comfortable with the person’s etiquette and sincerity. Moving too quickly to WhatsApp or social media exposes your personal number and private social profiles prematurely.',
+            },
+            {
+              icon: Flag,
+              title: '6. Use Instant Block & Report Tools',
+              body: 'If any member behaves rudely, makes dowry demands, uses suspicious photos, or pressures you after you decline, tap the 3-dot menu on their Profile or Chat window to Block & Report immediately. Our moderation team investigates every report confidentially.',
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <div key={card.title} className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#d91b5c] flex items-center justify-center shadow-2xs">
+                  <Icon size={19} />
+                </div>
+                <h3 className="font-serif font-bold text-base text-slate-900">{card.title}</h3>
+                <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">{card.body}</p>
+              </div>
+            );
+          })}
         </div>
 
-        {/* SUPPORT BANNER */}
-        <div className="p-6 rounded-2xl bg-rose-50/60 border border-rose-200 text-center space-y-2">
-          <p className="text-xs sm:text-sm font-bold text-slate-900">
-            Need Help or Wish to Report an Incident?
-          </p>
-          <p className="text-xs text-slate-600">
-            Contact our dedicated trust & safety cell directly at <strong className="text-[#d91b5c]">support@nikahqubool.in</strong> or call <strong className="text-slate-900">+91 84452 20256</strong>.
-          </p>
-        </div>
+        {/* RED FLAGS CHECKLIST */}
+        <section className="space-y-3">
+          <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+            Common Red Flags to Watch Out For
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
+            {[
+              'Refuses video calls or family phone introductions repeatedly with excuses.',
+              'Claims to be an NRI/Doctor/Businessman abroad and suddenly faces an "airport customs" or "bank freeze" emergency.',
+              'Pressures you into rapid emotional attachment within 24–48 hours.',
+              'Asks for dowry (Jahez), cash gifts, or expensive items directly or through relatives.',
+              'Profile details contradict what they say during calls (age, city, previous marriage, or job).',
+              'Sends suspicious external links or asks you to install unknown APK / screen-sharing apps (AnyDesk / TeamViewer).',
+            ].map((flag) => (
+              <div key={flag} className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                <span>{flag}</span>
+              </div>
+            ))}
+          </div>
+        </section>
 
-      </div>
+        {/* EMERGENCY CYBERCRIME & SAFETY DESK */}
+        <section className="p-6 rounded-2xl bg-slate-950 text-white space-y-4">
+          <h2 className="font-serif font-bold text-base sm:text-lg text-amber-300 flex items-center gap-2">
+            <PhoneCall size={18} /> Emergency Reporting &amp; Cybercrime Helplines (India)
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-300">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
+              <p className="font-bold text-white">Nikah Qubool Safety &amp; Trust Desk</p>
+              <p>Helpline / WhatsApp: <strong className="text-rose-300">+91 84452 20256</strong></p>
+              <p>Email: <strong className="text-rose-300">support@nikahqubool.in</strong></p>
+              <p className="text-[11px] text-slate-400">Mon – Sat, 10:00 AM – 7:00 PM IST</p>
+            </div>
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
+              <p className="font-bold text-white">National Cyber Crime Portal (Govt. of India)</p>
+              <p>24×7 Toll-Free Helpline: <strong className="text-emerald-300">1930</strong></p>
+              <p>Official Website: <strong className="text-emerald-300">cybercrime.gov.in</strong></p>
+              <p className="text-[11px] text-slate-400">Report financial fraud or online harassment immediately</p>
+            </div>
+          </div>
+          <div className="pt-1 flex flex-wrap gap-3">
+            <Link href="/contact-us" className="px-5 py-2.5 rounded-xl bg-[#E21E5B] hover:bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <CheckCircle2 size={14} /> Report a Concern to Our Team
+            </Link>
+            <Link href="/privacy-policy" className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15">
+              Read Privacy Policy
+            </Link>
+          </div>
+        </section>
+      </article>
     </div>
   );
 }

@@ -100,6 +100,11 @@ export default function Footer() {
                   Frequently Asked Questions
                 </Link>
               </li>
+              <li>
+                <Link href="/blog" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
+                  Matrimony Guides &amp; Blog
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -136,7 +141,17 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/matrimony/muslim-doctor-rishte" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
-                  Muslim Doctors & Engineers
+                  Muslim Doctors &amp; Engineers
+                </Link>
+              </li>
+              <li>
+                <Link href="/matrimony/second-marriage-muslim-matrimony" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
+                  Second Marriage &amp; Divorced
+                </Link>
+              </li>
+              <li>
+                <Link href="/matrimony/nri-muslim-matrimony" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
+                  NRI Muslim Matrimony
                 </Link>
               </li>
             </ul>
@@ -181,6 +196,49 @@ export default function Footer() {
             </ul>
           </div>
 
+        </div>
+
+        {/* 🌍 POPULAR CITIES & COMMUNITIES SEO STRIP */}
+        <div className="mt-10 pt-6 border-t border-rose-200/70 space-y-2.5 text-left">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-700">
+              Muslim Matrimony by City (Bareilly &amp; Pan-India)
+            </span>
+            <Link href="/matrimony" className="text-[11px] font-bold text-[#d91b5c] hover:underline">
+              Explore All 50+ Cities &rarr;
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-600 font-medium">
+            {[
+              { label: 'Bareilly', href: '/matrimony/bareilly-muslim-matrimony' },
+              { label: 'Pilibhit', href: '/matrimony/muslim-matrimony-in-pilibhit' },
+              { label: 'Rampur', href: '/matrimony/muslim-matrimony-in-rampur' },
+              { label: 'Moradabad', href: '/matrimony/muslim-matrimony-in-moradabad' },
+              { label: 'Shahjahanpur', href: '/matrimony/muslim-matrimony-in-shahjahanpur' },
+              { label: 'Badaun', href: '/matrimony/muslim-matrimony-in-badaun' },
+              { label: 'Lucknow', href: '/matrimony/muslim-matrimony-in-lucknow' },
+              { label: 'Delhi NCR', href: '/matrimony/muslim-matrimony-in-delhi' },
+              { label: 'Aligarh', href: '/matrimony/muslim-matrimony-in-aligarh' },
+              { label: 'Kanpur', href: '/matrimony/muslim-matrimony-in-kanpur' },
+              { label: 'Agra', href: '/matrimony/muslim-matrimony-in-agra' },
+              { label: 'Mumbai', href: '/matrimony/muslim-matrimony-in-mumbai' },
+              { label: 'Hyderabad', href: '/matrimony/muslim-matrimony-in-hyderabad' },
+              { label: 'Bengaluru', href: '/matrimony/muslim-matrimony-in-bengaluru' },
+              { label: 'Pune', href: '/matrimony/muslim-matrimony-in-pune' },
+              { label: 'Patna', href: '/matrimony/muslim-matrimony-in-patna' },
+              { label: 'Bhopal', href: '/matrimony/muslim-matrimony-in-bhopal' },
+              { label: 'Jaipur', href: '/matrimony/muslim-matrimony-in-jaipur' },
+              { label: 'Ahmedabad', href: '/matrimony/muslim-matrimony-in-ahmedabad' },
+              { label: 'Kolkata', href: '/matrimony/muslim-matrimony-in-kolkata' },
+            ].map((city, idx) => (
+              <React.Fragment key={city.href}>
+                <Link href={city.href} className="hover:text-[#d91b5c] transition-colors">
+                  {city.label}
+                </Link>
+                {idx < 19 && <span className="text-rose-300">&bull;</span>}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
 
         {/* 🕌 ISLAMIC QUOTE ACCENT STRIP */}

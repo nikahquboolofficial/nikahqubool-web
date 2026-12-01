@@ -216,18 +216,16 @@ export default function MyProfilePage() {
     setSavingPrivacy(false);
     if (res.success) {
       setSelectedPrivacy(privacyOption);
-      toast.success("Profile privacy updated successfully!");
       setIsPrivacyModalOpen(false);
       loadMyProfile();
     } else {
-      toast.error(res.message || "Failed to update privacy.");
+      toast.error(res.message || "Failed to update privacy.", { id: 'nq-toast' });
     }
   };
 
   const handleCopyMemberId = (id: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(id);
-      toast.success("Member ID copied to clipboard!");
     }
   };
 
@@ -293,7 +291,6 @@ export default function MyProfilePage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#E21E5B] selection:text-white">
-      <Toaster position="top-center" richColors duration={2000} />
 
       {/* TOP BAR (100% FIXED HEADER) */}
       <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-3 px-4 sm:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">

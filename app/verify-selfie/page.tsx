@@ -44,7 +44,7 @@ function VerifySelfieContent() {
         }, 2000);
       }
     } catch (err) {
-      toast.error("Camera access denied or not available on this device.");
+      toast.error("Camera access denied or not available on this device.", { id: 'nq-toast' });
     }
   };
 
@@ -79,7 +79,7 @@ function VerifySelfieContent() {
   const handleVerify = async () => {
     const token = getCookie("user_token");
     if (!token) {
-      toast.error("Please login to verify your profile.");
+      toast.error("Please login to verify your profile.", { id: 'nq-toast' });
       router.push('/');
       return;
     }
@@ -89,16 +89,16 @@ function VerifySelfieContent() {
     setVerifying(false);
 
     if (res.success) {
-      toast.success(res.message || "Selfie face match verified successfully!");
+      toast.success(res.message || "Selfie face match verified successfully!", { id: 'nq-toast' });
       setTimeout(() => router.push('/dashboard/my-profile'), 1500);
     } else {
-      toast.error(res.message || "Face verification failed. Please try again.");
+      toast.error(res.message || "Face verification failed. Please try again.", { id: 'nq-toast' });
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-4">
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-center" richColors visibleToasts={1} duration={1800} />
       
       <div className="w-full max-w-md bg-slate-900 rounded-3xl p-6 border border-rose-900/40 shadow-2xl text-center space-y-5">
         <div className="flex items-center justify-center gap-2 text-emerald-400">

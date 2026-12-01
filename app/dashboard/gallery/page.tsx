@@ -317,12 +317,12 @@ export default function GalleryManagementPage() {
           updateSessionPhoto(returnedPhotoUrl);
         }
 
-        toast.success(replacePhotoId ? "Photo replaced successfully!" : "Photo uploaded successfully!");
+        toast.success(replacePhotoId ? "Photo replaced successfully!" : "Photo uploaded successfully!", { id: 'nq-toast' });
         setSelectedPhoto(null);
         setPendingUpload(null);
         await loadGalleryData();
       } else {
-        toast.error(res.message || "Failed to upload photo.");
+        toast.error(res.message || "Failed to upload photo.", { id: 'nq-toast' });
       }
     } finally {
       setUploadingSlot(null);
@@ -344,7 +344,7 @@ export default function GalleryManagementPage() {
       '.cmd', '.bin', '.msi', '.dmg'
     ];
     if (forbiddenExts.some(ext => fileName.endsWith(ext))) {
-      toast.error("Documents (PDF, Word, etc.) and archive files are not allowed. Please upload a photo.");
+      toast.error("Documents (PDF, Word, etc.) and archive files are not allowed. Please upload a photo.", { id: 'nq-toast' });
       return;
     }
 
@@ -353,12 +353,12 @@ export default function GalleryManagementPage() {
     const isImageExt = allowedExts.some(ext => fileName.endsWith(ext));
 
     if (!isImageMime && !isImageExt) {
-      toast.error("Please choose a valid photo file (JPG, PNG, WEBP, etc.)");
+      toast.error("Please choose a valid photo file (JPG, PNG, WEBP, etc.)", { id: 'nq-toast' });
       return;
     }
 
     if (file.size > 25 * 1024 * 1024) {
-      toast.error("File size is too large. Maximum allowed photo size is 25MB.");
+      toast.error("File size is too large. Maximum allowed photo size is 25MB.", { id: 'nq-toast' });
       return;
     }
 
@@ -367,7 +367,7 @@ export default function GalleryManagementPage() {
     const isMainReplace = Boolean(selectedPhoto && (selectedPhoto.isMain ?? selectedPhoto.IsMain));
 
     if (photos.length >= 4 && !isReplacing) {
-      toast.error("You can upload a maximum of 4 photos (1 Main Photo + 3 Additional Photos).");
+      toast.error("You can upload a maximum of 4 photos (1 Main Photo + 3 Additional Photos).", { id: 'nq-toast' });
       return;
     }
 
@@ -397,7 +397,7 @@ export default function GalleryManagementPage() {
       // Valid solo face confirmed! Upload immediately.
       await executeGalleryUpload(compressedFile, isReplacing ? oldPhotoId : null, isMainReplace, slotIdx);
     } catch (err) {
-      toast.error("Unable to upload photo. Please try again.");
+      toast.error("Unable to upload photo. Please try again.", { id: 'nq-toast' });
     } finally {
       setUploadingSlot(null);
     }
@@ -409,9 +409,9 @@ export default function GalleryManagementPage() {
     const token = getToken();
     const res = await updatePhotoPrivacyApi(textPrivacy, token);
     if (res.success) {
-      toast.success("Photo privacy updated!");
+      toast.success("Photo privacy updated!", { id: 'nq-toast' });
     } else {
-      toast.error(res.message || "Failed to update privacy.");
+      toast.error(res.message || "Failed to update privacy.", { id: 'nq-toast' });
     }
   };
 
@@ -425,12 +425,12 @@ export default function GalleryManagementPage() {
     setActionLoading(false);
 
     if (res.success) {
-      toast.success("Selected as Main Profile Photo!");
+      toast.success("Selected as Main Profile Photo!", { id: 'nq-toast' });
       updateSessionPhoto(photo.photoUrl);
       setSelectedPhoto(null);
       await loadGalleryData();
     } else {
-      toast.error(res.message || "Failed to set main photo.");
+      toast.error(res.message || "Failed to set main photo.", { id: 'nq-toast' });
     }
   };
 
@@ -458,16 +458,16 @@ export default function GalleryManagementPage() {
       const res = await deleteGalleryPhotoApi(photoId, token);
 
       if (res.success || (res as any).Success === 1) {
-        toast.success("Photo deleted successfully.");
+        toast.success("Photo deleted successfully.", { id: 'nq-toast' });
       } else if (remaining.length === 0) {
         // Was the only photo and backend SP blocked it
         const fd = new FormData();
         fd.append("UserId", String(getCurrentUserId()));
         fd.append("PhotoUrl", "");
         await updateProfileApi(fd, token);
-        toast.success("Photo removed successfully.");
+        toast.success("Photo removed successfully.", { id: 'nq-toast' });
       } else {
-        toast.error(res.message || "Failed to delete photo.");
+        toast.error(res.message || "Failed to delete photo.", { id: 'nq-toast' });
       }
 
       setSelectedPhoto(null);
@@ -492,7 +492,6 @@ export default function GalleryManagementPage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-4 selection:bg-[#d91b5c] selection:text-white">
-      <Toaster position="top-center" richColors duration={2500} />
 
       {/* HEADER (100% FIXED AT TOP) */}
       <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-2.5 px-4 sm:px-6 lg:px-8 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">

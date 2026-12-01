@@ -4,7 +4,7 @@ import * as signalR from "@microsoft/signalr";
 import { SIGNALR_HUB_URL, API_BASE_URL } from '@/lib/api';
 import { getAuthToken } from '@/lib/auth';
 
-interface PresenceInfo {
+export interface PresenceInfo {
   isOnline: boolean;
   lastSeen?: string | Date | null;
 }
@@ -15,7 +15,12 @@ interface SignalRContextType {
   onlineUsers: Record<number, PresenceInfo>;
   typingUsers: Record<number, boolean>;
   sendTyping: (receiverId: number, isTyping: boolean) => void;
-  fetchBulkOnlineStatuses: (userIds: number[]) => Promise<void>;
+  fetchBulkOnlineStatuses: (userIds: number[], force?: boolean) => Promise<void>;
+  resolvePresence: (
+    userId: number | string | undefined | null,
+    fallbackIsOnline?: boolean,
+    fallbackLastSeen?: string | Date | null
+  ) => { isOnline: boolean; lastSeen: string | Date | null };
   playMessageChime: () => void;
 }
 
@@ -26,6 +31,10 @@ const SignalRContext = createContext<SignalRContextType>({
   typingUsers: {},
   sendTyping: () => {},
   fetchBulkOnlineStatuses: async () => {},
+  resolvePresence: (_id, fallbackIsOnline = false, fallbackLastSeen = null) => ({
+    isOnline: Boolean(fallbackIsOnline),
+    lastSeen: fallbackLastSeen ?? null,
+  }),
   playMessageChime: () => {}
 });
 
@@ -38,8 +47,7 @@ export const playMessageChime = () => {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
-    
-    // Smooth dual-tone WhatsApp style marimba ping
+
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -72,12 +80,71 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
   const [onlineUsers, setOnlineUsers] = useState<Record<number, PresenceInfo>>({});
   const [typingUsers, setTypingUsers] = useState<Record<number, boolean>>({});
   const connRef = useRef<signalR.HubConnection | null>(null);
+  const lastQueriedMapRef = useRef<Record<number, number>>({});
+  const snapshotReceivedRef = useRef<boolean>(false);
 
-  const fetchBulkOnlineStatuses = useCallback(async (userIds: number[]) => {
+  const mergePresenceData = useCallback((data: Record<string, any>) => {
+    if (!data || typeof data !== 'object') return;
+    setOnlineUsers(prev => {
+      let hasChange = false;
+      const updated = { ...prev };
+      Object.keys(data).forEach(idStr => {
+        const id = Number(idStr);
+        if (!id || Number.isNaN(id)) return;
+        const entry = data[idStr];
+        const isOnline = Boolean(entry?.isOnline ?? entry?.IsOnline);
+        const lastSeen = entry?.lastSeen ?? entry?.LastSeen ?? prev[id]?.lastSeen ?? null;
+        if (!prev[id] || prev[id].isOnline !== isOnline || prev[id].lastSeen !== lastSeen) {
+          updated[id] = { isOnline, lastSeen };
+          hasChange = true;
+        }
+      });
+      return hasChange ? updated : prev;
+    });
+  }, []);
+
+  // ⚡ ZERO-REST-SPAM PRESENCE LOOKUP:
+  // Uses existing open SignalR WebSocket (GetOnlineStatuses) with 12s per-ID throttle.
+  // Falls back to REST /Chat/online-statuses ONLY if WebSocket isn't connected yet.
+  const fetchBulkOnlineStatuses = useCallback(async (userIds: number[], force: boolean = false) => {
     if (!userIds || userIds.length === 0) return;
+    const now = Date.now();
+
+    const filteredIds = Array.from(
+      new Set(
+        userIds
+          .map(id => Number(id))
+          .filter(id => id > 0 && !Number.isNaN(id))
+      )
+    ).filter(id => {
+      if (force) return true;
+      const lastTs = lastQueriedMapRef.current[id] || 0;
+      return now - lastTs >= 12000;
+    });
+
+    if (filteredIds.length === 0) return;
+
+    filteredIds.forEach(id => {
+      lastQueriedMapRef.current[id] = now;
+    });
+
+    // 1. Primary path: Open SignalR WebSocket RPC (<0.1ms RAM lookup, 0 HTTP overhead!)
+    const activeConn = connRef.current;
+    if (activeConn && activeConn.state === signalR.HubConnectionState.Connected) {
+      try {
+        const wsData = await activeConn.invoke<Record<string, any>>("GetOnlineStatuses", filteredIds);
+        if (wsData) {
+          mergePresenceData(wsData);
+          return;
+        }
+      } catch {
+        // Fallback to REST only if hub method unavailable
+      }
+    }
+
+    // 2. Fallback path: Only before WebSocket finishes initial handshake
     const token = getAuthToken();
     if (!token) return;
-
     try {
       const res = await fetch(`${API_BASE_URL}/Chat/online-statuses`, {
         method: "POST",
@@ -85,28 +152,41 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(userIds)
+        body: JSON.stringify(filteredIds)
       });
-
       if (res.ok) {
         const data = await res.json();
-        setOnlineUsers(prev => {
-          let hasChange = false;
-          const updated = { ...prev };
-          Object.keys(data).forEach(idStr => {
-            const id = Number(idStr);
-            const isOnline = Boolean(data[idStr]?.isOnline);
-            const lastSeen = data[idStr]?.lastSeen;
-            if (!prev[id] || prev[id].isOnline !== isOnline || prev[id].lastSeen !== lastSeen) {
-              updated[id] = { isOnline, lastSeen };
-              hasChange = true;
-            }
-          });
-          return hasChange ? updated : prev;
-        });
+        mergePresenceData(data);
       }
-    } catch (e) {}
-  }, []);
+    } catch {}
+  }, [mergePresenceData]);
+
+  // 🎯 ONE AUTHORITATIVE PRESENCE RESOLVER FOR THE ENTIRE WEBSITE
+  const resolvePresence = useCallback((
+    userId: number | string | undefined | null,
+    fallbackIsOnline?: boolean,
+    fallbackLastSeen?: string | Date | null
+  ): { isOnline: boolean; lastSeen: string | Date | null } => {
+    const id = Number(userId || 0);
+    if (!id || Number.isNaN(id)) {
+      return { isOnline: false, lastSeen: fallbackLastSeen ?? null };
+    }
+    const live = onlineUsers[id];
+    if (live !== undefined) {
+      return {
+        isOnline: Boolean(live.isOnline),
+        lastSeen: live.lastSeen ?? fallbackLastSeen ?? null,
+      };
+    }
+    // If full OnlineSnapshot already arrived from server, absence means offline unless fallback is fresh
+    if (snapshotReceivedRef.current) {
+      return { isOnline: false, lastSeen: fallbackLastSeen ?? null };
+    }
+    return {
+      isOnline: Boolean(fallbackIsOnline),
+      lastSeen: fallbackLastSeen ?? null,
+    };
+  }, [onlineUsers]);
 
   const sendTyping = (receiverId: number, isTyping: boolean) => {
     if (connRef.current && connRef.current.state === signalR.HubConnectionState.Connected && receiverId > 0) {
@@ -130,28 +210,72 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       .withAutomaticReconnect([0, 1000, 2000, 4000, 8000, 15000, 30000])
       .build();
 
-    // 🟢 Real-time Presence Change
+    // ⚡ Full Online Snapshot on Connect/Reconnect (Every already-online user shows Online in 0ms!)
+    conn.on("OnlineSnapshot", (activeIds: Array<number | string>) => {
+      if (!Array.isArray(activeIds)) return;
+      snapshotReceivedRef.current = true;
+      const nowIso = new Date().toISOString();
+      const activeSet = new Set(activeIds.map(id => Number(id)).filter(id => id > 0));
+
+      setOnlineUsers(prev => {
+        const next: Record<number, PresenceInfo> = {};
+        // Keep historical lastSeen for anyone previously known, but flip offline if absent from fresh snapshot
+        Object.keys(prev).forEach(k => {
+          const id = Number(k);
+          if (activeSet.has(id)) {
+            next[id] = { isOnline: true, lastSeen: prev[id]?.lastSeen ?? nowIso };
+          } else {
+            next[id] = { isOnline: false, lastSeen: prev[id]?.lastSeen ?? nowIso };
+          }
+        });
+        activeSet.forEach(id => {
+          if (!next[id]) {
+            next[id] = { isOnline: true, lastSeen: nowIso };
+          }
+        });
+        return next;
+      });
+    });
+
+    // 🟢 Real-time Presence Change (Single broadcast on Offline <-> Online transitions)
     conn.on("UserStatusChanged", (userId: number | string, status: boolean, lastSeen?: string | Date) => {
+      const id = Number(userId);
+      if (!id) return;
       setOnlineUsers(prev => ({
         ...prev,
-        [Number(userId)]: { isOnline: Boolean(status), lastSeen: lastSeen ?? new Date().toISOString() }
+        [id]: { isOnline: Boolean(status), lastSeen: lastSeen ?? new Date().toISOString() }
       }));
     });
 
-    // ✍️ Real-time Typing Indicator
+    // ✍️ Real-time Typing Indicator (Also guarantees sender is marked Online!)
     conn.on("UserTyping", (senderId: number | string, isTyping: boolean) => {
+      const id = Number(senderId);
+      if (!id) return;
       setTypingUsers(prev => ({
         ...prev,
-        [Number(senderId)]: Boolean(isTyping)
+        [id]: Boolean(isTyping)
       }));
+      if (isTyping) {
+        setOnlineUsers(prev => {
+          if (prev[id]?.isOnline) return prev;
+          return { ...prev, [id]: { isOnline: true, lastSeen: new Date().toISOString() } };
+        });
+      }
     });
 
-    // 💬 Global Live Message Broadcast
+    // 💬 Global Live Message Broadcast (Also guarantees sender is marked Online!)
     conn.on("ReceiveMessage", (senderId: any, receiverId: any, messageText: string, msgId?: any, sentAt?: string) => {
+      const sId = Number(senderId);
+      if (sId > 0) {
+        setOnlineUsers(prev => {
+          if (prev[sId]?.isOnline) return prev;
+          return { ...prev, [sId]: { isOnline: true, lastSeen: sentAt ?? new Date().toISOString() } };
+        });
+      }
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("global_message_received", {
           detail: {
-            senderId: Number(senderId),
+            senderId: sId,
             receiverId: Number(receiverId),
             messageText,
             msgId: msgId ?? Date.now(),
@@ -168,6 +292,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
     conn.onreconnected(() => {
       if (isMounted) {
         setIsConnected(true);
+        connRef.current = conn;
         conn.invoke("JoinPersonalGroup").catch(() => {});
         conn.invoke("HeartbeatPing").catch(() => {});
       }
@@ -176,7 +301,6 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
     conn.onclose(() => {
       if (isMounted) {
         setIsConnected(false);
-        // Attempt immediate safe reconnection
         clearTimeout(retryTimer);
         retryTimer = setTimeout(startConnection, 2000);
       }
@@ -186,7 +310,6 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       if (!isMounted) return;
       const token = getAuthToken();
       if (!token) {
-        // Poll for token every 1.5s if user just logged in
         clearTimeout(tokenPollTimer);
         tokenPollTimer = setTimeout(startConnection, 1500);
         return;
@@ -202,10 +325,9 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
             conn.invoke("JoinPersonalGroup").catch(() => {});
             conn.invoke("HeartbeatPing").catch(() => {});
           }
-        } catch (err) {
+        } catch {
           if (isMounted) {
             setIsConnected(false);
-            // Retry initial connection every 3s until successful!
             clearTimeout(retryTimer);
             retryTimer = setTimeout(startConnection, 3000);
           }
@@ -215,7 +337,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
 
     startConnection();
 
-    // 💓 Regular Heartbeat Ping (Every 25 seconds to keep In-Memory Presence active)
+    // 💓 Regular Heartbeat Ping over existing WebSocket (Every 25s -> 0 HTTP requests, keeps RAM fresh)
     heartbeatInterval = setInterval(() => {
       if (conn.state === signalR.HubConnectionState.Connected) {
         conn.invoke("HeartbeatPing").catch(() => {});
@@ -225,7 +347,11 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
     // 📱 Mobile Sleep / Tab Focus Auto-Sync Listener
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        startConnection();
+        if (conn.state === signalR.HubConnectionState.Connected) {
+          conn.invoke("HeartbeatPing").catch(() => {});
+        } else {
+          startConnection();
+        }
       }
     };
 
@@ -237,6 +363,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(tokenPollTimer);
       clearInterval(heartbeatInterval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      conn.off("OnlineSnapshot");
       conn.off("UserStatusChanged");
       conn.off("UserTyping");
       conn.off("ReceiveMessage");
@@ -247,7 +374,18 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <SignalRContext.Provider value={{ connection, isConnected, onlineUsers, typingUsers, sendTyping, fetchBulkOnlineStatuses, playMessageChime }}>
+    <SignalRContext.Provider
+      value={{
+        connection,
+        isConnected,
+        onlineUsers,
+        typingUsers,
+        sendTyping,
+        fetchBulkOnlineStatuses,
+        resolvePresence,
+        playMessageChime
+      }}
+    >
       {children}
     </SignalRContext.Provider>
   );

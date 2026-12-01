@@ -42,7 +42,7 @@ import { getAuthToken } from '@/lib/auth';
 
 export default function ProfileDetailPage() {
   const router = useRouter();
-  const { onlineUsers, fetchBulkOnlineStatuses } = useSignalR();
+  const { fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
   const [profileData, setProfileData] = useState<any>(() => {
     if (typeof window === "undefined") return null;
     try {
@@ -260,7 +260,7 @@ export default function ProfileDetailPage() {
     }
 
     if (!targetUserId || targetUserId <= 0) {
-      toast.error("Profile context missing.");
+      toast.error("Profile context missing.", { id: 'nq-toast' });
       router.push('/dashboard');
       return;
     }
@@ -279,7 +279,7 @@ export default function ProfileDetailPage() {
 
     if (res.isUnauthorized) {
       toast.dismiss();
-      toast.error("Session expired.");
+      toast.error("Session expired.", { id: 'nq-toast' });
       router.push('/');
       return;
     }
@@ -322,7 +322,7 @@ export default function ProfileDetailPage() {
         } catch (e) {}
       }
     } else if (showFullLoader && !profileData) {
-      toast.error(res.message || "Failed to load profile details.");
+      toast.error(res.message || "Failed to load profile details.", { id: 'nq-toast' });
     }
     if (showFullLoader) setLoading(false);
   }, [getToken, router]);
@@ -400,8 +400,6 @@ export default function ProfileDetailPage() {
         isContactUnlocked: true,
         remainingContactsAllowed: remaining
       }));
-
-      toast.success("Contact details unlocked successfully!");
       handleInteractionApiCall(targetId, 'CONTACT_VIEW', 'VIEWED', token).catch(() => {});
     } else {
       const msg = String(res.message || '').toLowerCase();
@@ -411,7 +409,7 @@ export default function ProfileDetailPage() {
         setSubscriptionModalSubtitle("You have used all available contact views included in your current subscription. Please upgrade your package to unlock more verified contact numbers.");
         setShowSubscriptionModal(true);
       } else {
-        toast.error(res.message || "Failed to unlock contact details.");
+        toast.error(res.message || "Failed to unlock contact details.", { id: 'nq-toast' });
       }
     }
   };
@@ -448,7 +446,6 @@ export default function ProfileDetailPage() {
         hasRequestedPhoto: true,
         photoRequestStatus: 'SentPending'
       }));
-      toast.success("Photo request sent successfully!");
     }
 
     const res = await handleInteractionApiCall(profileData.userId, type, status, token);
@@ -468,7 +465,6 @@ export default function ProfileDetailPage() {
           interestStatus: 'Withdrawn',
           InterestStatus: 'Withdrawn'
         }));
-        toast.info("Proposal withdrawn.");
       } else if (type === 'INTEREST') {
         saveInterestSentState(targetId, status === 'ACCEPTED' ? 'ACCEPTED' : status === 'DECLINED' ? 'DECLINED' : 'SENT');
         setProfileData((prev: any) => ({
@@ -478,11 +474,8 @@ export default function ProfileDetailPage() {
           interestStatus: status === 'ACCEPTED' ? 'Accepted' : status === 'DECLINED' ? 'Declined' : 'SentPending'
         }));
         if (status === "ACCEPTED") {
-          toast.success("Proposal accepted! You are now connected.");
         } else if (status === "DECLINED") {
-          toast.info("Proposal declined.");
         } else {
-          toast.success("Proposal sent successfully!");
         }
       } else if (type === 'SHORTLIST') {
         const nextShort = (status === 'SHORTLISTED' || status === 'ACTIVE');
@@ -513,9 +506,8 @@ export default function ProfileDetailPage() {
     toast.dismiss();
 
     if (res.success) {
-      toast.success(res.message || "Profile reported successfully.");
     } else {
-      toast.error(res.message || "Failed to report user.");
+      toast.error(res.message || "Failed to report user.", { id: 'nq-toast' });
     }
   };
 
@@ -533,16 +525,21 @@ export default function ProfileDetailPage() {
     toast.dismiss();
 
     if (res.success) {
-      toast.success(res.message || "User blocked successfully.");
       router.push('/dashboard');
     } else {
-      toast.error(res.message || "Failed to block user.");
+      toast.error(res.message || "Failed to block user.", { id: 'nq-toast' });
     }
   };
 
   const targetUserIdNum = Number(profileData?.userId || profileData?.UserId || 0);
   const fullName = profileData?.fullName || profileData?.FullName || "Member Profile";
   const profileMemberId = profileData?.memberId || profileData?.MemberId || `NQ${(8800000 + targetUserIdNum).toString()}`;
+
+  useEffect(() => {
+    if (isSignalRConnected && targetUserIdNum > 0) {
+      fetchBulkOnlineStatuses([targetUserIdNum], true);
+    }
+  }, [isSignalRConnected, targetUserIdNum, fetchBulkOnlineStatuses]);
 
   const handleShareProfile = (e?: React.MouseEvent) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -565,7 +562,6 @@ export default function ProfileDetailPage() {
       if (navigator.clipboard) {
         navigator.clipboard.writeText(shareText);
       }
-      toast.success("Live profile link copied with Member ID!");
     }
   };
 
@@ -995,9 +991,11 @@ export default function ProfileDetailPage() {
   const displayAge = profileData.age || 24;
   const maritalStatus = profileData.maritalStatusName || profileData.MaritalStatusName || profileData.maritalStatus || profileData.MaritalStatus || 'Never Married';
 
-  const currentPresence = onlineUsers[targetUserIdNum];
-  const isOnline = currentPresence ? Boolean(currentPresence.isOnline) : false;
-  const lastSeenTime = currentPresence ? currentPresence.lastSeen : (profileData.lastSeen || profileData.LastSeen || null);
+  const { isOnline, lastSeen: lastSeenTime } = resolvePresence(
+    targetUserIdNum,
+    Boolean(profileData.isOnline ?? profileData.IsOnline),
+    profileData.lastSeen || profileData.LastSeen || null
+  );
 
   const isInterestSent = Boolean(
     profileData.isInterestSent || profileData.IsInterestSent || 
@@ -1014,7 +1012,6 @@ export default function ProfileDetailPage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 w-full relative selection:bg-[#E21E5B] selection:text-white pb-32">
-      <Toaster position="top-center" richColors duration={2000} />
 
       <div className="max-w-3xl mx-auto md:py-6 md:px-4 space-y-4">
         
@@ -1217,9 +1214,9 @@ export default function ProfileDetailPage() {
             <div className="absolute bottom-4 inset-x-5 z-30 text-white pointer-events-none space-y-1">
               <div className="flex items-center gap-2">
                 {isOnline && (
-                  <span className="flex items-center gap-1.5 bg-emerald-950/80 backdrop-blur-sm border border-emerald-400/60 text-emerald-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    <span>Online 🟢</span>
+                  <span className="flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Online</span>
                   </span>
                 )}
               </div>
@@ -2110,7 +2107,6 @@ export default function ProfileDetailPage() {
                   if (navigator.clipboard) {
                     navigator.clipboard.writeText(liveShareUrl);
                   }
-                  toast.success("Live profile link copied to clipboard!");
                 }}
                 className="p-1 text-slate-400 hover:text-[#E21E5B] cursor-pointer transition-colors"
                 title="Copy live profile link"

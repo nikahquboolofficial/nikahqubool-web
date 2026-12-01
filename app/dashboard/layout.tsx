@@ -9,9 +9,10 @@ import {
   LogOut, Edit3, Search, X, 
   BellRing, Heart, Crown, Sparkles, 
   Eye, Bookmark, Send, Inbox, Flame, ChevronRight, LayoutDashboard, CheckCircle2,
-  ArrowLeft, ExternalLink, HeartHandshake, Lock, Settings
+  ArrowLeft, ExternalLink, HeartHandshake, Lock, Settings, PhoneCall, CheckCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Toaster } from 'sonner';
 import DashboardHeader from '@/components/layout/dashboard/DashboardHeader';
 import DashboardBottomNav from '@/components/layout/dashboard/DashboardBottomNav';
 import InterestLimitModal from '@/components/dashboard/InterestLimitModal';
@@ -123,7 +124,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     acceptedCount: 0,
     photosCount: 0,
     visitorsCount: 0,
+    contactViewsReceivedCount: 0,
     matchesCount: 0,
+    shortlistedMeCount: 0,
     shortlistedCount: 0
   });
 
@@ -191,12 +194,16 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       try { localStorage.setItem("read_notification_ids", JSON.stringify(merged)); } catch (e) {}
       return merged;
     });
-    setReadKeys({
+    const allRead = {
       'interests-requests': true,
       'interests-accepted': true,
       'photo-requests': true,
-      'other-visitors': true
-    });
+      'profile-visitors': true,
+      'contact-views': true,
+      'shortlisted-me': true
+    };
+    setReadKeys(allRead);
+    try { sessionStorage.setItem('read_notifications', JSON.stringify(allRead)); } catch (e) {}
   };
 
   const markKeyAsRead = (key: string) => {
@@ -225,23 +232,33 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     lastFetchedCountsRef.current = now;
 
     if (isNotificationOpen) {
-      const res = await fetchDashboardApi('best-matches', 1, token);
-      if (res.success && res.data) {
-        const c = res.data.tabCounts || res.data.TabCounts || res.data.counts || res.data.Counts || {};
-        let notes = res.data.notifications || res.data.Notifications || res.data.recentNotifications || [];
+      const [dashRes, countRes] = await Promise.all([
+        fetchDashboardApi('best-matches', 1, token),
+        fetchNotificationCountsApi(token).catch(() => null),
+      ]);
+      const cDash = dashRes?.success && dashRes?.data
+        ? (dashRes.data.tabCounts || dashRes.data.TabCounts || dashRes.data.counts || dashRes.data.Counts || {})
+        : {};
+      const cLive = countRes?.success && countRes?.data ? countRes.data : {};
+
+      if (dashRes?.success && dashRes?.data) {
+        let notes = dashRes.data.notifications || dashRes.data.Notifications || dashRes.data.recentNotifications || [];
         if (notes && !Array.isArray(notes) && typeof notes === 'object') {
           notes = Object.values(notes).flat();
         }
         setNotificationsList(Array.isArray(notes) ? notes : []);
-        setCounts({
-          requestsCount: Number(c.requestsCount ?? c.RequestsCount ?? 0),
-          acceptedCount: Number(c.acceptedCount ?? c.AcceptedCount ?? 0),
-          photosCount: Number(c.photosCount ?? c.PhotosCount ?? 0),
-          visitorsCount: Number(c.visitorsCount ?? c.VisitorsCount ?? 0),
-          matchesCount: Number(c.matchesCount ?? c.MatchesCount ?? 0),
-          shortlistedCount: Number(c.shortlistedCount ?? c.ShortlistedCount ?? 0),
-        });
       }
+
+      setCounts(prev => ({
+        requestsCount: Number(cLive.requestsCount ?? cLive.RequestsCount ?? cDash.requestsCount ?? cDash.RequestsCount ?? prev.requestsCount),
+        acceptedCount: Number(cLive.acceptedCount ?? cLive.AcceptedCount ?? cDash.acceptedCount ?? cDash.AcceptedCount ?? prev.acceptedCount),
+        photosCount: Number(cLive.photosCount ?? cLive.PhotosCount ?? cDash.photosCount ?? cDash.PhotosCount ?? prev.photosCount),
+        visitorsCount: Number(cLive.visitorsCount ?? cLive.VisitorsCount ?? cDash.visitorsCount ?? cDash.VisitorsCount ?? prev.visitorsCount),
+        contactViewsReceivedCount: Number(cLive.contactViewsReceivedCount ?? cLive.ContactViewsReceivedCount ?? prev.contactViewsReceivedCount),
+        matchesCount: Number(cDash.matchesCount ?? cDash.MatchesCount ?? prev.matchesCount),
+        shortlistedMeCount: Number(cLive.shortlistedMeCount ?? cLive.ShortlistedMeCount ?? prev.shortlistedMeCount),
+        shortlistedCount: Number(cLive.shortlistedCount ?? cLive.ShortlistedCount ?? cDash.shortlistedCount ?? cDash.ShortlistedCount ?? prev.shortlistedCount),
+      }));
     } else {
       const res = await fetchNotificationCountsApi(token);
       if (res.success && res.data) {
@@ -252,6 +269,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           acceptedCount: Number(c.acceptedCount ?? c.AcceptedCount ?? prev.acceptedCount),
           photosCount: Number(c.photosCount ?? c.PhotosCount ?? prev.photosCount),
           visitorsCount: Number(c.visitorsCount ?? c.VisitorsCount ?? prev.visitorsCount),
+          contactViewsReceivedCount: Number(c.contactViewsReceivedCount ?? c.ContactViewsReceivedCount ?? prev.contactViewsReceivedCount),
+          shortlistedMeCount: Number(c.shortlistedMeCount ?? c.ShortlistedMeCount ?? prev.shortlistedMeCount),
           shortlistedCount: Number(c.shortlistedCount ?? c.ShortlistedCount ?? prev.shortlistedCount),
         }));
       }
@@ -287,12 +306,68 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     closeAll();
   }, [pathname, closeAll]);
 
-  // 🔔 4 NOTIFICATION CATEGORIES
+  // 🔔 CLEAR, STRUCTURED VIP NOTIFICATION CATEGORIES (NO VAGUE "OTHER" LABEL)
   const categoriesList = [
-    { key: 'interests-requests', label: 'Interest Requests', desc: 'Incoming proposal requests', count: readKeys['interests-requests'] ? 0 : counts.requestsCount, path: '/dashboard/activity?cat=interests&tab=requests', icon: Inbox },
-    { key: 'interests-accepted', label: 'Interest Accepted', desc: 'Members who accepted your proposal', count: readKeys['interests-accepted'] ? 0 : counts.acceptedCount, path: '/dashboard/activity?cat=interests&tab=accepted', icon: CheckCircle2 },
-    { key: 'photo-requests', label: 'Photo Request', desc: 'Requests to view your private photos', count: readKeys['photo-requests'] ? 0 : counts.photosCount, path: '/dashboard/activity?cat=gallery&tab=gallery-requests-received', icon: Lock },
-    { key: 'other-visitors', label: 'Other Notifications', desc: 'Profile visitors and updates', count: readKeys['other-visitors'] ? 0 : counts.visitorsCount, path: '/dashboard/activity?cat=visitors&tab=visitors', icon: Flame },
+    {
+      key: 'interests-requests',
+      label: 'Proposal Requests',
+      desc: 'Incoming interests awaiting your reply',
+      count: readKeys['interests-requests'] ? 0 : counts.requestsCount,
+      path: '/dashboard/activity?cat=interests&tab=requests',
+      icon: Heart,
+      iconBg: 'bg-rose-50 text-[#E21E5B] border-rose-100 group-hover:bg-[#E21E5B] group-hover:text-white group-hover:border-[#E21E5B]',
+      badgeBg: 'bg-[#E21E5B] text-white',
+    },
+    {
+      key: 'interests-accepted',
+      label: 'Accepted Proposals',
+      desc: 'Members now connected with you',
+      count: readKeys['interests-accepted'] ? 0 : counts.acceptedCount,
+      path: '/dashboard/activity?cat=interests&tab=accepted',
+      icon: CheckCircle2,
+      iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600',
+      badgeBg: 'bg-emerald-600 text-white',
+    },
+    {
+      key: 'photo-requests',
+      label: 'Photo Access Requests',
+      desc: 'Requests to unlock your private photos',
+      count: readKeys['photo-requests'] ? 0 : counts.photosCount,
+      path: '/dashboard/activity?cat=gallery&tab=gallery-requests-received',
+      icon: Lock,
+      iconBg: 'bg-amber-50 text-amber-600 border-amber-100 group-hover:bg-amber-500 group-hover:text-white group-hover:border-amber-500',
+      badgeBg: 'bg-amber-500 text-white',
+    },
+    {
+      key: 'profile-visitors',
+      label: 'Profile Visitors',
+      desc: 'Members who recently visited your profile',
+      count: readKeys['profile-visitors'] ? 0 : counts.visitorsCount,
+      path: '/dashboard/activity?cat=visitors&tab=visitors',
+      icon: Eye,
+      iconBg: 'bg-sky-50 text-sky-600 border-sky-100 group-hover:bg-sky-600 group-hover:text-white group-hover:border-sky-600',
+      badgeBg: 'bg-sky-600 text-white',
+    },
+    {
+      key: 'contact-views',
+      label: 'Contact Views',
+      desc: 'Members who viewed your contact number',
+      count: readKeys['contact-views'] ? 0 : counts.contactViewsReceivedCount,
+      path: '/dashboard/activity?cat=contacts&tab=contact-views-received',
+      icon: PhoneCall,
+      iconBg: 'bg-violet-50 text-violet-600 border-violet-100 group-hover:bg-violet-600 group-hover:text-white group-hover:border-violet-600',
+      badgeBg: 'bg-violet-600 text-white',
+    },
+    {
+      key: 'shortlisted-me',
+      label: 'Shortlisted You',
+      desc: 'Members who saved your profile',
+      count: readKeys['shortlisted-me'] ? 0 : counts.shortlistedMeCount,
+      path: '/dashboard/activity?cat=shortlist&tab=shortlisted-me',
+      icon: Bookmark,
+      iconBg: 'bg-orange-50 text-orange-600 border-orange-100 group-hover:bg-orange-500 group-hover:text-white group-hover:border-orange-500',
+      badgeBg: 'bg-orange-500 text-white',
+    },
   ];
 
   const activeCategoryObj = categoriesList.find((c) => c.key === selectedCategory);
@@ -313,7 +388,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       }
       if (selectedCategory === 'interests-accepted') return itemType.includes('ACCEPT') || itemStatus === 'ACCEPTED' || itemType.includes('ACCEPTED');
       if (selectedCategory === 'photo-requests') return itemType.includes('PHOTO') || itemType.includes('GALLERY') || itemType.includes('UNLOCK');
-      if (selectedCategory === 'other-visitors') return itemType.includes('VIEW') || itemType.includes('VISIT');
+      if (selectedCategory === 'profile-visitors') return itemType.includes('VIEW') || itemType.includes('VISIT');
+      if (selectedCategory === 'contact-views') return itemType.includes('CONTACT');
+      if (selectedCategory === 'shortlisted-me') return itemType.includes('SHORTLIST');
       return true;
     });
   }, [selectedCategory, activeNotifications]);
@@ -322,11 +399,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const rawTotal = (readKeys['interests-requests'] ? 0 : counts.requestsCount) 
     + (readKeys['interests-accepted'] ? 0 : counts.acceptedCount) 
     + (readKeys['photo-requests'] ? 0 : counts.photosCount)
-    + (readKeys['other-visitors'] ? 0 : counts.visitorsCount);
+    + (readKeys['profile-visitors'] ? 0 : counts.visitorsCount)
+    + (readKeys['contact-views'] ? 0 : counts.contactViewsReceivedCount)
+    + (readKeys['shortlisted-me'] ? 0 : counts.shortlistedMeCount);
   const unreadTotal = Math.max(0, rawTotal - readNotificationIds.length);
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-slate-900 selection:bg-[#d91b5c] selection:text-white">
+      <Toaster position="top-center" richColors visibleToasts={1} duration={1800} />
       
       {/* 🟢 WEBSITE-WIDE REALTIME ONLINE PRESENCE */}
       <GlobalPresence />
@@ -380,94 +460,162 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      {/* NOTIFICATION DRAWER */}
+      {/* VIP LUXURY NOTIFICATION SIDE DRAWER */}
       <AnimatePresence>
         {isNotificationOpen && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeAll} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9990]" />
-            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: "spring", damping: 25, stiffness: 220 }} className="fixed top-0 right-0 bottom-0 w-full max-w-[400px] bg-white z-[9999] shadow-2xl flex flex-col border-l-2 border-rose-100 text-slate-800">
-              <div className="p-5 border-b-2 border-rose-100 flex items-center justify-between bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] text-white sticky top-0 z-10 shadow-md">
-                <div className="flex items-center gap-3">
-                  {selectedCategory ? (
-                    <button onClick={() => setSelectedCategory(null)} className="p-1.5 rounded-full hover:bg-white/20 text-white transition-all cursor-pointer">
-                      <ArrowLeft size={20} />
-                    </button>
-                  ) : (
-                    <div className="p-2 bg-white/20 rounded-xl text-white">
-                      <BellRing size={20} className="text-amber-300" />
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeAll}
+              className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs z-[9990]"
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: "spring", damping: 28, stiffness: 260 }}
+              className="fixed top-0 right-0 bottom-0 w-[92%] max-w-[400px] bg-white rounded-l-[28px] overflow-hidden z-[9999] shadow-[0_24px_70px_rgba(15,23,42,0.28)] flex flex-col border-l border-slate-200/80 text-slate-900"
+            >
+              {/* VIP OBSIDIAN-PLUM HEADER */}
+              <div className="relative px-5 pt-5 pb-4 bg-gradient-to-br from-[#14141A] via-[#1F1526] to-[#2C1226] text-white sticky top-0 z-10 overflow-hidden">
+                <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#E21E5B]/25 blur-2xl pointer-events-none" />
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {selectedCategory ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory(null)}
+                        className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all cursor-pointer shrink-0"
+                        aria-label="Back"
+                      >
+                        <ArrowLeft size={18} />
+                      </button>
+                    ) : (
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300/20 to-rose-500/25 border border-white/15 flex items-center justify-center shrink-0 shadow-inner">
+                        <BellRing size={19} className="text-amber-300" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-[15px] tracking-tight text-white truncate">
+                          {selectedCategory ? activeCategoryObj?.label : 'Notifications'}
+                        </h3>
+                        {!selectedCategory && unreadTotal > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#E21E5B] text-white text-[10px] font-bold leading-none shadow-xs">
+                            {unreadTotal > 99 ? '99+' : unreadTotal}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-white/65 font-medium truncate mt-0.5">
+                        {selectedCategory ? activeCategoryObj?.desc : 'Real-time profile updates & alerts'}
+                      </p>
                     </div>
-                  )}
-                  <div>
-                    <h3 className="font-serif font-extrabold text-xs uppercase tracking-wider">
-                      {selectedCategory ? activeCategoryObj?.label : 'Live Notifications'}
-                    </h3>
-                    <p className="text-[10px] text-rose-100 font-bold">
-                      {selectedCategory ? activeCategoryObj?.desc : 'Real-time Member Activity'}
-                    </p>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {unreadTotal > 0 && (
-                    <button 
-                      onClick={markAllNotificationsAsRead}
-                      className="px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[10px] font-bold text-white transition-all cursor-pointer"
-                      title="Mark all as read"
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {unreadTotal > 0 && !selectedCategory && (
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsAsRead}
+                        className="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-semibold text-white/90 flex items-center gap-1 transition-all cursor-pointer"
+                        title="Mark all as read"
+                      >
+                        <CheckCheck size={12} className="text-amber-300" />
+                        <span>Read all</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={closeAll}
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 transition-colors cursor-pointer"
+                      aria-label="Close notifications"
                     >
-                      Clear all
+                      <X size={17} />
                     </button>
-                  )}
-                  <button onClick={closeAll} className="p-1.5 hover:bg-white/20 rounded-full text-white transition-colors cursor-pointer">
-                    <X size={20}/>
-                  </button>
+                  </div>
                 </div>
               </div>
 
               {!selectedCategory ? (
-                <div className="flex-1 overflow-y-auto p-5 space-y-3">
-                  <div className="text-[11px] font-black text-[#d91b5c] uppercase tracking-widest px-1 mb-1">
-                    Notification Categories
+                <div className="flex-1 flex flex-col justify-between overflow-y-auto bg-[#FAFAFB]">
+                  <div className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between px-1 pb-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Activity Alerts
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-400">
+                        Tap to open
+                      </span>
+                    </div>
+
+                    {categoriesList.map((cat) => {
+                      const Icon = cat.icon;
+                      return (
+                        <button
+                          key={cat.key}
+                          type="button"
+                          onClick={() => {
+                            markKeyAsRead(cat.key);
+                            setSelectedCategory(cat.key);
+                            closeAll();
+                            router.push(cat.path);
+                          }}
+                          className="w-full text-left flex items-center justify-between gap-3 p-3.5 bg-white border border-slate-200/75 rounded-2xl hover:border-rose-200 hover:shadow-[0_6px_22px_rgba(226,30,91,0.08)] active:scale-[0.99] shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-all cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 transition-all duration-200 ${cat.iconBg}`}>
+                              <Icon size={20} className="stroke-[2]" />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="font-bold text-slate-900 text-[13px] block truncate group-hover:text-[#E21E5B] transition-colors">
+                                {cat.label}
+                              </span>
+                              <span className="text-[11px] font-medium text-slate-500 block truncate mt-0.5">
+                                {cat.desc}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {cat.count > 0 && (
+                              <span className={`min-w-[24px] h-6 px-2 rounded-full text-[11px] font-bold inline-flex items-center justify-center shadow-xs ${cat.badgeBg}`}>
+                                {cat.count > 99 ? '99+' : cat.count}
+                              </span>
+                            )}
+                            <ChevronRight size={16} className="text-slate-300 group-hover:text-[#E21E5B] group-hover:translate-x-0.5 transition-all" />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
-                  {categoriesList.map((cat) => {
-                    const Icon = cat.icon;
-                    return (
-                      <div 
-                        key={cat.key} 
-                        onClick={() => {
-                          markKeyAsRead(cat.key);
-                          setSelectedCategory(cat.key);
-                          closeAll();
-                          router.push(cat.path);
-                        }} 
-                        className="flex items-center justify-between p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl hover:border-[#d91b5c] hover:bg-rose-50/40 shadow-xs transition-all cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <div className="p-2.5 rounded-xl bg-white border-2 border-slate-200 text-[#d91b5c] group-hover:bg-[#d91b5c] group-hover:text-white transition-all shadow-xs">
-                            <Icon size={20} />
-                          </div>
-                          <div>
-                            <span className="font-black text-slate-900 text-xs block group-hover:text-[#d91b5c] uppercase tracking-tight">{cat.label}</span>
-                            <span className="text-[10px] font-bold text-slate-500 block">{cat.desc}</span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {cat.count > 0 && (
-                            <span className="bg-[#d91b5c] text-white text-[10px] font-black px-3 py-1 rounded-full shadow-xs animate-pulse">
-                              {cat.count} New
-                            </span>
-                          )}
-                          <ChevronRight size={16} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-                        </div>
-                      </div>
-                    );
-                  })}
+
+                  {/* FOOTER CTA TO ALL ACTIVITY TIMELINE */}
+                  <div className="p-4 bg-white border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeAll();
+                        router.push('/dashboard/activity?cat=recent&tab=recent-feed');
+                      }}
+                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#E21E5B] to-[#C2185B] hover:brightness-105 text-white text-xs font-bold tracking-wide flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(226,30,91,0.28)] active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      <Sparkles size={15} className="text-amber-200" />
+                      <span>View All Recent Activity</span>
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <div className="flex-1 overflow-y-auto flex flex-col justify-between p-5 bg-slate-50">
-                  <div className="space-y-3">
+                <div className="flex-1 overflow-y-auto flex flex-col justify-between p-4 bg-[#FAFAFB]">
+                  <div className="space-y-2.5">
                     {filteredNotifications.length === 0 ? (
-                      <div className="text-center py-14 space-y-3">
-                        <Sparkles size={36} className="text-amber-500 mx-auto" />
-                        <p className="text-xs font-black text-slate-500 uppercase tracking-wider">No new notifications in this category</p>
+                      <div className="text-center py-14 space-y-2.5">
+                        <div className="w-12 h-12 rounded-2xl bg-rose-50 text-[#E21E5B] flex items-center justify-center mx-auto border border-rose-100">
+                          <Sparkles size={22} />
+                        </div>
+                        <p className="text-xs font-bold text-slate-600">No new alerts in this section</p>
                       </div>
                     ) : (
                       filteredNotifications.map((item, idx) => {
@@ -477,18 +625,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                         const message = item.notificationMessage || item.message || item.text || item.title || 'Interaction update';
 
                         return (
-                          <div key={idx} className="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-xs flex items-center justify-between gap-3 hover:border-rose-300 transition-all">
-                            <div className="flex items-center gap-3 cursor-pointer" onClick={() => { 
+                          <div key={idx} className="p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 hover:border-rose-200 transition-all">
+                            <div className="flex items-center gap-3 cursor-pointer min-w-0" onClick={() => { 
                                 const targetPath = getNotificationActivityRoute(item, selectedCategory);
                                 markNotificationAsRead(getNotifId(item));
                                 closeAll();
                                 router.push(targetPath);
                               }}>
-                              <img src={senderPhoto} alt={senderName} className="w-11 h-11 rounded-full object-cover border-2 border-rose-100 flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }} />
-                              <div>
-                                <h4 className="text-xs font-black text-slate-900 hover:text-[#d91b5c] line-clamp-1 uppercase">{senderName}</h4>
-                                <p className="text-[10px] font-bold text-slate-500 line-clamp-1">{message}</p>
-                                <span className="text-[9px] font-bold text-slate-400">
+                              <img src={senderPhoto} alt={senderName} className="w-11 h-11 rounded-full object-cover object-top border border-rose-100 flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }} />
+                              <div className="min-w-0">
+                                <h4 className="text-xs font-bold text-slate-900 hover:text-[#E21E5B] truncate">{senderName}</h4>
+                                <p className="text-[11px] font-medium text-slate-500 truncate">{message}</p>
+                                <span className="text-[10px] font-medium text-slate-400">
                                   {new Date(item.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                 </span>
                               </div>
@@ -496,19 +644,19 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                             <div className="flex items-center gap-1.5 flex-shrink-0">
                               {selectedCategory === 'interests-requests' ? (
                                 <>
-                                  <button onClick={() => { markNotificationAsRead(getNotifId(item)); handleNotificationAction(senderId, 'INTEREST', 'ACCEPTED'); }} className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase shadow-xs transition-all cursor-pointer">ACCEPT</button>
-                                  <button onClick={() => { markNotificationAsRead(getNotifId(item)); handleNotificationAction(senderId, 'INTEREST', 'DECLINED'); }} className="px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase shadow-xs transition-all cursor-pointer">REJECT</button>
+                                  <button onClick={() => { markNotificationAsRead(getNotifId(item)); handleNotificationAction(senderId, 'INTEREST', 'ACCEPTED'); }} className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shadow-xs transition-all cursor-pointer">Accept</button>
+                                  <button onClick={() => { markNotificationAsRead(getNotifId(item)); handleNotificationAction(senderId, 'INTEREST', 'DECLINED'); }} className="px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shadow-xs transition-all cursor-pointer">Decline</button>
                                 </>
                               ) : selectedCategory === 'photo-requests' ? (
-                                <button onClick={() => { markNotificationAsRead(getNotifId(item)); handleNotificationAction(senderId, 'PHOTO_REQUEST', 'ACCEPTED'); }} className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] text-white text-[10px] font-black uppercase shadow-xs cursor-pointer hover:brightness-110 border border-rose-300/30">UNLOCK</button>
+                                <button onClick={() => { markNotificationAsRead(getNotifId(item)); handleNotificationAction(senderId, 'PHOTO_REQUEST', 'ACCEPTED'); }} className="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shadow-xs cursor-pointer">Allow</button>
                               ) : (
                                 <button onClick={() => { 
                                   const targetPath = getNotificationActivityRoute(item, selectedCategory);
                                   markNotificationAsRead(getNotifId(item));
                                   closeAll();
                                   router.push(targetPath);
-                                }} className="px-3.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-[#d91b5c] text-[10px] font-black uppercase border border-rose-200 cursor-pointer">
-                                  VIEW
+                                }} className="px-3.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-[#E21E5B] text-[10px] font-bold border border-rose-200 cursor-pointer">
+                                  View
                                 </button>
                               )}
                             </div>
@@ -517,10 +665,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                       })
                     )}
                   </div>
-                  <div className="pt-4 border-t-2 border-slate-200">
-                    <button onClick={() => { const path = activeCategoryObj?.path || '/dashboard/activity'; closeAll(); router.push(path); }} className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] hover:brightness-110 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-rose-900/20 cursor-pointer transition-all border border-rose-300/30">
-                      <span>View Activity Section</span>
-                      <ExternalLink size={15} />
+                  <div className="pt-4 border-t border-slate-200/80">
+                    <button onClick={() => { const path = activeCategoryObj?.path || '/dashboard/activity'; closeAll(); router.push(path); }} className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#E21E5B] to-[#C2185B] hover:brightness-105 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all">
+                      <span>Open in Activity</span>
+                      <ExternalLink size={14} />
                     </button>
                   </div>
                 </div>

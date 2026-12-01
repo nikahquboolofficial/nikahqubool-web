@@ -17,6 +17,7 @@ import {
   markChatReadApi, 
   fetchBlockStatusApi, 
   blockUserApiCall, 
+  reportUserApiCall,
   handleInteractionApiCall,
   formatLastSeen,
   fetchProfileDetailsApi
@@ -47,7 +48,7 @@ export default function ChatWindow({
 }: any) {
   const router = useRouter();
   const getToken = (): string | null => getAuthToken();
-  const { connection, onlineUsers, typingUsers, sendTyping } = useSignalR();
+  const { connection, onlineUsers, typingUsers, sendTyping, fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
 
   const [msg, setMsg] = useState("");
   // ⚡ Synchronously initialize from in-memory cache or sessionStorage (Zero Blank Glitch)
@@ -163,10 +164,19 @@ export default function ChatWindow({
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Dynamic Presence Status (From Ultra-Fast In-Memory SignalR Store)
-  const currentPresence = (onlineUsers && typeof onlineUsers === 'object') ? onlineUsers[Number(receiverId)] : null;
-  const isOnline = currentPresence ? Boolean(currentPresence.isOnline) : Boolean(initialIsOnline);
-  const lastSeenTime = currentPresence ? currentPresence.lastSeen : (initialLastSeen ?? null);
+  // Dynamic Presence Status (Unified Authoritative SignalR Store + Instant WebSocket Lookup)
+  useEffect(() => {
+    const targetId = Number(receiverId);
+    if (targetId > 0) {
+      fetchBulkOnlineStatuses([targetId], true);
+    }
+  }, [receiverId, isSignalRConnected, fetchBulkOnlineStatuses]);
+
+  const { isOnline, lastSeen: lastSeenTime } = resolvePresence(
+    receiverId,
+    Boolean(initialIsOnline),
+    initialLastSeen ?? null
+  );
   const isUserTyping = Boolean(typingUsers && typeof typingUsers === 'object' && typingUsers[Number(receiverId)]);
 
   const stateStr = String(initialAccountState || blockStatus.targetAccountState || '').toLowerCase();
@@ -697,7 +707,7 @@ export default function ChatWindow({
             }
           } catch (e) {}
         }
-        toast.error(res?.message || "Failed to send message.");
+        toast.error(res?.message || "Failed to send message.", { id: 'nq-toast' });
       }
     }).catch(() => {
       setMessages(prev => prev.map(m => m.uniqueKey === tempId ? { ...m, isPending: false, isError: true } : m));
@@ -731,7 +741,18 @@ export default function ChatWindow({
       setBlockStatus(prev => ({ ...prev, isBlockedByMe: !prev.isBlockedByMe }));
       setShowMenu(false);
     } else {
-      alert(res.message ?? "Failed to update block status.");
+      toast.error(res.message ?? "Failed to update block status.", { id: 'nq-toast' });
+    }
+  };
+
+  const handleReportInChat = async () => {
+    const token = getToken();
+    const targetId = Number(receiverId);
+    setShowMenu(false);
+    if (!token || !targetId) return;
+    const res = await reportUserApiCall(targetId, token, "Reported from Chat");
+    if (!res.success) {
+      toast.error(res.message || "Failed to report profile.", { id: 'nq-toast' });
     }
   };
 
@@ -808,7 +829,7 @@ export default function ChatWindow({
       setProposalState(finalStatus);
       // silent accept/decline without toast
     } else {
-      toast.error(res.message || "Failed to update proposal status.");
+      toast.error(res.message || "Failed to update proposal status.", { id: 'nq-toast' });
     }
   };
 
@@ -939,7 +960,7 @@ export default function ChatWindow({
               </button>
               <button 
                 type="button"
-                onClick={() => { alert(`User ${displayName} reported.`); setShowMenu(false); }}
+                onClick={handleReportInChat}
                 className="w-full px-4 py-2.5 text-left text-xs font-bold flex items-center gap-2.5 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
               >
                 <ShieldAlert size={16} className="text-amber-500" /> Report Profile

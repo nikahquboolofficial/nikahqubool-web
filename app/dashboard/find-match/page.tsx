@@ -19,6 +19,7 @@ import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
+import { useSignalR } from '@/context/SignalRContext';
 
 // --- Height Conversion Utilities ---
 function cmToFtIn(cm: number): string {
@@ -210,6 +211,7 @@ function DualRangeSlider({
 export default function FindMatchPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { resolvePresence, fetchBulkOnlineStatuses, isConnected: isSignalRConnected } = useSignalR();
 
   // Mode: 'form' (Search Profiles form) or 'results' (Search Results card feed)
   const [viewMode, setViewMode] = useState<'form' | 'results'>('form');
@@ -519,7 +521,6 @@ export default function FindMatchPage() {
       const res = await handleInteractionApiCall(receiverId, type, actionStat, token);
       if (res && res.success) {
         if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {
-          toast.info("Proposal withdrawn.");
           saveInterestSentState(receiverId, 'WITHDRAWN');
           setProfiles(prev => prev.map(p =>
             Number(p.userId || p.UserId) === receiverId
@@ -527,7 +528,6 @@ export default function FindMatchPage() {
               : p
           ));
         } else if (type === 'INTEREST' && actionStat === 'ACCEPTED') {
-          toast.success("Proposal accepted! You are now connected.");
           saveInterestSentState(receiverId, 'ACCEPTED');
           setProfiles(prev => prev.map(p =>
             Number(p.userId || p.UserId) === receiverId
@@ -535,7 +535,6 @@ export default function FindMatchPage() {
               : p
           ));
         } else if (type === 'INTEREST' && actionStat === 'DECLINED') {
-          toast.info("Proposal declined.");
           saveInterestSentState(receiverId, 'DECLINED');
           setProfiles(prev => prev.map(p =>
             Number(p.userId || p.UserId) === receiverId
@@ -543,7 +542,6 @@ export default function FindMatchPage() {
               : p
           ));
         } else if (type === 'INTEREST') {
-          toast.success("Proposal sent successfully!");
           saveInterestSentState(receiverId, 'SENT');
           setProfiles(prev => prev.map(p =>
             Number(p.userId || p.UserId) === receiverId
@@ -560,10 +558,10 @@ export default function FindMatchPage() {
           ));
         }
       } else {
-        toast.error(res?.message || "Action could not be completed.");
+        toast.error(res?.message || "Action could not be completed.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Failed to complete action. Please try again.");
+      toast.error("Failed to complete action. Please try again.", { id: 'nq-toast' });
     }
   };
 
@@ -639,7 +637,15 @@ export default function FindMatchPage() {
   };
 
   
-  // ⚡ Sync shortlist updates in real-time
+  // ⚡ Sync live online presence over WebSocket for visible search results
+  useEffect(() => {
+    if (profiles.length > 0) {
+      const ids = profiles.map((p) => Number(p.userId || p.UserId)).filter((id) => id > 0);
+      if (ids.length > 0) fetchBulkOnlineStatuses(ids);
+    }
+  }, [profiles, isSignalRConnected, fetchBulkOnlineStatuses]);
+
+  // ⚡ Sync shortlist & interest updates in real-time across pages
   useEffect(() => {
     const handleShortlistUpdate = (e: any) => {
       const { userId, isShortlisted } = e.detail || {};
@@ -653,13 +659,36 @@ export default function FindMatchPage() {
         })
       );
     };
+    const handleInterestUpdate = (e: any) => {
+      const { userId, status } = e.detail || {};
+      if (!userId) return;
+      const targetId = Number(userId);
+      setProfiles((prev) =>
+        prev.map((p) => {
+          if (Number(p.userId || p.UserId || 0) !== targetId) return p;
+          if (status === 'ACCEPTED') {
+            return { ...p, isInterestSent: false, IsInterestSent: false, hasSentInterest: false, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Accepted', InterestStatus: 'Accepted' };
+          }
+          if (status === 'DECLINED') {
+            return { ...p, isInterestSent: false, IsInterestSent: false, hasSentInterest: false, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Declined', InterestStatus: 'Declined' };
+          }
+          if (status === 'WITHDRAWN') {
+            return { ...p, isInterestSent: false, IsInterestSent: false, hasSentInterest: false, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn' };
+          }
+          return { ...p, isInterestSent: true, IsInterestSent: true, hasSentInterest: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' };
+        })
+      );
+    };
     window.addEventListener('shortlist_updated', handleShortlistUpdate);
-    return () => window.removeEventListener('shortlist_updated', handleShortlistUpdate);
+    window.addEventListener('interest_sent_updated', handleInterestUpdate);
+    return () => {
+      window.removeEventListener('shortlist_updated', handleShortlistUpdate);
+      window.removeEventListener('interest_sent_updated', handleInterestUpdate);
+    };
   }, []);
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-24 selection:bg-[#E21E5B] selection:text-white">
-      <Toaster position="top-center" richColors />
 
       {/* ========================================================================= */}
       {/* 🧭 VIEW 1: SEARCH PROFILES (SCREENSHOTS 1, 3, 4)                           */}
@@ -855,7 +884,6 @@ export default function FindMatchPage() {
                   return;
                 }
                 if (filters.states.length === 0) {
-                  toast.info("Please select a State first to view cities.");
                   return;
                 }
                 setSheetSearch("");
@@ -1135,6 +1163,7 @@ export default function FindMatchPage() {
                 const age = user.age || user.Age || 24;
                 const isPremium = Boolean(user.isPremium || user.IsPremium);
                 const isVerified = Boolean(user.isVerified || user.IsVerified);
+                const isOnline = resolvePresence(uId, Boolean(user.isOnline || user.IsOnline)).isOnline;
                 const location = `${user.cityName || user.CityName || 'India'}${user.stateName || user.StateName ? `, ${user.stateName || user.StateName}` : ''}`;
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` / ${user.caste || user.Caste}` : ''}`;
                 const profession = user.profession || user.Profession || user.education || user.Education || 'Professional';
@@ -1170,11 +1199,18 @@ export default function FindMatchPage() {
                     />
 
                     <div className="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between z-10 pointer-events-none">
-                      {isVerified ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm backdrop-blur-xs">
-                          <CheckCircle2 size={11} className="stroke-[3]" /> Verified
-                        </span>
-                      ) : <span />}
+                      <div className="flex items-center gap-1.5">
+                        {isVerified && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm backdrop-blur-xs">
+                            <CheckCircle2 size={11} className="stroke-[3]" /> Verified
+                          </span>
+                        )}
+                        {isOnline && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white text-[10px] font-bold shadow-sm">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Online
+                          </span>
+                        )}
+                      </div>
 
                       <div className="flex flex-col items-end gap-1.5">
                         {isPremium && (
@@ -1462,7 +1498,6 @@ export default function FindMatchPage() {
                 <button
                   onClick={() => {
                     setFilters(INITIAL_SEARCH_FILTERS);
-                    toast.info("All filters cleared.");
                   }}
                   className="text-xs font-bold text-[#E21E5B] hover:underline"
                 >

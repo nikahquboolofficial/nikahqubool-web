@@ -103,7 +103,7 @@ export default function ActivityTabContent({
 
       if (res.isUnauthorized) {
         toast.dismiss();
-        toast.error("Session expired.");
+        toast.error("Session expired.", { id: 'nq-toast' });
         router.push('/');
         return;
       }
@@ -126,10 +126,10 @@ export default function ActivityTabContent({
 
         setHasMore(list.length >= 20);
       } else {
-        toast.error(res.message || "Failed to load activity profiles.");
+        toast.error(res.message || "Failed to load activity profiles.", { id: 'nq-toast' });
       }
     } catch (e) {
-      toast.error("Network error loading activity.");
+      toast.error("Network error loading activity.", { id: 'nq-toast' });
     } finally {
       setLoading(false);
       setFetchingMore(false);
@@ -284,9 +284,7 @@ export default function ActivityTabContent({
   }, [loading, fetchingMore, hasMore, loadData]);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-28 pt-4 relative selection:bg-[#d91b5c] selection:text-white">
-      <Toaster position="top-center" richColors duration={2000} />
-
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-28 pt-4 relative selection:bg-[#d91b5c] selection:text-white">
       {/* 💖 FLOATING HEARTS ANIMATION OVERLAY */}
       <div className="fixed inset-0 pointer-events-none z-[99999] overflow-hidden">
         <AnimatePresence>

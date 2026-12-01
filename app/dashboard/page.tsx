@@ -69,7 +69,7 @@ const getInitialFeed = (tabName: string = 'best-matches'): any[] => {
 
 export default function VIPCleanDashboardPage() {
   const router = useRouter();
-  const { onlineUsers, fetchBulkOnlineStatuses } = useSignalR();
+  const { onlineUsers, fetchBulkOnlineStatuses, resolvePresence } = useSignalR();
   const [activeTab, setActiveTab] = useState('best-matches');
   const [profiles, setProfiles] = useState<any[]>(() => getInitialFeed('best-matches'));
   const [page, setPage] = useState(1);
@@ -274,53 +274,50 @@ export default function VIPCleanDashboardPage() {
         );
       }
     } else {
-      const isInterest = type.toUpperCase() === 'INTEREST';
-      const isShortlist = type.toUpperCase() === 'SHORTLIST';
+      const upperType = type.toUpperCase();
+      const isInterest = upperType === 'INTEREST';
+      const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
+      const isShortlist = upperType === 'SHORTLIST';
       const nextShort = isShortlist ? (status === 'SHORTLISTED' || status === 'ACTIVE') : false;
 
-      if (isInterest) {
-        saveInterestSentState(targetId);
+      if (isUndoInterest) {
+        saveInterestSentState(targetId, 'WITHDRAWN');
+      } else if (isInterest) {
+        saveInterestSentState(targetId, 'SENT');
       } else if (isShortlist) {
         saveShortlistState(targetId, nextShort);
       }
 
-      setProfiles((prevProfiles) =>
-        prevProfiles.map((p) => {
-          if (Number(p.userId || p.UserId || 0) === targetId) {
-            const updated = { ...p };
-            if (isInterest) {
-              updated.isInterestSent = true;
-              updated.interestStatus = 'Sent';
-            } else if (isShortlist) {
-              updated.isShortlisted = nextShort;
-              updated.IsShortlisted = nextShort;
-            }
-            return updated;
+      const patchItem = (p: any) => {
+        if (Number(p.userId || p.UserId || 0) === targetId) {
+          const updated = { ...p };
+          if (isUndoInterest) {
+            updated.isInterestSent = false;
+            updated.IsInterestSent = false;
+            updated.hasSentInterest = false;
+            updated.interestStatus = 'Withdrawn';
+            updated.InterestStatus = 'Withdrawn';
+          } else if (isInterest) {
+            updated.isInterestSent = true;
+            updated.IsInterestSent = true;
+            updated.hasSentInterest = true;
+            updated.interestStatus = 'SentPending';
+            updated.InterestStatus = 'SentPending';
+          } else if (isShortlist) {
+            updated.isShortlisted = nextShort;
+            updated.IsShortlisted = nextShort;
           }
-          return p;
-        })
-      );
+          return updated;
+        }
+        return p;
+      };
+
+      setProfiles((prevProfiles) => prevProfiles.map(patchItem));
 
       // ⚡ Synchronize across all cached tabs so tab switching never reverts interaction
       Object.keys(globalFeedCache).forEach((tabKey) => {
         if (globalFeedCache[tabKey]?.profiles) {
-          globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map((p) => {
-            if (Number(p.userId || p.UserId || 0) === targetId) {
-              const updated = { ...p };
-              if (isInterest) {
-                updated.isInterestSent = true;
-                updated.IsInterestSent = true;
-                updated.hasSentInterest = true;
-                updated.interestStatus = 'Sent';
-                updated.InterestStatus = 'Sent';
-              } else if (isShortlist) {
-                updated.isShortlisted = nextShort;
-                updated.IsShortlisted = nextShort;
-              }
-              return updated;
-            }
-            return p;
-          });
+          globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(patchItem);
           if (typeof window !== "undefined") {
             try {
               sessionStorage.setItem(`cached_dashboard_feed_${tabKey}`, JSON.stringify(globalFeedCache[tabKey]));
@@ -338,7 +335,7 @@ export default function VIPCleanDashboardPage() {
         const response = await handleInteractionApiCall(receiverUserId, type, status, token);
         if (response && response.isUnauthorized) {
           toast.dismiss();
-          toast.error("Session expired.");
+          toast.error("Session expired.", { id: 'nq-toast' });
           router.push('/');
         } else if (response && !response.success) {
           // 🔄 Revert optimistic state if interest limit reached or request rejected
@@ -399,19 +396,19 @@ export default function VIPCleanDashboardPage() {
     { id: 'premium', label: 'VIP Members' },
   ];
 
-  // ⚡ PURE REAL-TIME FILTERING: Strict Redis presence verification
+  // ⚡ PURE REAL-TIME FILTERING: Unified authoritative presence check
   const displayedProfiles = useMemo(() => {
     if (activeTab === 'online') {
       return profiles.filter((p) => {
         const uId = Number(p.userId || p.UserId || 0);
-        return onlineUsers[uId]?.isOnline === true || Boolean(p.isOnline ?? p.IsOnline);
+        return resolvePresence(uId, Boolean(p.isOnline ?? p.IsOnline)).isOnline;
       });
     }
     if (activeTab === 'premium') {
       return profiles.filter((p) => Boolean(p.isPremium ?? p.IsPremium));
     }
     return profiles;
-  }, [profiles, activeTab, onlineUsers]);
+  }, [profiles, activeTab, resolvePresence]);
 
   
   // ⚡ Sync shortlist updates in real-time across all tabs & pages
@@ -493,7 +490,6 @@ export default function VIPCleanDashboardPage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#e21e5b] selection:text-white">
-      <Toaster position="top-center" richColors duration={2000} />
 
       <style jsx global>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -542,7 +538,7 @@ export default function VIPCleanDashboardPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-[104px] md:pt-[114px] space-y-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-[110px] md:pt-[116px] space-y-4">
         {/* PROFILES GRID */}
         {loading ? (
           <div className="py-10 sm:py-16 flex items-center justify-center">
@@ -574,7 +570,7 @@ export default function VIPCleanDashboardPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
               {displayedProfiles.map((profile) => {
                 const uId = Number(profile.userId || profile.UserId || 0);
                 return (

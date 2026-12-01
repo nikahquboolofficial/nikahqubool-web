@@ -338,7 +338,6 @@ export default function HelpAndSupportPage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#E21E5B] selection:text-white">
-      <Toaster position="top-center" richColors duration={2000} />
 
       {/* 🏷️ FIXED APP-STYLE HEADER BAR */}
       <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-3 px-4 sm:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">

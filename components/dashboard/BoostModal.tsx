@@ -78,7 +78,7 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
     try {
       const res = await applyProfileBoostApi(selectedPlan.hours, selectedPlan.cost, token);
       if (res.success) {
-        toast.success(res.message || "🚀 Profile Boosted Successfully!");
+        toast.success(res.message || "🚀 Profile Boosted Successfully!", { id: 'nq-toast' });
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("boost_updated", { detail: res.data }));
         }
@@ -88,10 +88,10 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
           onClose();
         }, 1200);
       } else {
-        toast.error(res.message || "Failed to activate boost.");
+        toast.error(res.message || "Failed to activate boost.", { id: 'nq-toast' });
       }
     } catch (err: any) {
-      toast.error("Failed to activate boost.");
+      toast.error("Failed to activate boost.", { id: 'nq-toast' });
     } finally {
       setLoading(false);
     }

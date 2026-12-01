@@ -31,13 +31,12 @@ export default function ProfileCard({
   onViewProfile,
   onInitiateChat
 }: ProfileCardProps) {
-  const { onlineUsers } = useSignalR();
+  const { resolvePresence } = useSignalR();
   const [localHearts, setLocalHearts] = useState<{ id: number; x: number }[]>([]);
   const [isImgLoaded, setIsImgLoaded] = useState<boolean>(false);
 
   const userIdNum = Number(profile.userId || profile.UserId || 0);
-  const presence = onlineUsers[userIdNum];
-  const isOnline = presence ? Boolean(presence.isOnline) : false;
+  const { isOnline } = resolvePresence(userIdNum, Boolean(profile.isOnline ?? profile.IsOnline));
   const isVerified = checkIsVerified(profile);
   const isTargetPremium = checkIsPremium(profile);
   const isProfileBoosted = Boolean(profile.isBoosted ?? profile.IsBoosted ?? false);
@@ -152,10 +151,10 @@ export default function ProfileCard({
 
   return (
     <article
-      className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-300 relative group flex flex-col select-none border border-slate-800/40"
-      style={{ scrollSnapAlign: 'center', scrollSnapStop: 'always' }}
+      className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-300 relative group flex flex-col select-none border border-slate-800/40 scroll-mt-[110px]"
+      style={{ scrollSnapAlign: 'start', scrollSnapStop: 'always' }}
     >
-      <div className="relative w-full h-[min(540px,calc(100svh-175px))] sm:h-[500px] md:h-[515px] overflow-hidden select-none">
+      <div className="relative w-full h-[calc(100dvh-188px)] min-h-[460px] max-h-[820px] sm:h-[560px] md:h-[580px] lg:h-[600px] overflow-hidden select-none">
         <Link
           href={`/dashboard/profile?userId=${userIdNum}`}
           prefetch={true}

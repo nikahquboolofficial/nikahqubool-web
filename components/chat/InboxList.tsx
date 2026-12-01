@@ -8,6 +8,7 @@ import { useSignalR } from '@/context/SignalRContext';
 import { fetchChatInboxApi, markChatReadApi, blockUserApiCall, fetchDashboardApi } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken } from '@/lib/auth';
+import { toast } from 'sonner';
 import { parseChatUtcDate } from '@/lib/dateUtils';
 
 // ⚡ Module-level memory cache to eliminate blank flickers and protect inbox data
@@ -15,7 +16,7 @@ let memoryInboxCache: any[] | null = null;
 
 export default function InboxList({ onSelectUser, selectedId }: any) {
   const router = useRouter();
-  const { connection, onlineUsers, typingUsers } = useSignalR();
+  const { connection, onlineUsers, typingUsers, fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
 
   // ⚡ Synchronously initialize from memory cache or session storage (0ms instant display, no blank state)
   const [chats, setChats] = useState<any[]>(() => {
@@ -402,9 +403,19 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
         return c;
       }));
     } else {
-      alert(res.message ?? "Failed to unblock user.");
+      toast.error(res.message ?? "Failed to unblock user.", { id: 'nq-toast' });
     }
   };
+
+  useEffect(() => {
+    const ids = [
+      ...chats.map((c: any) => Number(c.userId ?? c.UserId)),
+      ...connectedMatches.map((m: any) => Number(m.userId ?? m.UserId)),
+    ].filter((id) => id > 0);
+    if (ids.length > 0) {
+      fetchBulkOnlineStatuses(ids);
+    }
+  }, [chats, connectedMatches, isSignalRConnected, fetchBulkOnlineStatuses]);
 
   const safeChatList = Array.isArray(chats) ? chats : [];
   const totalUnreadThreads = safeChatList.filter(c => Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0).length;
@@ -414,7 +425,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
     if (inboxFilter === 'unread') return Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0;
     if (inboxFilter === 'online') {
       const cid = Number(c.userId ?? c.UserId);
-      return Boolean(onlineUsers[cid]?.isOnline);
+      return resolvePresence(cid, Boolean(c.isOnline ?? c.IsOnline)).isOnline;
     }
     return true;
   });
@@ -472,7 +483,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
                 const mId = Number(m.userId ?? m.UserId);
                 const mName = String(m.fullName ?? m.FullName ?? 'Member');
                 const mPhoto = getOptimizedImageUrl(m.photoUrl ?? m.PhotoUrl ?? m.mainPhotoUrl);
-                const mOnline = Boolean(onlineUsers[mId]?.isOnline);
+                const mOnline = resolvePresence(mId, Boolean(m.isOnline ?? m.IsOnline)).isOnline;
                 return (
                   <button
                     key={mId}
@@ -576,7 +587,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
             const lastTime = chat.lastMessageTime ?? chat.LastMessageTime;
             const unread = chat.unreadCount ?? chat.UnreadCount ?? 0;
             const isSelected = Number(selectedId) === uId;
-            const isUserOnline = !isDeleted && !isDeactive && !isAdminBlocked && (onlineUsers[uId] ? Boolean(onlineUsers[uId].isOnline) : false);
+            const isUserOnline = !isDeleted && !isDeactive && !isAdminBlocked && resolvePresence(uId, Boolean(chat.isOnline ?? chat.IsOnline)).isOnline;
             const isUserTyping = Boolean(typingUsers[uId]);
 
             // 🎯 BLOCK PREVIEWS

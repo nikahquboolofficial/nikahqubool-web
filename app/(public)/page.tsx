@@ -686,6 +686,70 @@ export default function HomePage() {
       </section>
 
       {/* ================================================================
+          7B. EXPLORE VERIFIED MUSLIM RISHTE BY CITY (BAREILLY & PAN-INDIA SEO HUB)
+          ================================================================ */}
+      <section className="px-3 sm:px-6 lg:px-[6%] py-12 sm:py-16 bg-white border-t border-slate-100">
+        <div className="max-w-6xl mx-auto space-y-8">
+          <div className="text-center space-y-2">
+            <span className="text-[11px] font-black uppercase tracking-widest text-[#d91b5c] bg-rose-50 px-3.5 py-1 rounded-full border border-rose-200 inline-block">
+              Bareilly &amp; Pan-India Network
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
+              Browse Muslim Matrimony by City &amp; Community
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl mx-auto">
+              Headquartered in Bareilly, Uttar Pradesh and connecting verified Sunni, Barelvi, Deobandi, Shia, Syed, Pathan &amp; Ansari families across every major city in India.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            {[
+              { label: 'Bareilly Matrimony', href: '/matrimony/bareilly-muslim-matrimony', highlight: true },
+              { label: 'Bareilly Brides', href: '/matrimony/muslim-brides-in-bareilly', highlight: true },
+              { label: 'Bareilly Grooms', href: '/matrimony/muslim-grooms-in-bareilly', highlight: true },
+              { label: 'Delhi NCR', href: '/matrimony/muslim-matrimony-in-delhi' },
+              { label: 'Lucknow', href: '/matrimony/muslim-matrimony-in-lucknow' },
+              { label: 'Mumbai', href: '/matrimony/muslim-matrimony-in-mumbai' },
+              { label: 'Hyderabad', href: '/matrimony/muslim-matrimony-in-hyderabad' },
+              { label: 'Moradabad', href: '/matrimony/muslim-matrimony-in-moradabad' },
+              { label: 'Rampur', href: '/matrimony/muslim-matrimony-in-rampur' },
+              { label: 'Pilibhit', href: '/matrimony/muslim-matrimony-in-pilibhit' },
+              { label: 'Shahjahanpur', href: '/matrimony/muslim-matrimony-in-shahjahanpur' },
+              { label: 'Badaun', href: '/matrimony/muslim-matrimony-in-badaun' },
+              { label: 'Aligarh', href: '/matrimony/muslim-matrimony-in-aligarh' },
+              { label: 'Kanpur', href: '/matrimony/muslim-matrimony-in-kanpur' },
+              { label: 'Agra', href: '/matrimony/muslim-matrimony-in-agra' },
+              { label: 'Bengaluru', href: '/matrimony/muslim-matrimony-in-bengaluru' },
+              { label: 'Patna', href: '/matrimony/muslim-matrimony-in-patna' },
+              { label: 'Bhopal', href: '/matrimony/muslim-matrimony-in-bhopal' },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`px-3.5 py-2.5 rounded-2xl text-xs font-bold text-center transition-all border ${
+                  item.highlight
+                    ? 'bg-rose-50 text-[#d91b5c] border-rose-200 hover:bg-[#d91b5c] hover:text-white'
+                    : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:border-rose-200 hover:text-[#d91b5c] hover:bg-rose-50/50'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="text-center">
+            <Link
+              href="/matrimony"
+              className="inline-flex items-center gap-1.5 text-xs font-black text-[#d91b5c] hover:underline"
+            >
+              <span>View All 50+ Indian Cities, Sects &amp; Professions</span>
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
           8. CALL TO ACTION BANNER (CLEAN & WARM)
           ================================================================ */}
       <section className="px-3 sm:px-6 lg:px-[6%] py-12 sm:py-16 bg-white">
