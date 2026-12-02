@@ -253,7 +253,7 @@ export default function VIPCleanDashboardPage() {
       const isQuotaTab = tabName === 'best-matches' || tabName === 'online';
       const nextHasMore = userPaid || !isQuotaTab
         ? list.length >= DAILY_FREE_PROFILE_LIMIT
-        : list.length >= DAILY_FREE_PROFILE_LIMIT && pageNum < resolvedQuota.unlockedBatches;
+        : (!resolvedQuota.isLocked && list.length >= DAILY_FREE_PROFILE_LIMIT && pageNum < resolvedQuota.unlockedBatches);
       setHasMore(nextHasMore);
 
       // Persist full feed + quota snapshot to memory cache & sessionStorage (even on append!)
@@ -689,7 +689,7 @@ export default function VIPCleanDashboardPage() {
             </div>
 
             {/* 🔒 CONTINUOUS 24-HOUR ROLLING LIMIT CARD (ALWAYS VISIBLE BELOW UNLOCKED BATCH UNTIL EXACT 24H UNLOCK) */}
-            {(!loading && !isCurrentUserPaid && !hasMore && displayedProfiles.length > 0 && isQuotaActive) && (
+            {(!loading && !isCurrentUserPaid && displayedProfiles.length > 0 && isQuotaActive) && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
