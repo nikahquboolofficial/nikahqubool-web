@@ -128,6 +128,11 @@ export default function VIPCleanDashboardPage() {
     feedQuota.unlockAtMs > Date.now();
 
   const getToken = useCallback((): string | null => getAuthToken(), []);
+  const latestRequestIdRef = useRef<number>(0);
+  const isPaidRef = useRef<boolean>(isCurrentUserPaid);
+  useEffect(() => {
+    isPaidRef.current = isCurrentUserPaid;
+  }, [isCurrentUserPaid]);
 
   const loadDashboardData = useCallback(async (
     tabName: string,
@@ -140,6 +145,8 @@ export default function VIPCleanDashboardPage() {
       router.push('/');
       return;
     }
+
+    const requestId = ++latestRequestIdRef.current;
 
     // ⚡ 0MS INSTANT TAB CACHE HIT (ALWAYS HYDRATES QUOTA STATE SO LOCK TIMER NEVER DISAPPEARS!)
     if (!forceFresh && pageNum === 1 && !append && globalFeedCache[tabName] && globalFeedCache[tabName].profiles.length > 0) {
@@ -165,7 +172,7 @@ export default function VIPCleanDashboardPage() {
         }
       }
     } else if (pageNum === 1 && !append) {
-      if (!globalFeedCache[tabName] || globalFeedCache[tabName].profiles.length === 0) {
+      if (!forceFresh && (!globalFeedCache[tabName] || globalFeedCache[tabName].profiles.length === 0)) {
         setLoading(true);
       }
     } else {
@@ -173,6 +180,11 @@ export default function VIPCleanDashboardPage() {
     }
 
     const res = await fetchDashboardApi(tabName, pageNum, token);
+
+    // 🛡️ Ignore stale out-of-order responses (prevents older page=2 or pre-expiry response from wiping fresh feed!)
+    if (requestId !== latestRequestIdRef.current) {
+      return;
+    }
 
     if (res.isUnauthorized) {
       toast.dismiss();
@@ -188,6 +200,8 @@ export default function VIPCleanDashboardPage() {
       // 🔒 SERVER IS SINGLE SOURCE OF TRUTH (NEVER override server-expired status with stale localStorage!)
       const userPaid = serverPaid;
 
+      // Update ref BEFORE syncSubscriptionToStorage so our own event listener does NOT double-trigger a redundant refetch!
+      isPaidRef.current = userPaid;
       setIsCurrentUserPaid(userPaid);
 
       // Sync authoritative server paid/expired status cleanly across storage
@@ -335,8 +349,9 @@ export default function VIPCleanDashboardPage() {
     const handleSubChange = (e: any) => {
       const liveStatus = getClientSubscriptionStatus();
       const nextPaid = Boolean(e?.detail?.isPaid ?? liveStatus.isPaid);
-      const changed = e?.detail?.changed === true || nextPaid !== isCurrentUserPaid;
+      const actuallyChanged = nextPaid !== isPaidRef.current;
 
+      isPaidRef.current = nextPaid;
       setIsCurrentUserPaid(nextPaid);
       if (nextPaid) {
         setFeedQuota({
@@ -348,7 +363,7 @@ export default function VIPCleanDashboardPage() {
         });
       }
 
-      if (changed) {
+      if (actuallyChanged) {
         Object.keys(globalFeedCache).forEach((k) => delete globalFeedCache[k]);
         if (typeof window !== "undefined") {
           try {
@@ -363,7 +378,7 @@ export default function VIPCleanDashboardPage() {
 
     window.addEventListener('subscription_updated', handleSubChange);
     return () => window.removeEventListener('subscription_updated', handleSubChange);
-  }, [activeTab, isCurrentUserPaid, loadDashboardData]);
+  }, [activeTab, loadDashboardData]);
 
   // ⚡ PURE REAL-TIME VERIFICATION: Query Redis to ensure only truly active users show green dots
   useEffect(() => {
