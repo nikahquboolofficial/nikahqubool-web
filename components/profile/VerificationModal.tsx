@@ -35,7 +35,7 @@ export default function VerificationModal({
   // Handle Govt Document Upload
   const handleDocSubmit = async () => {
     if (!docFile) {
-      toast.error("Please select a Govt ID document file (Aadhaar, Passport, or DL).", { id: 'nq-toast' });
+      toast.error("Please select a Govt ID document file (Masked Aadhaar [first 8 digits hidden], Passport, PAN, or DL).", { id: 'nq-toast' });
       return;
     }
 
@@ -81,7 +81,7 @@ export default function VerificationModal({
               <ShieldCheck size={24} className="text-emerald-400" />
               <h2 className="text-xl font-bold tracking-tight text-white">Govt ID Verification</h2>
             </div>
-            <p className="text-xs text-rose-100 font-medium">Upload your Aadhaar, Passport or Driving License to get a Verified Badge</p>
+            <p className="text-xs text-rose-100 font-medium">Upload your Masked Aadhaar (first 8 digits hidden), Passport, PAN or Driving Licence to get a Verified Badge</p>
           </div>
 
           {/* DOCUMENT BODY */}
@@ -92,10 +92,14 @@ export default function VerificationModal({
               </div>
               <h4 className="text-sm font-black text-slate-800">Upload Government ID Document</h4>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Accepted: Aadhaar Card, Passport, Driving License, or Voter ID.
+                Accepted: Masked Aadhaar (first 8 digits hidden per UIDAI guidelines), Passport, PAN Card, Driving Licence, or Voter ID.
                 <br />
-                <span className="text-emerald-600 font-semibold">Your document remains 100% confidential and is never shared publicly.</span>
+                <span className="text-emerald-600 font-semibold">Strictly confidential — never shown to any member and purged after review.</span>
               </p>
+              <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 text-left flex items-start gap-2">
+                <AlertCircle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                <span>UIDAI Compliance: Never upload an unmasked 12-digit Aadhaar. Hide the first 8 digits or use Driving Licence / Passport / PAN.</span>
+              </div>
             </div>
 
             <label className="block border-2 border-dashed border-rose-200 hover:border-[#d91b5c] rounded-2xl p-5 text-center cursor-pointer transition-all bg-white hover:bg-rose-50/20">

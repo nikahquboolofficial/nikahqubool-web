@@ -7,7 +7,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Find Verified Muslim Rishte & Proposals | Nikah Qubool Matrimony',
-  description: 'Browse thousands of 100% verified Sunni, Shia, Syed & Professional Muslim Matrimony proposals across India. Register free today to find your ideal Halal life partner.',
+  description: 'Browse thousands of OTP & ID verified Sunni, Shia, Syed & Professional Muslim Matrimony proposals across India. Register free today to find your ideal Halal life partner.',
   keywords: [
     "Muslim Matrimony Proposals",
     "Verified Muslim Rishte",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Nikah Qubool Matrimony | Find Verified Muslim Rishte & Proposals',
-    description: 'Browse thousands of 100% verified Sunni, Shia, Syed & Professional Muslim Matrimony proposals across India. Register free today.',
+    description: 'Browse thousands of OTP & ID verified Sunni, Shia, Syed & Professional Muslim Matrimony proposals across India. Register free today.',
     siteName: 'Nikah Qubool Matrimony',
     images: [
       {
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Nikah Qubool Matrimony | Verified Muslim Rishte',
-    description: 'Find your perfect Halal life partner on Nikah Qubool. 100% verified proposals.',
+    description: 'Find your perfect Halal life partner on Nikah Qubool. OTP & ID verified proposals.',
     images: ['/opengraph-image'],
   },
 };

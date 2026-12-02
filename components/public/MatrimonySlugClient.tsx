@@ -29,7 +29,7 @@ export default function MatrimonySlugClient({ data }: { data: ParsedSeoPage }) {
           </nav>
 
           <span className="inline-flex items-center gap-1.5 bg-white/10 text-amber-300 border border-white/20 px-3.5 py-1 rounded-full text-[11px] font-black tracking-widest uppercase backdrop-blur-sm">
-            <Sparkles size={13} /> 100% Verified Halal Matchmaking
+            <Sparkles size={13} /> OTP & ID Verified Halal Matchmaking
           </span>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black font-serif tracking-tight leading-tight text-white">
@@ -156,7 +156,7 @@ export default function MatrimonySlugClient({ data }: { data: ParsedSeoPage }) {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs text-slate-700">
             {[
-              '100% Mobile OTP & optional Live Selfie / Govt ID Verification.',
+              'Mobile OTP & optional Live Selfie / Govt ID Verification.',
               'Full Private Photo Album control — Allow or Deny requests individually.',
               'Dedicated Activity Center tracking Proposals, Visitors, Contacts & Photo Access.',
               'Zero fake dating features — strict anti-dowry and respectful family culture.',

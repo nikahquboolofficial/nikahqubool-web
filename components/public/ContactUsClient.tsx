@@ -88,7 +88,7 @@ export default function ContactUsClient() {
                   <div>
                     <p className="font-bold text-slate-900">Registered Corporate Office</p>
                     <p className="text-slate-600 mt-0.5 leading-relaxed">
-                      Nikah Qubool Matrimony (IT Creative Solutions)<br />
+                      Nikah Qubool™ (Nikah Qubool Matrimony Private Limited)<br />
                       Civil Lines / Stadium Road, Bareilly,<br />
                       Uttar Pradesh – 243001, India
                     </p>
@@ -112,10 +112,10 @@ export default function ContactUsClient() {
 
             <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-2">
               <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <FileCheck2 size={15} className="text-[#d91b5c]" /> Grievance &amp; Privacy Officer
+                <FileCheck2 size={15} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat
               </p>
               <p className="text-xs text-slate-600 leading-relaxed">
-                For formal privacy, takedown, photo misuse, or billing grievances under the Indian IT Act, email <strong>support@nikahqubool.in</strong> with your Member ID and registered mobile number. Acknowledged within 24–48 hours.
+                For formal privacy, takedown, photo misuse, or billing grievances under Indian IT Rules 2021, email <strong>support@nikahqubool.in</strong> with your Member ID and registered mobile number. Acknowledged within 24–48 hours.
               </p>
             </div>
           </div>

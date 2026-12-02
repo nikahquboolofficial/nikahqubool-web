@@ -9,7 +9,7 @@ import {
 export const metadata: Metadata = {
   title: 'About Us – Trusted Halal Muslim Matrimony Platform in India & Bareilly',
   description:
-    'Learn about Nikah Qubool Matrimony (IT Creative Solutions, Bareilly, UP). Discover our Sunnah-guided Halal matchmaking mission, multi-layer selfie & ID verification, private photo controls, and pan-India Muslim marriage services.',
+    'Learn about Nikah Qubool Matrimony ( Bareilly, UP). Discover our Sunnah-guided Halal matchmaking mission, multi-layer selfie & ID verification, private photo controls, and pan-India Muslim marriage services.',
   keywords: [
     'About Nikah Qubool',
     'Nikah Qubool Bareilly',
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'About Nikah Qubool | India’s Trusted Halal Muslim Matrimony Platform',
     description:
-      'Headquartered in Bareilly, UP and serving respected Muslim families across India & worldwide with 100% verified profiles, photo privacy controls, and dignified matchmaking.',
+      'Headquartered in Bareilly, UP and serving respected Muslim families across India & worldwide with OTP & ID verified profiles, photo privacy controls, and dignified matchmaking.',
     url: 'https://nikahqubool.in/about-us',
     siteName: 'Nikah Qubool Matrimony',
     images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'About Nikah Qubool Matrimony' }],
@@ -43,12 +43,12 @@ export default function AboutUsPage() {
     name: 'About Nikah Qubool Matrimony',
     url: 'https://nikahqubool.in/about-us',
     description:
-      'Nikah Qubool is an Indian Halal Muslim matrimony platform operated by IT Creative Solutions, headquartered in Bareilly, Uttar Pradesh, serving families across India.',
+      'Nikah Qubool is an Indian Halal Muslim matrimony platform operated by Nikah Qubool Matrimony Private Limited, headquartered in Bareilly, Uttar Pradesh, serving families across India.',
     mainEntity: {
       '@type': 'Organization',
-      name: 'Nikah Qubool Matrimony',
-      legalName: 'IT Creative Solutions',
-      url: 'https://nikahqubool.in',
+      name: 'Nikah Qubool™',
+      legalName: 'Nikah Qubool Matrimony Private Limited',
+            url: 'https://nikahqubool.in',
       logo: 'https://nikahqubool.in/nikah-qubool-logo.png',
       telephone: '+91-84452-20256',
       email: 'support@nikahqubool.in',
@@ -98,7 +98,7 @@ export default function AboutUsPage() {
               Searching for a righteous life partner is one of the most sacred responsibilities for any Muslim individual and their family. Yet for years, Indian Muslim families had to choose between slow traditional word-of-mouth brokers with limited reach or generic matrimony websites crowded with unverified profiles, spam messages, and weak photo privacy.
             </p>
             <p>
-              Operated by <strong className="text-slate-900">IT Creative Solutions</strong> from our corporate headquarters in <strong className="text-slate-900">Bareilly, Uttar Pradesh</strong>, <strong className="text-slate-900">Nikah Qubool</strong> bridges tradition and technology. Whether you are a parent searching for a suitable match for your son or daughter, or a working professional seeking a practicing partner, every feature on our platform is crafted to protect modesty (<em>Haya</em>), verify authenticity, and foster meaningful family-backed conversations.
+              Operated by <strong className="text-slate-900">Nikah Qubool Matrimony Private Limited</strong> from our corporate headquarters in <strong className="text-slate-900">Bareilly, Uttar Pradesh</strong>, <strong className="text-slate-900">Nikah Qubool</strong> bridges tradition and technology. Whether you are a parent searching for a suitable match for your son or daughter, or a working professional seeking a practicing partner, every feature on our platform is crafted to protect modesty (<em>Haya</em>), verify authenticity, and foster meaningful family-backed conversations.
             </p>
           </div>
         </section>
@@ -117,7 +117,7 @@ export default function AboutUsPage() {
               {
                 icon: ShieldCheck,
                 title: 'Multi-Layer Identity Verification',
-                body: 'Every member verifies their mobile number via real-time OTP and can complete AI-assisted live selfie face verification plus Government ID verification (Aadhaar, Passport, or Driving Licence) to earn a Verified Trust Badge.',
+                body: 'Every member verifies their mobile number via real-time OTP and can complete AI-assisted live selfie face verification plus Government ID verification (Masked Aadhaar [first 8 digits hidden], Passport, PAN, or Driving Licence) to earn a Verified Trust Badge.',
               },
               {
                 icon: Lock,
@@ -219,8 +219,8 @@ export default function AboutUsPage() {
               <MapPin size={15} /> Corporate Office &amp; Grievance Desk
             </div>
             <div className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
-              <p className="font-bold text-white text-base">Nikah Qubool Matrimony</p>
-              <p>Operated by IT Creative Solutions</p>
+              <p className="font-bold text-white text-base">Nikah Qubool™</p>
+              <p>Nikah Qubool Matrimony Private Limited</p>
               <p>Civil Lines / Stadium Road, Bareilly, Uttar Pradesh – 243001, India</p>
               <p className="pt-2 flex items-center gap-2 text-white font-semibold">
                 <PhoneCall size={14} className="text-rose-400" /> +91 84452 20256 (Mon–Sat, 10 AM – 7 PM IST)

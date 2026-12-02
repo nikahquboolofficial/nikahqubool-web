@@ -32,126 +32,6 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, [slides.length]);
 
-  // Sample verified proposals preview
-  const sampleProfiles = {
-    bride: [
-      {
-        id: 1,
-        name: "Ayesha S.",
-        age: 24,
-        height: "5'4\"",
-        city: "Bareilly, UP",
-        sect: "Sunni Hanafi",
-        education: "M.Sc Mathematics",
-        profession: "Lecturer",
-        photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=600"
-      },
-      {
-        id: 2,
-        name: "Dr. Farhana K.",
-        age: 26,
-        height: "5'5\"",
-        city: "Lucknow, UP",
-        sect: "Syed Sunni",
-        education: "MBBS, MD",
-        profession: "Resident Doctor",
-        photo: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=600"
-      },
-      {
-        id: 3,
-        name: "Zainab F.",
-        age: 23,
-        height: "5'3\"",
-        city: "Delhi NCR",
-        sect: "Sunni",
-        education: "B.Tech Computer Science",
-        profession: "Software Engineer",
-        photo: "https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=600"
-      },
-      {
-        id: 4,
-        name: "Mariam Q.",
-        age: 25,
-        height: "5'6\"",
-        city: "Hyderabad, TS",
-        sect: "Sunni Hanafi",
-        education: "MBA Finance",
-        profession: "Financial Analyst",
-        photo: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=600"
-      }
-    ],
-    groom: [
-      {
-        id: 5,
-        name: "Er. Zaid Siddiqui",
-        age: 28,
-        height: "5'11\"",
-        city: "Delhi NCR",
-        sect: "Sunni Siddiqui",
-        education: "B.Tech IIT Delhi",
-        profession: "Senior Tech Lead",
-        photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=600"
-      },
-      {
-        id: 6,
-        name: "Dr. Hamza Khan",
-        age: 29,
-        height: "6'0\"",
-        city: "Bareilly, UP",
-        sect: "Sunni Pathan",
-        education: "MS General Surgery",
-        profession: "Surgeon",
-        photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=600"
-      },
-      {
-        id: 7,
-        name: "Tariq Mansoori",
-        age: 27,
-        height: "5'10\"",
-        city: "Mumbai, MH",
-        sect: "Sunni",
-        education: "Chartered Accountant (CA)",
-        profession: "Senior Auditor",
-        photo: "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?q=80&w=600"
-      },
-      {
-        id: 8,
-        name: "Rehan Alvi",
-        age: 28,
-        height: "5'9\"",
-        city: "Lucknow, UP",
-        sect: "Sunni Alvi",
-        education: "MBA Marketing",
-        profession: "Product Manager",
-        photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=600"
-      }
-    ]
-  };
-
-  const stories = [
-    {
-      couple: "Sana & Zaid Siddiqui",
-      location: "Bareilly & Delhi",
-      date: "Blessed Nikah: January 2026",
-      text: "Alhamdulillah, Nikah Qubool made our matchmaking so dignified. The 100% verified identity check and respect for family values gave our parents complete confidence.",
-      img: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=600"
-    },
-    {
-      couple: "Dr. Farheen & Dr. Arif Khan",
-      location: "Lucknow & Aligarh",
-      date: "Blessed Nikah: November 2025",
-      text: "Finding someone who shares the same Islamic mindset and professional background seemed tough until we connected on Nikah Qubool. Truly a blessed platform.",
-      img: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=600"
-    },
-    {
-      couple: "Nida & Er. Salman Ansari",
-      location: "Mumbai & Pune",
-      date: "Blessed Nikah: February 2026",
-      text: "The photo privacy feature is what convinced me to register. Only serious, verified proposals could connect, and within 3 weeks our families met and finalized everything.",
-      img: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=600"
-    }
-  ];
-
   const faqs = [
     {
       q: "How does Nikah Qubool ensure genuine, verified profiles?",
@@ -202,7 +82,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-sm lg:text-base text-slate-200 font-medium leading-relaxed drop-shadow max-w-xl">
-              India&apos;s verified matrimonial platform for practicing Muslim families. 100% verified identities with strict photo privacy and direct family interaction.
+              India&apos;s verified matrimonial platform for practicing Muslim families. OTP & ID verified identities with strict photo privacy and direct family interaction.
             </p>
 
             {/* CTA + App Store Download Badges */}
@@ -373,60 +253,63 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Profiles Grid */}
+          {/* Privacy-Protected Category Showcase (Zero Fake / Stock Member Profiles) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {sampleProfiles[profileType].map((p) => (
+            {(profileType === 'bride'
+              ? [
+                  { id: 1, title: 'Medical & Healthcare Brides', city: 'Bareilly, Lucknow & UP', sect: 'Sunni, Barelvi, Deobandi, Shia', education: 'MBBS, BDS, B.Pharm, BHMS', role: 'Doctors & Healthcare' },
+                  { id: 2, title: 'Engineering & IT Brides', city: 'Delhi NCR, Noida & Bengaluru', sect: 'Syed, Sheikh, Pathan, Ansari', education: 'B.Tech, MCA, M.Sc IT', role: 'Software & Tech Professionals' },
+                  { id: 3, title: 'Education & Deen Brides', city: 'Bareilly, Aligarh & Moradabad', sect: 'Practicing & Family-Oriented', education: 'M.A, B.Ed, Alima, Hafiza', role: 'Teachers, Lecturers & Homemakers' },
+                  { id: 4, title: 'Finance & Management Brides', city: 'Mumbai, Hyderabad & Pune', sect: 'All Sects & Open to All', education: 'MBA, CA, B.Com, LLB', role: 'Corporate & Finance Specialists' },
+                ]
+              : [
+                  { id: 5, title: 'Medical & Doctor Grooms', city: 'Bareilly, Delhi NCR & Lucknow', sect: 'Sunni, Barelvi, Deobandi, Shia', education: 'MBBS, MD, MS, BDS', role: 'Physicians & Surgeons' },
+                  { id: 6, title: 'Software & Tech Grooms', city: 'Noida, Bengaluru, Hyderabad & Pune', sect: 'Syed, Sheikh, Pathan, Siddiqui', education: 'B.Tech, M.Tech, MCA', role: 'IT & Product Engineers' },
+                  { id: 7, title: 'Business & Family Grooms', city: 'Bareilly, Rampur, Moradabad & Agra', sect: 'Established Muslim Families', education: 'MBA, BBA, Graduate', role: 'Entrepreneurs & Industrialists' },
+                  { id: 8, title: 'Govt, CA & NRI Grooms', city: 'Pan-India, UAE, Saudi & UK', sect: 'All Sects & Open to All', education: 'CA, UPSC/PCS, LLB, Masters', role: 'Officers, Advocates & NRIs' },
+                ]
+            ).map((cat) => (
               <div
-                key={p.id}
+                key={cat.id}
                 className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-rose-300 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  {/* Photo with privacy watermark preview */}
-                  <div className="relative h-56 w-full overflow-hidden bg-slate-100">
-                    <img
-                      src={p.photo}
-                      alt={p.name}
-                      className="w-full h-full object-cover object-top filter blur-[1px] hover:blur-0 transition-all duration-300"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-transparent to-transparent" />
-                    
-                    <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                      <div className="flex items-center gap-1.5 drop-shadow-md">
-                        <p className="text-sm font-bold">{p.name}</p>
-                        <ProfileStatusIcons isVerified={true} isPremium={p.id % 2 === 1} size={16} />
-                      </div>
-                      <p className="text-[11px] text-slate-200">{p.age} yrs • {p.height}</p>
+                  <div className="relative h-40 w-full bg-gradient-to-br from-[#1A0D18] via-[#3A0C24] to-[#6E1036] flex flex-col items-center justify-center p-4 text-center text-white">
+                    <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-2.5 backdrop-blur-sm">
+                      <Lock size={22} className="text-amber-300" />
                     </div>
+                    <p className="text-sm font-bold leading-snug">{cat.title}</p>
+                    <span className="text-[10px] font-semibold text-rose-200 mt-1">
+                      Photos Protected • Login to View Real Matches
+                    </span>
                   </div>
 
-                  {/* Profile Key Details */}
                   <div className="p-3.5 space-y-1.5 text-xs text-slate-600 text-left">
                     <p className="flex items-center gap-1.5 truncate">
                       <MapPin size={13} className="text-[#d91b5c] shrink-0" />
-                      <span>{p.city}</span>
+                      <span>{cat.city}</span>
                     </p>
                     <p className="flex items-center gap-1.5 truncate">
                       <Building2 size={13} className="text-[#d91b5c] shrink-0" />
-                      <span>{p.sect}</span>
+                      <span>{cat.sect}</span>
                     </p>
                     <p className="flex items-center gap-1.5 truncate">
                       <GraduationCap size={13} className="text-[#d91b5c] shrink-0" />
-                      <span>{p.education}</span>
+                      <span>{cat.education}</span>
                     </p>
                     <p className="flex items-center gap-1.5 truncate font-semibold text-slate-800">
                       <Briefcase size={13} className="text-[#d91b5c] shrink-0" />
-                      <span>{p.profession}</span>
+                      <span>{cat.role}</span>
                     </p>
                   </div>
                 </div>
 
-                {/* Connect CTA */}
                 <div className="p-3 bg-slate-50 border-t border-slate-100">
                   <Link
                     href="/login"
                     className="w-full py-2 rounded-xl bg-[#d91b5c] hover:bg-[#c21450] text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1 shadow-xs cursor-pointer"
                   >
-                    <span>Connect Now</span>
+                    <span>View Live Matches</span>
                     <ArrowRight size={13} />
                   </Link>
                 </div>
@@ -440,7 +323,7 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white border border-rose-200 text-[#d91b5c] hover:bg-rose-50 text-xs font-bold tracking-wider shadow-xs transition-all cursor-pointer"
             >
               <Search size={14} />
-              <span>Browse All 10,000+ Verified Proposals</span>
+              <span>Register Free to Browse Live Verified Profiles</span>
             </Link>
           </div>
 
@@ -589,47 +472,59 @@ export default function HomePage() {
       </section>
 
       {/* ================================================================
-          6. BLESSED STORIES / TESTIMONIALS
+          6. OUR PROMISE TO MUSLIM FAMILIES (HONEST, ZERO FAKE TESTIMONIALS)
           ================================================================ */}
       <section className="px-3 sm:px-6 lg:px-[6%] py-12 sm:py-18 bg-white">
         <div className="max-w-6xl mx-auto space-y-10">
           
           <div className="text-center max-w-xl mx-auto space-y-2">
             <span className="text-[11px] font-black uppercase tracking-widest text-[#d91b5c] bg-rose-50 px-3.5 py-1 rounded-full border border-rose-200 shadow-xs inline-block">
-              Blessed Beginnings
+              Our Family Charter
             </span>
             <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
-              Real Stories of Halal Nikahs
+              Built for Dignity, Privacy &amp; Sunnah Simplicity
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 font-medium">
-              Read how couples completed their deen through Nikah Qubool.
+              Honest commitments every bride, groom, and parent can rely on from day one.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {stories.map((s, idx) => (
+            {[
+              {
+                badge: 'Modesty & Privacy',
+                title: 'Zero Public Photo Leaks',
+                text: 'Member photographs and contact numbers are never exposed publicly on Google. Keep your album locked behind explicit Allow / Deny Photo Access Requests at all times.',
+                footer: 'Full Member Control',
+              },
+              {
+                badge: 'Ethical Charter',
+                title: 'Strictly Anti-Dowry & Serious Nikah Only',
+                text: 'We strictly prohibit casual dating, fake brokers, and unlawful dowry demands (Dowry Prohibition Act, 1961). Legal marriage age (18+ Female / 21+ Male) is enforced across registration and search.',
+                footer: 'Lawful & Respectful',
+              },
+              {
+                badge: 'Dedicated Advisory',
+                title: 'Bareilly HQ & Pan-India Support Desk',
+                text: 'Backed by our founding team in Bareilly, Uttar Pradesh (+91 84452 20256 | support@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
+                footer: 'Real Human Support',
+              },
+            ].map((item) => (
               <div
-                key={idx}
-                className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4 text-left flex flex-col justify-between"
+                key={item.title}
+                className="bg-slate-50/70 p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4 text-left flex flex-col justify-between"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={s.img}
-                      alt={s.couple}
-                      className="w-12 h-12 rounded-full object-cover border-2 border-rose-200"
-                    />
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{s.couple}</p>
-                      <p className="text-[11px] text-slate-500">{s.location}</p>
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed italic">
-                    "{s.text}"
+                <div className="space-y-2.5">
+                  <span className="inline-block px-3 py-1 rounded-full bg-rose-50 text-[#d91b5c] border border-rose-100 text-[10px] font-black uppercase tracking-wider">
+                    {item.badge}
+                  </span>
+                  <h3 className="text-base font-serif font-bold text-slate-900">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {item.text}
                   </p>
                 </div>
-                <p className="text-[10px] font-bold text-[#d91b5c] uppercase tracking-wider pt-2 border-t border-slate-100">
-                  {s.date}
+                <p className="text-[10px] font-bold text-[#d91b5c] uppercase tracking-wider pt-2 border-t border-slate-200/80">
+                  {item.footer}
                 </p>
               </div>
             ))}

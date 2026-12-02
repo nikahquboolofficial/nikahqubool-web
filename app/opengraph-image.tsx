@@ -35,7 +35,7 @@ export default function OpenGraphImage() {
               color: '#FCD34D',
             }}
           >
-            100% Verified Halal Muslim Matrimony
+            Verified Halal Muslim Matrimony
           </div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#FDA4AF' }}>nikahqubool.in</div>
         </div>

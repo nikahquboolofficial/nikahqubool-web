@@ -225,7 +225,7 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck size={15} className="text-emerald-400 shrink-0" />
-                <span>100% Verified Profiles</span>
+                <span>OTP & ID Verified Profiles</span>
               </div>
               <div className="flex items-center gap-2">
                 <Heart size={15} className="text-amber-300 shrink-0" />

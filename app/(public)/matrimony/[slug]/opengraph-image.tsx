@@ -53,7 +53,7 @@ export default async function CityOpenGraphImage({
             {data.h1}
           </div>
           <div style={{ fontSize: '26px', color: '#FFE4E6', lineHeight: 1.38 }}>
-            100% Mobile OTP &amp; Selfie Verified Muslim Brides &amp; Grooms with Private Photo Album Controls
+            Mobile OTP &amp; Selfie Verified Muslim Brides &amp; Grooms with Private Photo Album Controls
           </div>
         </div>
 

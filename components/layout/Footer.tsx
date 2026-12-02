@@ -30,7 +30,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-xs text-slate-600 leading-relaxed font-normal max-w-sm">
-              Nikah Qubool is India&apos;s most trusted Halal Muslim matrimony platform. We are dedicated to connecting pious singles and respected families with honor, Islamic etiquette, and 100% verified identities.
+              Nikah Qubool is India&apos;s most trusted Halal Muslim matrimony platform. We are dedicated to connecting pious singles and respected families with honor, Islamic etiquette, and OTP & ID verified identities.
             </p>
 
             {/* Helpline & Support Card */}
@@ -53,7 +53,7 @@ export default function Footer() {
             <div className="pt-1 flex flex-wrap gap-2 text-[11px] font-bold text-slate-700">
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-rose-200/90 shadow-2xs">
                 <ShieldCheck size={12} className="text-emerald-600" />
-                <span>100% Verified Profiles</span>
+                <span>OTP & ID Verified Profiles</span>
               </span>
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-rose-200/90 shadow-2xs">
                 <Lock size={12} className="text-[#d91b5c]" />
@@ -251,17 +251,23 @@ export default function Footer() {
           </span>
         </div>
 
+        {/* ⚖️ MEITY & STATUTORY ANTI-DOWRY / INTERMEDIARY DISCLAIMER */}
+        <div className="mt-6 p-4 rounded-2xl bg-white/80 border border-rose-200/80 text-[11px] text-slate-600 leading-relaxed text-center sm:text-left">
+          <strong className="text-slate-800">Statutory Notice (IT Act, 2000 &amp; MeitY Advisory):</strong>{' '}
+          Nikah Qubool™ (Nikah Qubool Matrimony Private Limited) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in).
+        </div>
+
         {/* BOTTOM COPYRIGHT & COMPLIANCE BAR */}
         <div className="mt-8 pt-6 border-t border-rose-200/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-slate-600">
           <p>
-            © 2026 Nikah Qubool Matrimony. All Rights Reserved. A Trusted Platform for the Ummah.
+            © 2026 Nikah Qubool™ (Nikah Qubool Matrimony Private Limited). All Rights Reserved.
           </p>
           <div className="flex items-center gap-4 text-[11px]">
             <span className="flex items-center gap-1 text-slate-700 font-bold">
               <CheckCircle2 size={12} className="text-emerald-600" /> 256-Bit SSL Encrypted
             </span>
             <span>•</span>
-            <span className="text-slate-700 font-bold">100% Halal Certified</span>
+            <span className="text-slate-700 font-bold">Sunnah-Guided Halal Ethos</span>
           </div>
         </div>
 

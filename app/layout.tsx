@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     default: "Nikah Qubool | #1 Trusted Halal Muslim Matrimony & Matchmaking Platform",
     template: "%s | Nikah Qubool Matrimony"
   },
-  description: "Nikah Qubool is India's most trusted Halal Muslim Matrimony platform. Find 100% verified Sunni, Shia, Syed, Pathan, Sheikh & Ansari proposals with complete privacy control, family matchmaking, and Sunnah-guided Nikah process.",
+  description: "Nikah Qubool is India's most trusted Halal Muslim Matrimony platform. Find OTP & ID verified Sunni, Shia, Syed, Pathan, Sheikh & Ansari proposals with complete privacy control, family matchmaking, and Sunnah-guided Nikah process.",
   keywords: [
     "Muslim Matrimony",
     "Nikah Qubool",
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Nikah Qubool | #1 Trusted Halal Muslim Matrimony Platform",
-    description: "Connect with 100% verified Muslim brides and grooms across India. Complete privacy control, Sunnah-guided Nikah, and zero spam.",
+    description: "Connect with OTP & ID verified Muslim brides and grooms across India. Complete privacy control, Sunnah-guided Nikah, and zero spam.",
     siteName: "Nikah Qubool Matrimony",
     locale: "en_IN",
     images: [
@@ -78,7 +78,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Nikah Qubool | Most Trusted Halal Muslim Matrimony',
-    description: 'Find your perfect Halal life partner with 100% verified proposals & complete privacy control.',
+    description: 'Find your perfect Halal life partner with OTP & ID verified proposals & complete privacy control.',
     images: ['/opengraph-image'],
   },
 };
@@ -94,9 +94,9 @@ export default function RootLayout({
       {
         '@type': 'Organization',
         '@id': 'https://nikahqubool.in/#organization',
-        name: 'Nikah Qubool Matrimony',
-        legalName: 'IT Creative Solutions',
-        url: 'https://nikahqubool.in',
+        name: 'Nikah Qubool™',
+        legalName: 'Nikah Qubool Matrimony Private Limited',
+                url: 'https://nikahqubool.in',
         logo: {
           '@type': 'ImageObject',
           url: 'https://nikahqubool.in/nikah-qubool-logo.png',

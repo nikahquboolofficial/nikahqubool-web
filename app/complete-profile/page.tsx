@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
   Sparkles, ChevronRight, Loader2, ArrowLeft, Check, Search, 
@@ -163,6 +164,7 @@ export default function CompleteProfilePage() {
   }));
   const [cities, setCities] = useState<MasterOption[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
+  const [legalDeclared, setLegalDeclared] = useState(true);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -733,6 +735,10 @@ export default function CompleteProfilePage() {
 
   // Final Profile Submit (Direct Save - Photo is 100% Optional)
   const handleFinalSubmit = async () => {
+    if (!legalDeclared) {
+      toast.error("Please confirm the legal declaration & Terms before completing your profile.", { id: 'nq-toast' });
+      return;
+    }
     await executeFinalProfileSave();
   };
 
@@ -2061,11 +2067,27 @@ export default function CompleteProfilePage() {
                     />
                   </div>
 
+                  {/* MeitY Mandatory Legal Declaration Checkbox */}
+                  <label className="flex items-start gap-2.5 text-left cursor-pointer select-none p-3 rounded-xl bg-rose-50/50 border border-rose-100">
+                    <input
+                      type="checkbox"
+                      checked={legalDeclared}
+                      onChange={(e) => setLegalDeclared(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#e21e5b] rounded shrink-0 cursor-pointer"
+                    />
+                    <span className="text-[11px] text-slate-600 leading-relaxed font-medium">
+                      I declare that all profile details are true, the candidate meets India&apos;s legal marriage age (<strong className="text-slate-800">18+ Female / 21+ Male</strong>), this account is strictly for lawful Nikah (zero dowry/fraud), and I accept the{' '}
+                      <Link href="/terms-conditions" target="_blank" className="text-[#e21e5b] font-bold underline">Terms</Link>,{' '}
+                      <Link href="/privacy-policy" target="_blank" className="text-[#e21e5b] font-bold underline">Privacy Policy</Link> &amp;{' '}
+                      <Link href="/safety-tips" target="_blank" className="text-[#e21e5b] font-bold underline">Safety Guidelines</Link>.
+                    </span>
+                  </label>
+
                   {/* Final Submit Button */}
                   <button
                     type="button"
                     onClick={handleFinalSubmit}
-                    disabled={loading}
+                    disabled={loading || !legalDeclared}
                     className="w-full py-3.5 bg-[#e21e5b] hover:bg-[#ce1b53] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
                   >
                     {loading ? (
@@ -2082,7 +2104,7 @@ export default function CompleteProfilePage() {
                   </button>
 
                   <span className="text-[10px] text-slate-400 font-medium block">
-                    🔒 100% Genuine & Verified Matrimony Network
+                    🔒 Mobile OTP Screened & Privacy-First Matrimony Network
                   </span>
 
                 </div>

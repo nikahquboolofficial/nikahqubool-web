@@ -59,7 +59,7 @@ export function checkIsPremium(p: any): boolean {
 export function VerifiedBadge({ size = 18, className = "" }: { size?: number; className?: string }) {
   return (
     <span 
-      title="100% Verified Profile" 
+      title="OTP & ID Verified Profile" 
       className={`inline-flex items-center justify-center shrink-0 align-middle select-none cursor-help ${className}`}
     >
       <svg 

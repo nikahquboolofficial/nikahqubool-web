@@ -6,7 +6,7 @@ import { ShieldCheck, Lock, EyeOff, FileCheck2, Trash2, Mail, PhoneCall } from '
 export const metadata: Metadata = {
   title: 'Privacy Policy – Data, Photo & Identity Protection | Nikah Qubool',
   description:
-    'Read the comprehensive Privacy Policy of Nikah Qubool Matrimony (IT Creative Solutions). Learn how we protect your personal data, private photo albums, selfie verification, contact numbers, and DPDP Act 2023 privacy rights.',
+    'Read the comprehensive Privacy Policy of Nikah Qubool Matrimony. Learn how we protect your personal data, private photo albums, selfie verification, contact numbers, and DPDP Act 2023 privacy rights.',
   keywords: [
     'Nikah Qubool Privacy Policy',
     'Muslim Matrimony Photo Privacy',
@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed">
-            Effective Date: January 1, 2026 &bull; Last Updated: December 2026 &bull; Applicable to <strong>nikahqubool.in</strong> and all official Nikah Qubool web/mobile applications operated by <strong>IT Creative Solutions</strong>.
+            Effective Date: January 1, 2026 &bull; Last Updated: December 2026 &bull; Applicable to <strong>nikahqubool.in</strong> and all official Nikah Qubool web/mobile applications operated by <strong>Nikah Qubool Matrimony Private Limited</strong>.
           </p>
         </header>
 
@@ -68,7 +68,7 @@ export default function PrivacyPolicyPage() {
               1. Introduction &amp; Statutory Compliance
             </h2>
             <p>
-              <strong>Nikah Qubool Matrimony</strong> (&ldquo;Nikah Qubool&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), operated by <strong>IT Creative Solutions</strong> (Bareilly, Uttar Pradesh, India), is deeply committed to protecting the dignity, modesty, and personal data of every individual and family registering on our platform. This Privacy Policy is published in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong>, and the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> of India.
+              <strong>Nikah Qubool™</strong> (operated by <strong>Nikah Qubool Matrimony Private Limited</strong>, &ldquo;Nikah Qubool&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), operated by <strong>Nikah Qubool Matrimony Private Limited</strong> (Bareilly, Uttar Pradesh, India), is deeply committed to protecting the dignity, modesty, and personal data of every individual and family registering on our platform. This Privacy Policy is published in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong>, and the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> of India.
             </p>
             <p>
               By creating an account, browsing profiles, uploading photographs, or using our messaging and subscription features, you expressly consent to the collection, processing, and safeguarding of your information as described in this Privacy Policy.
@@ -84,7 +84,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>Account &amp; Contact Information:</strong> Full name, mobile number (verified via SMS OTP), email address, gender, date of birth, and account creator role (Self, Parent, Sibling, or Relative).</li>
               <li><strong>Matrimonial Biodata &amp; Preferences:</strong> Marital status, height, city, state, sect (Sunni, Shia, Hanafi, Barelvi, Deobandi, Ahl-e-Hadees, etc.), biradari/caste, mother tongue, education, profession, annual income bracket, family background (father/mother occupation, siblings, native place), religious practice (Namaz, Quran, Roza, Zakat, Hajj/Umrah), lifestyle details, and partner expectations.</li>
               <li><strong>Photographs &amp; Media:</strong> Up to 4 profile photographs (1 Main Photo + 3 Additional Gallery Photos) uploaded by you and stored on encrypted cloud object storage (Cloudflare R2).</li>
-              <li><strong>Identity &amp; Selfie Verification Data:</strong> Optional live selfie image (processed via automated facial comparison to confirm profile authenticity) and optional Government ID proof (Aadhaar, Passport, or Driving Licence) submitted solely for manual/automated trust badge verification. <strong>Your Govt ID documents are strictly confidential and are NEVER displayed to any other member.</strong></li>
+              <li><strong>Identity &amp; Selfie Verification Data:</strong> Optional live selfie image (processed via automated facial comparison to confirm profile authenticity) and optional Government ID proof (Masked Aadhaar [first 8 digits hidden], Passport, PAN, or Driving Licence) submitted solely for manual/automated trust badge verification. <strong>Your Govt ID documents are strictly confidential and are NEVER displayed to any other member.</strong></li>
               <li><strong>Platform Activity &amp; Communications:</strong> Proposals sent/received/accepted/declined/withdrawn, shortlisted profiles, profile visits, private photo access requests, contact unlocks, block/report records, and encrypted chat messages exchanged on our platform.</li>
               <li><strong>Billing &amp; Transaction Records:</strong> Subscription plan selected, Razorpay/Cashfree transaction ID, payment status, invoice date, and amount paid. We <strong>never store</strong> your credit/debit card numbers, CVV, net-banking passwords, or UPI PINs.</li>
               <li><strong>Technical &amp; Presence Metadata:</strong> Device type, browser version, IP address, authentication tokens, and real-time WebSocket connection status (used exclusively to show accurate Online / Last Seen indicators and prevent automated bot abuse).</li>
@@ -180,7 +180,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs sm:text-sm">
               <p className="font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck2 size={16} className="text-[#d91b5c]" /> Grievance Officer – Nikah Qubool Matrimony (IT Creative Solutions)
+                <FileCheck2 size={16} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat (Nikah Qubool Matrimony Private Limited)
               </p>
               <p><strong>Office Address:</strong> Civil Lines / Stadium Road, Bareilly, Uttar Pradesh – 243001, India</p>
               <p className="flex items-center gap-1.5"><Mail size={14} className="text-[#d91b5c]" /> <strong>Email:</strong> support@nikahqubool.in (Subject: &ldquo;Privacy / Grievance Request&rdquo;)</p>

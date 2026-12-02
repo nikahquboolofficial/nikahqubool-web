@@ -19,7 +19,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     title: 'How to Find Verified Muslim Rishte in Bareilly Without Brokers (2026 Guide)',
     metaTitle: 'Bareilly Muslim Matrimony Guide – Find Verified Rishte Without Brokers | Nikah Qubool',
     metaDescription:
-      'Complete family guide to finding 100% verified Sunni, Barelvi, Deobandi, Syed, Pathan & Ansari Muslim rishte in Bareilly and Rohilkhand safely online without paying marriage bureau commissions.',
+      'Complete family guide to finding OTP & ID verified Sunni, Barelvi, Deobandi, Syed, Pathan & Ansari Muslim rishte in Bareilly and Rohilkhand safely online without paying marriage bureau commissions.',
     keywords: [
       'Bareilly Muslim Matrimony Guide',
       'Bareilly Muslim Marriage Bureau',

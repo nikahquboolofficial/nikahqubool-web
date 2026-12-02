@@ -38,7 +38,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'Registration & Verification',
     q: 'How does Selfie & Government ID Verification work?',
-    a: 'Every account first verifies their 10-digit mobile number via SMS OTP. Additionally, you can verify your live selfie (automated face match against your profile photo) and optionally submit a Government ID (Aadhaar, Passport, or Driving Licence) to earn a Verified Trust Badge. Your Govt ID is strictly confidential and is NEVER visible to other members.',
+    a: 'Every account first verifies their 10-digit mobile number via SMS OTP. Additionally, you can verify your live selfie (automated face match against your profile photo) and optionally submit a Government ID (Masked Aadhaar [first 8 digits hidden], Passport, PAN, or Driving Licence) to earn a Verified Trust Badge. Your Govt ID is strictly confidential and is NEVER visible to other members.',
   },
   {
     category: 'Registration & Verification',

@@ -181,14 +181,14 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
   const prettyTitle = titleCase(slug);
 
   let h1 = `${prettyTitle} – Verified Muslim Rishte`;
-  let metaTitle = `${prettyTitle} | 100% Verified Muslim Matrimony – Nikah Qubool`;
-  let metaDescription = `Find 100% verified Muslim brides and grooms for ${prettyTitle} on Nikah Qubool. Selfie & mobile OTP verified profiles, private photo lock, and Halal matchmaking across India.`;
+  let metaTitle = `${prettyTitle} | OTP & ID Verified Muslim Matrimony – Nikah Qubool`;
+  let metaDescription = `Find OTP & ID verified Muslim brides and grooms for ${prettyTitle} on Nikah Qubool. Selfie & mobile OTP verified profiles, private photo lock, and Halal matchmaking across India.`;
 
   if (intent === 'second-marriage') {
     const loc = city ? ` in ${city.name}, ${city.state}` : ' in India';
     h1 = `Muslim Second Marriage, Divorced & Widow Rishte${loc}`;
     metaTitle = `Muslim Second Marriage & Divorced Matrimony${loc} | Nikah Qubool`;
-    metaDescription = `Dignified, respectful Muslim second marriage, divorced, khula, and widow/widower rishte${loc} on Nikah Qubool. 100% verified identities and strict private photo protection.`;
+    metaDescription = `Dignified, respectful Muslim second marriage, divorced, khula, and widow/widower rishte${loc} on Nikah Qubool. OTP & ID verified identities and strict private photo protection.`;
   } else if (intent === 'nri') {
     const loc = city ? ` for ${city.name} Families` : ' (UAE, Saudi, UK, USA, Canada)';
     h1 = `NRI Muslim Matrimony – Verified Overseas Brides & Grooms${loc}`;
@@ -206,7 +206,7 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
     metaDescription = `Register free for Online Muslim Shadi & Pakiza Rishte${loc} on Nikah Qubool. Mobile OTP verified brides & grooms from Bareilly, UP, Delhi, Lucknow, Mumbai & all Indian cities.`;
   } else if (city && intent === 'brides') {
     h1 = `Muslim Brides in ${city.name}, ${city.state} – Verified Proposals`;
-    metaTitle = `Muslim Brides in ${city.name} – 100% Verified ${city.name} Muslim Girls Rishte | Nikah Qubool`;
+    metaTitle = `Muslim Brides in ${city.name} – OTP & ID Verified ${city.name} Muslim Girls Rishte | Nikah Qubool`;
     metaDescription = `Search verified, educated Muslim brides in ${city.name}, ${city.state} on Nikah Qubool. Sunni, Barelvi, Deobandi, Shia, Syed, Pathan & Ansari bride profiles with private photo albums.`;
   } else if (city && intent === 'grooms') {
     h1 = `Muslim Grooms in ${city.name}, ${city.state} – Verified Proposals`;
@@ -219,7 +219,7 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
   } else if (city && sect) {
     h1 = `${sect.name} Muslim Rishte in ${city.name}, ${city.state}`;
     metaTitle = `${sect.name} Rishte in ${city.name} – Verified ${sect.name} Matrimony | Nikah Qubool`;
-    metaDescription = `Search 100% verified ${sect.name} Muslim brides and grooms in ${city.name}, ${city.state} on Nikah Qubool. Private photo albums, selfie verification, and respectful family matchmaking.`;
+    metaDescription = `Search OTP & ID verified ${sect.name} Muslim brides and grooms in ${city.name}, ${city.state} on Nikah Qubool. Private photo albums, selfie verification, and respectful family matchmaking.`;
   } else if (city) {
     h1 = `${city.name} Muslim Matrimony – Verified Brides & Grooms in ${city.name}`;
     metaTitle = `${city.name} Muslim Matrimony – Best Halal Muslim Rishte in ${city.name}, ${city.state} | Nikah Qubool`;
@@ -231,7 +231,7 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
   } else if (sect) {
     h1 = `${sect.name} Muslim Matrimony – Verified ${sect.name} Rishte Across India`;
     metaTitle = `${sect.name} Muslim Matrimony India – Verified ${sect.name} Brides & Grooms | Nikah Qubool`;
-    metaDescription = `Explore 100% verified ${sect.name} Muslim brides and grooms across Bareilly, Delhi, Lucknow, Mumbai & India on Nikah Qubool with strict photo privacy and OTP verification.`;
+    metaDescription = `Explore OTP & ID verified ${sect.name} Muslim brides and grooms across Bareilly, Delhi, Lucknow, Mumbai & India on Nikah Qubool with strict photo privacy and OTP verification.`;
   }
 
   const cityName = city?.name || 'India';

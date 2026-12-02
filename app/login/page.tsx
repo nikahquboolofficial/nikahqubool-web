@@ -23,6 +23,7 @@ function LoginContent() {
   const [apiMessage, setApiMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingAction, setLoadingAction] = useState('');
+  const [agreedLegal, setAgreedLegal] = useState(true);
 
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
   const mobileInputRef = useRef<HTMLInputElement | null>(null);
@@ -136,7 +137,7 @@ function LoginContent() {
       };
       handleAuthSuccessRedirect(fallbackResult, router);
     } else {
-      setApiMessage(sanitizeErrorMessage(res?.message || 'Invalid OTP code. Please enter 123456'));
+      setApiMessage(sanitizeErrorMessage(res?.message || 'Invalid or expired OTP. Please try again.'));
       setLoading(false);
       setLoadingAction('');
     }
@@ -284,7 +285,7 @@ function LoginContent() {
             </div>
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15">
               <ShieldCheck size={14} className="text-emerald-400 shrink-0" />
-              <span>100% Verified Proposals</span>
+              <span>OTP & ID Verified Proposals</span>
             </div>
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15">
               <Lock size={14} className="text-amber-300 shrink-0" />
@@ -468,20 +469,40 @@ function LoginContent() {
 
         </div>
 
-        {/* 2. BOTTOM SECTION: PINNED CONTINUE BUTTON AT VERY BOTTOM */}
-        <div className="w-full max-w-md mx-auto pt-6 pb-4 sm:pb-8">
+        {/* 2. BOTTOM SECTION: EXPLICIT LEGAL CONSENT + CONTINUE BUTTON */}
+        <div className="w-full max-w-md mx-auto pt-5 pb-4 sm:pb-8 space-y-3.5">
+          {step === 1 && (
+            <label className="flex items-start gap-2.5 text-left cursor-pointer select-none p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <input
+                type="checkbox"
+                checked={agreedLegal}
+                onChange={(e) => setAgreedLegal(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-[#d91b5c] rounded shrink-0 cursor-pointer"
+              />
+              <span className="text-[11px] text-slate-600 leading-relaxed font-medium">
+                I confirm legal marriage age (<strong className="text-slate-800">18+ Female / 21+ Male</strong>), genuine Nikah intent (no dating/dowry), and agree to the{' '}
+                <Link href="/terms-conditions" className="text-[#d91b5c] underline font-bold">Terms</Link> &amp;{' '}
+                <Link href="/privacy-policy" className="text-[#d91b5c] underline font-bold">Privacy Policy</Link>.
+              </span>
+            </label>
+          )}
+
           <button
             type="button"
-            disabled={step === 1 ? (mobile.length !== 10 || loading) : (otp.join('').length !== 6 || loading)}
+            disabled={step === 1 ? (mobile.length !== 10 || !agreedLegal || loading) : (otp.join('').length !== 6 || loading)}
             onClick={() => {
               if (step === 1) {
+                if (!agreedLegal) {
+                  setError('Please accept the Terms, Privacy Policy & legal age confirmation to continue.');
+                  return;
+                }
                 handleSendOtp();
               } else {
                 handleVerifyOtp();
               }
             }}
             className={`w-full py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 ${
-              (step === 1 ? mobile.length === 10 : otp.join('').length === 6) && !loading
+              (step === 1 ? (mobile.length === 10 && agreedLegal) : otp.join('').length === 6) && !loading
                 ? 'bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] hover:brightness-110 text-white shadow-md active:scale-98 cursor-pointer'
                 : 'bg-slate-200 text-slate-400 cursor-not-allowed'
             }`}
@@ -495,12 +516,6 @@ function LoginContent() {
               <span>Continue</span>
             )}
           </button>
-
-          <p className="text-[11px] text-slate-400 text-center mt-4 font-medium">
-            By continuing, you agree to our{' '}
-            <Link href="/terms-conditions" className="text-slate-600 underline font-bold">Terms</Link> &{' '}
-            <Link href="/privacy-policy" className="text-slate-600 underline font-bold">Privacy Policy</Link>
-          </p>
         </div>
 
       </div>

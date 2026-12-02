@@ -5,7 +5,7 @@ import ContactUsClient from '@/components/public/ContactUsClient';
 export const metadata: Metadata = {
   title: 'Contact Us – Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
   description:
-    'Contact Nikah Qubool Matrimony (IT Creative Solutions, Civil Lines / Stadium Road, Bareilly, UP 243001). Helpline & WhatsApp: +91 84452 20256 | Email: support@nikahqubool.in.',
+    'Contact Nikah Qubool Matrimony ( Civil Lines / Stadium Road, Bareilly, UP 243001). Helpline & WhatsApp: +91 84452 20256 | Email: support@nikahqubool.in.',
   keywords: [
     'Contact Nikah Qubool',
     'Nikah Qubool Bareilly Office',
@@ -32,9 +32,9 @@ export default function ContactUsPage() {
     url: 'https://nikahqubool.in/contact-us',
     mainEntity: {
       '@type': 'LocalBusiness',
-      name: 'Nikah Qubool Matrimony',
-      legalName: 'IT Creative Solutions',
-      url: 'https://nikahqubool.in',
+      name: 'Nikah Qubool™',
+      legalName: 'Nikah Qubool Matrimony Private Limited',
+            url: 'https://nikahqubool.in',
       image: 'https://nikahqubool.in/nikah-qubool-logo.png',
       telephone: '+91-84452-20256',
       email: 'support@nikahqubool.in',

@@ -6,7 +6,7 @@ import { Scale, ShieldAlert, CheckCircle2, FileText } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Terms & Conditions – User Agreement | Nikah Qubool Matrimony',
   description:
-    'Read the complete Terms and Conditions of Nikah Qubool Matrimony (IT Creative Solutions). Covers eligibility, legal marriage age, verification, VIP memberships, anti-dowry rules, conduct, intermediary liability, and Bareilly jurisdiction.',
+    'Read the complete Terms and Conditions of Nikah Qubool Matrimony. Covers eligibility, legal marriage age, verification, VIP memberships, anti-dowry rules, conduct, intermediary liability, and Bareilly jurisdiction.',
   keywords: [
     'Nikah Qubool Terms and Conditions',
     'Muslim Matrimony User Agreement India',
@@ -36,7 +36,7 @@ export default function TermsConditionsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto">
-            Effective Date: January 1, 2026 &bull; Governing access to <strong>nikahqubool.in</strong> and all associated services provided by <strong>IT Creative Solutions</strong> (Bareilly, Uttar Pradesh, India).
+            Effective Date: January 1, 2026 &bull; Governing access to <strong>nikahqubool.in</strong> and all associated services provided by <strong>Nikah Qubool Matrimony Private Limited</strong> (Bareilly, Uttar Pradesh, India).
           </p>
         </header>
 
@@ -130,7 +130,7 @@ export default function TermsConditionsPage() {
               8. Intellectual Property Rights
             </h2>
             <p>
-              All trademarks, brand logos (<em>Nikah Qubool</em>), UI design, software code, database architecture, and written content on this website are the exclusive intellectual property of <strong>IT Creative Solutions</strong>. Unauthorized copying, reverse engineering, framing, or commercial reproduction is strictly prohibited. You retain ownership of your uploaded photographs while granting Nikah Qubool a limited, revocable license to display them strictly within your selected privacy settings on the platform.
+              <strong>Nikah Qubool™</strong> is a trademark applied for under the Trade Marks Act, 1999. All trademarks, brand logos, UI design, software code, database architecture, and written content on this website are the exclusive intellectual property of <strong>Nikah Qubool Matrimony Private Limited</strong>. Unauthorized copying, reverse engineering, framing, or commercial reproduction is strictly prohibited. You retain ownership of your uploaded photographs while granting Nikah Qubool a limited, revocable license to display them strictly within your selected privacy settings on the platform.
             </p>
           </section>
 
@@ -139,7 +139,7 @@ export default function TermsConditionsPage() {
               9. Limitation of Liability &amp; Indemnification
             </h2>
             <p>
-              To the maximum extent permitted by Indian law, IT Creative Solutions and Nikah Qubool&apos;s total aggregate liability for any claim arising out of platform usage shall not exceed the actual subscription amount paid by the claiming member to Nikah Qubool during the preceding 3 months. You agree to indemnify and hold Nikah Qubool harmless against any legal claims, damages, or costs arising from false data submitted by you or your violation of these Terms.
+              To the maximum extent permitted by Indian law, Nikah Qubool Matrimony Private Limited&apos;s total aggregate liability for any claim arising out of platform usage shall not exceed the actual subscription amount paid by the claiming member to Nikah Qubool during the preceding 3 months. You agree to indemnify and hold Nikah Qubool harmless against any legal claims, damages, or costs arising from false data submitted by you or your violation of these Terms.
             </p>
           </section>
 

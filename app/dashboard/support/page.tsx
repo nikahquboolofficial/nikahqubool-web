@@ -45,7 +45,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
       {
         id: 'badge-verification',
         title: 'How to get the Verified Blue Badge?',
-        solution: 'Our blue verified checkmark is granted once your selfie and government ID (Aadhaar, Passport, or PAN) pass our authenticity check. Verified profiles receive up to 3x more proposal interests.',
+        solution: 'Our blue verified checkmark is granted once your selfie and government ID (Masked Aadhaar [first 8 digits hidden], Passport, PAN, or Driving Licence) pass our authenticity check. Verified profiles receive up to 3x more proposal interests.',
         actionText: 'Verify Your Identity',
         actionUrl: '/verify-selfie'
       },

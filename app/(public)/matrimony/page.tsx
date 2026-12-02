@@ -10,7 +10,7 @@ export const revalidate = 86400; // Refresh live Master API cities daily (ISR)
 export const metadata: Metadata = {
   title: 'Muslim Matrimony by City, Sect, Second Marriage & Profession | Nikah Qubool',
   description:
-    'Browse 100% verified Muslim brides and grooms across Bareilly, Uttar Pradesh, and all live Indian cities, sects (Sunni, Barelvi, Deobandi, Shia, Syed, Pathan, Ansari), Second Marriage, NRI, and Professions on Nikah Qubool.',
+    'Browse OTP & ID verified Muslim brides and grooms across Bareilly, Uttar Pradesh, and all live Indian cities, sects (Sunni, Barelvi, Deobandi, Shia, Syed, Pathan, Ansari), Second Marriage, NRI, and Professions on Nikah Qubool.',
   keywords: [
     'Muslim Matrimony Directory India',
     'Bareilly Muslim Matrimony',
