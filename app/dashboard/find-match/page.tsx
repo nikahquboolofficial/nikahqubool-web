@@ -576,12 +576,9 @@ export default function FindMatchPage() {
     loadMatches(1, false, filters);
   };
 
-  // Quick Chip Toggles (VIP Only — Free users see VIP Upgrade Modal!)
-  const toggleQuickChip = (chipKey: 'verifiedOnly' | 'withPhotoOnly' | 'onlineOnly' | 'premiumOnly', label: string) => {
-    if (!isUserPaid) {
-      handleVipLockClick(label);
-      return;
-    }
+  // Quick Chip Toggles (VIP Only — Disabled for Free users, no popup!)
+  const toggleQuickChip = (chipKey: 'verifiedOnly' | 'withPhotoOnly' | 'onlineOnly' | 'premiumOnly') => {
+    if (!isUserPaid) return;
     setFilters(prev => {
       const updated = { ...prev, [chipKey]: !prev[chipKey] };
       setPage(1);
@@ -868,12 +865,10 @@ export default function FindMatchPage() {
               <ChevronDown size={18} className="text-slate-400" />
             </div>
 
-            {/* HEIGHT DUAL SLIDER CARD (VIP ONLY) */}
+            {/* HEIGHT DUAL SLIDER CARD (VIP ONLY — Disabled for Free, No Popup) */}
             <div
-              onClick={() => {
-                if (!isUserPaid) handleVipLockClick("Height Filter");
-              }}
-              className={`bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3 ${!isUserPaid ? 'cursor-pointer opacity-90' : ''}`}
+              aria-disabled={!isUserPaid}
+              className={`bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3 ${!isUserPaid ? 'opacity-65 cursor-not-allowed select-none' : ''}`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-500">Height</span>
@@ -885,7 +880,7 @@ export default function FindMatchPage() {
               </div>
               <div className="flex items-center justify-between text-sm font-extrabold text-slate-900">
                 <span>{isUserPaid ? `Min ${formatHeightFeet(filters.heightMin)}` : 'Open to all'}</span>
-                <span>{isUserPaid ? `Max ${formatHeightFeet(filters.heightMax)}` : 'VIP Only'}</span>
+                <span>{isUserPaid ? `Max ${formatHeightFeet(filters.heightMax)}` : 'Locked'}</span>
               </div>
               <div className={!isUserPaid ? 'pointer-events-none opacity-45' : ''}>
                 <DualRangeSlider
@@ -903,17 +898,17 @@ export default function FindMatchPage() {
               </div>
             </div>
 
-            {/* MOTHER TONGUE CARD (VIP ONLY) */}
+            {/* MOTHER TONGUE CARD (VIP ONLY — Disabled for Free, No Popup) */}
             <div 
+              aria-disabled={!isUserPaid}
               onClick={() => {
-                if (!isUserPaid) {
-                  handleVipLockClick("Mother Tongue Filter");
-                  return;
-                }
+                if (!isUserPaid) return;
                 setSheetSearch("");
                 setActiveSheet('motherTongue');
               }}
-              className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99] transition-all"
+              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between transition-all ${
+                isUserPaid ? 'cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99]' : 'opacity-65 cursor-not-allowed select-none'
+              }`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-600">
@@ -929,7 +924,7 @@ export default function FindMatchPage() {
                     )}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
-                    {isUserPaid ? getSummary(filters.motherTongue) : 'Upgrade to VIP to filter'}
+                    {isUserPaid ? getSummary(filters.motherTongue) : 'VIP members only'}
                   </div>
                 </div>
               </div>
@@ -960,17 +955,17 @@ export default function FindMatchPage() {
               <ChevronDown size={18} className="text-slate-400" />
             </div>
 
-            {/* CASTE CARD (VIP ONLY) */}
+            {/* CASTE CARD (VIP ONLY — Disabled for Free, No Popup) */}
             <div 
+              aria-disabled={!isUserPaid}
               onClick={() => {
-                if (!isUserPaid) {
-                  handleVipLockClick("Caste / Biradari Filter");
-                  return;
-                }
+                if (!isUserPaid) return;
                 setSheetSearch("");
                 setActiveSheet('caste');
               }}
-              className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99] transition-all"
+              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between transition-all ${
+                isUserPaid ? 'cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99]' : 'opacity-65 cursor-not-allowed select-none'
+              }`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-600">
@@ -986,7 +981,7 @@ export default function FindMatchPage() {
                     )}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
-                    {isUserPaid ? getSummary(filters.caste) : 'Upgrade to VIP to filter'}
+                    {isUserPaid ? getSummary(filters.caste) : 'VIP members only'}
                   </div>
                 </div>
               </div>
@@ -1017,13 +1012,11 @@ export default function FindMatchPage() {
               <ChevronDown size={18} className="text-slate-400" />
             </div>
 
-            {/* CITY (VIP ONLY — Dependent on State) */}
+            {/* CITY (VIP ONLY — Disabled for Free, No Popup) */}
             <div 
+              aria-disabled={!isUserPaid}
               onClick={() => {
-                if (!isUserPaid) {
-                  handleVipLockClick("City Filter");
-                  return;
-                }
+                if (!isUserPaid) return;
                 if (filters.states.length === 0) {
                   toast.info("Please select at least one State first.", { id: 'nq-toast' });
                   return;
@@ -1031,8 +1024,12 @@ export default function FindMatchPage() {
                 setSheetSearch("");
                 setActiveSheet('cities');
               }}
-              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer transition-all ${
-                filters.states.length === 0 && isUserPaid ? 'opacity-80' : 'hover:border-[#E21E5B]/40'
+              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between transition-all ${
+                !isUserPaid
+                  ? 'opacity-65 cursor-not-allowed select-none'
+                  : filters.states.length === 0
+                    ? 'opacity-80 cursor-pointer'
+                    : 'cursor-pointer hover:border-[#E21E5B]/40'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -1050,7 +1047,7 @@ export default function FindMatchPage() {
                   </div>
                   <div className="text-[11px] font-medium text-slate-400">
                     {!isUserPaid
-                      ? "Upgrade to VIP to filter by city"
+                      ? "VIP members only"
                       : filters.states.length === 0 
                         ? "Select a state first" 
                         : loadingCities
@@ -1063,21 +1060,21 @@ export default function FindMatchPage() {
             </div>
           </div>
 
-          {/* 🎓 SECTION 4: EDUCATION & INCOME (VIP ONLY) */}
+          {/* 🎓 SECTION 4: EDUCATION & INCOME (VIP ONLY — Disabled for Free, No Popup) */}
           <div className="space-y-3 pt-1">
             <h2 className="text-sm font-bold text-slate-900 pl-1">Education &amp; Income</h2>
 
             {/* EDUCATION (VIP ONLY) */}
             <div 
+              aria-disabled={!isUserPaid}
               onClick={() => {
-                if (!isUserPaid) {
-                  handleVipLockClick("Education Filter");
-                  return;
-                }
+                if (!isUserPaid) return;
                 setSheetSearch("");
                 setActiveSheet('education');
               }}
-              className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99] transition-all"
+              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between transition-all ${
+                isUserPaid ? 'cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99]' : 'opacity-65 cursor-not-allowed select-none'
+              }`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-600">
@@ -1093,7 +1090,7 @@ export default function FindMatchPage() {
                     )}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
-                    {isUserPaid ? getSummary(filters.education) : 'Upgrade to VIP to filter'}
+                    {isUserPaid ? getSummary(filters.education) : 'VIP members only'}
                   </div>
                 </div>
               </div>
@@ -1102,10 +1099,8 @@ export default function FindMatchPage() {
 
             {/* ANNUAL INCOME DUAL SLIDER (VIP ONLY) */}
             <div
-              onClick={() => {
-                if (!isUserPaid) handleVipLockClick("Annual Income Filter");
-              }}
-              className={`bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3 ${!isUserPaid ? 'cursor-pointer opacity-90' : ''}`}
+              aria-disabled={!isUserPaid}
+              className={`bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3 ${!isUserPaid ? 'opacity-65 cursor-not-allowed select-none' : ''}`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-500">Annual Income</span>
@@ -1117,7 +1112,7 @@ export default function FindMatchPage() {
               </div>
               <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold text-slate-900">
                 <span>{isUserPaid ? INCOME_STEPS[filters.incomeIndexMin] : 'Open to all'}</span>
-                <span>{isUserPaid ? INCOME_STEPS[filters.incomeIndexMax] : 'VIP Only'}</span>
+                <span>{isUserPaid ? INCOME_STEPS[filters.incomeIndexMax] : 'Locked'}</span>
               </div>
               <div className={!isUserPaid ? 'pointer-events-none opacity-45' : ''}>
                 <DualRangeSlider
@@ -1137,15 +1132,15 @@ export default function FindMatchPage() {
 
             {/* EMPLOYED IN (VIP ONLY) */}
             <div 
+              aria-disabled={!isUserPaid}
               onClick={() => {
-                if (!isUserPaid) {
-                  handleVipLockClick("Employed In Filter");
-                  return;
-                }
+                if (!isUserPaid) return;
                 setSheetSearch("");
                 setActiveSheet('employedIn');
               }}
-              className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99] transition-all"
+              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between transition-all ${
+                isUserPaid ? 'cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99]' : 'opacity-65 cursor-not-allowed select-none'
+              }`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-600">
@@ -1161,7 +1156,7 @@ export default function FindMatchPage() {
                     )}
                   </div>
                   <div className="text-[11px] font-medium text-slate-500">
-                    {isUserPaid ? getSummary(filters.employedIn) : 'Upgrade to VIP to filter'}
+                    {isUserPaid ? getSummary(filters.employedIn) : 'VIP members only'}
                   </div>
                 </div>
               </div>
@@ -1234,52 +1229,68 @@ export default function FindMatchPage() {
               </button>
             )}
 
-            {/* 2. Verified Chip (VIP) */}
+            {/* 2. Verified Chip (VIP — Disabled for Free, No Popup) */}
             <button
-              onClick={() => toggleQuickChip('verifiedOnly', 'Verified Profiles Filter')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer select-none ${
-                isUserPaid && filters.verifiedOnly
-                  ? 'bg-[#1e293b] text-white border border-[#1e293b]'
-                  : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300'
+              type="button"
+              disabled={!isUserPaid}
+              onClick={() => toggleQuickChip('verifiedOnly')}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
+                !isUserPaid
+                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
+                  : filters.verifiedOnly
+                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
+                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
               }`}
             >
               {!isUserPaid && <Lock size={10} className="text-amber-600" />}
               <span>Verified</span>
             </button>
 
-            {/* 3. Photos Only Chip (VIP) */}
+            {/* 3. Photos Only Chip (VIP — Disabled for Free, No Popup) */}
             <button
-              onClick={() => toggleQuickChip('withPhotoOnly', 'With Photo Filter')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer select-none ${
-                isUserPaid && filters.withPhotoOnly
-                  ? 'bg-[#1e293b] text-white border border-[#1e293b]'
-                  : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300'
+              type="button"
+              disabled={!isUserPaid}
+              onClick={() => toggleQuickChip('withPhotoOnly')}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
+                !isUserPaid
+                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
+                  : filters.withPhotoOnly
+                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
+                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
               }`}
             >
               {!isUserPaid && <Lock size={10} className="text-amber-600" />}
               <span>With Photo</span>
             </button>
 
-            {/* 4. Online Profiles Chip (VIP) */}
+            {/* 4. Online Profiles Chip (VIP — Disabled for Free, No Popup) */}
             <button
-              onClick={() => toggleQuickChip('onlineOnly', 'Online Now Filter')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer select-none ${
-                isUserPaid && filters.onlineOnly
-                  ? 'bg-[#1e293b] text-white border border-[#1e293b]'
-                  : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300'
+              type="button"
+              disabled={!isUserPaid}
+              onClick={() => toggleQuickChip('onlineOnly')}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
+                !isUserPaid
+                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
+                  : filters.onlineOnly
+                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
+                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
               }`}
             >
               {!isUserPaid && <Lock size={10} className="text-amber-600" />}
               <span>Online Now</span>
             </button>
 
-            {/* 5. VIP Members Only Chip (VIP ONLY — Removed from Dashboard Tabs!) */}
+            {/* 5. VIP Members Only Chip (VIP — Disabled for Free, No Popup) */}
             <button
-              onClick={() => toggleQuickChip('premiumOnly', 'VIP Members Filter')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer select-none ${
-                isUserPaid && filters.premiumOnly
-                  ? 'bg-[#1e293b] text-white border border-[#1e293b]'
-                  : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300'
+              type="button"
+              disabled={!isUserPaid}
+              onClick={() => toggleQuickChip('premiumOnly')}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
+                !isUserPaid
+                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
+                  : filters.premiumOnly
+                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
+                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
               }`}
             >
               {!isUserPaid ? <Lock size={10} className="text-amber-600" /> : <Crown size={11} className="text-amber-500" />}
@@ -1679,19 +1690,21 @@ export default function FindMatchPage() {
                     return (
                       <div
                         key={tab}
+                        aria-disabled={isLockedForFree}
                         onClick={() => {
+                          if (isLockedForFree) return;
                           setModalCasteSearch("");
                           setModalActiveTab(tab);
                         }}
-                        className={`px-3 py-3 text-xs font-semibold cursor-pointer transition-colors relative flex items-center justify-between gap-1 ${
-                          isActive
-                            ? 'bg-white font-extrabold text-[#e21e5b] shadow-xs'
-                            : isLockedForFree
-                              ? 'text-slate-400 hover:bg-slate-100/60'
-                              : 'text-slate-700 hover:bg-slate-100/60'
+                        className={`px-3 py-3 text-xs font-semibold transition-colors relative flex items-center justify-between gap-1 ${
+                          isLockedForFree
+                            ? 'text-slate-400 opacity-55 cursor-not-allowed select-none'
+                            : isActive
+                              ? 'bg-white font-extrabold text-[#e21e5b] shadow-xs cursor-pointer'
+                              : 'text-slate-700 hover:bg-slate-100/60 cursor-pointer'
                         }`}
                       >
-                        {isActive && (
+                        {isActive && !isLockedForFree && (
                           <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#e21e5b] rounded-r-md" />
                         )}
                         <span className="truncate">{tab}</span>
@@ -1703,25 +1716,11 @@ export default function FindMatchPage() {
 
                 {/* RIGHT COLUMN: CONTROLS FOR SELECTED TAB */}
                 <div className="w-[62%] p-4 overflow-y-auto flex flex-col">
-                  {/* 🔒 VIP LOCK GATE FOR FREE USERS INSIDE MODAL */}
+                  {/* 🔒 Guard: Locked VIP tabs stay disabled for Free users (no popup) */}
                   {!isUserPaid && VIP_LOCKED_MODAL_TABS.has(modalActiveTab) ? (
-                    <div className="my-auto text-center space-y-3 py-6 px-2">
-                      <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
-                        <Crown size={22} />
-                      </div>
-                      <h4 className="text-sm font-extrabold text-slate-900">
-                        {modalActiveTab} is a VIP Filter
-                      </h4>
-                      <p className="text-xs text-slate-500 leading-relaxed">
-                        Free members can filter by Age, Marital Status, Sect, and State. Upgrade to VIP to unlock {modalActiveTab} and all advanced filters.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleVipLockClick(`${modalActiveTab} Filter`)}
-                        className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-md cursor-pointer"
-                      >
-                        Upgrade to VIP
-                      </button>
+                    <div className="my-auto text-center space-y-2 py-6 px-2 text-slate-400">
+                      <Lock size={22} className="mx-auto text-amber-600" />
+                      <p className="text-xs font-bold text-slate-600">{modalActiveTab} — VIP Members Only</p>
                     </div>
                   ) : (
                     <>
