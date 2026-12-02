@@ -221,6 +221,10 @@ export default function ProfileDetailPage() {
 
   const checkIsUserPaid = useCallback((profile?: any, apiData?: any): boolean => {
     const status = getClientSubscriptionStatus();
+    // If live client subscription snapshot explicitly shows expired/free, never let stale cached profile JSON override it!
+    if (typeof window !== 'undefined' && localStorage.getItem('active_subscription')) {
+      return Boolean(status.isPaid && !status.isExpired);
+    }
     if (status.isPaid && status.canChat) return true;
     if (apiData && (apiData.isCurrentUserPaid === true || apiData.isCurrentUserPaid === 1 || apiData.IsCurrentUserPaid === true || apiData.IsCurrentUserPaid === 1)) return true;
     if (profile && (profile.isCurrentUserPaid === true || profile.isCurrentUserPaid === 1 || profile.IsCurrentUserPaid === true || profile.IsCurrentUserPaid === 1)) return true;
@@ -540,6 +544,29 @@ export default function ProfileDetailPage() {
       fetchBulkOnlineStatuses([targetUserIdNum], true);
     }
   }, [isSignalRConnected, targetUserIdNum, fetchBulkOnlineStatuses]);
+
+  // ⚡ Live Zero-Refresh Subscription Sync on Profile Detail Page
+  useEffect(() => {
+    const handleSubSync = (e: any) => {
+      const live = getClientSubscriptionStatus();
+      const nextPaid = Boolean(e?.detail?.isPaid ?? live.isPaid);
+      setProfileData((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              isCurrentUserPaid: nextPaid,
+              IsCurrentUserPaid: nextPaid,
+              remainingContactsAllowed: nextPaid ? live.remainingContacts : 0,
+            }
+          : prev
+      );
+      if (e?.detail?.changed) {
+        loadProfileDetails(false);
+      }
+    };
+    window.addEventListener('subscription_updated', handleSubSync);
+    return () => window.removeEventListener('subscription_updated', handleSubSync);
+  }, [loadProfileDetails]);
 
   const handleShareProfile = (e?: React.MouseEvent) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }

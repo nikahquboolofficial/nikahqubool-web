@@ -17,7 +17,7 @@ import DashboardHeader from '@/components/layout/dashboard/DashboardHeader';
 import DashboardBottomNav from '@/components/layout/dashboard/DashboardBottomNav';
 import InterestLimitModal from '@/components/dashboard/InterestLimitModal';
 import { fetchDashboardApi, fetchNotificationCountsApi, handleInteractionApiCall, fetchActiveSubscriptionApi } from '@/lib/api';
-import { syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
+import { syncSubscriptionToStorage, getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import GlobalPresence from '@/components/layout/GlobalPresence';
 import { SignalRProvider } from '@/context/SignalRContext';
@@ -87,18 +87,60 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     } catch (e) {}
   }, []);
 
+  const lastSubSyncRef = useRef<number>(0);
+
+  const syncLiveSubscription = useCallback(async (force: boolean = false) => {
+    const token = getAuthToken();
+    if (!token) return;
+    const now = Date.now();
+    if (!force && now - lastSubSyncRef.current < 15000) return;
+    lastSubSyncRef.current = now;
+
+    try {
+      const res = await fetchActiveSubscriptionApi(token);
+      if (res && res.success) {
+        // Always sync EVEN when null or expired so expired VIPs immediately downgrade to Free!
+        syncSubscriptionToStorage(res.data ?? null);
+      }
+    } catch {}
+  }, []);
+
   useEffect(() => {
     refreshChatUnreadCount();
 
-    // 👑 Sync subscription on dashboard mount
-    const token = getAuthToken();
-    if (token) {
-      fetchActiveSubscriptionApi(token).then((res) => {
-        if (res.success && res.data && (res.data.planName || res.data.PlanName || res.data.membershipType || res.data.isPaid)) {
-          syncSubscriptionToStorage(res.data);
+    // 👑 Live subscription sync on mount
+    syncLiveSubscription(true);
+
+    // 🕒 ZERO-REFRESH LIVE EXPIRY WATCHDOG:
+    // Checks every 30s if a user's active plan expiry timestamp has just passed while app stayed open (e.g. 3 Dec -> 4 Dec)
+    const expiryWatchdog = setInterval(() => {
+      try {
+        const raw = localStorage.getItem('active_subscription');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed?.isPaid) {
+          const liveStatus = getClientSubscriptionStatus();
+          if (!liveStatus.isPaid || liveStatus.isExpired) {
+            // Plan just expired on the clock -> downgrade immediately without page refresh or logout!
+            syncSubscriptionToStorage({
+              ...parsed,
+              isPaid: false,
+              isActive: false,
+              isExpired: true,
+              remainingContacts: 0,
+            });
+            syncLiveSubscription(true);
+          }
         }
-      }).catch(() => {});
-    }
+      } catch {}
+    }, 30000);
+
+    // 🔄 Re-verify live subscription when user brings mobile/browser tab back to foreground
+    const handleVisibilityOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        syncLiveSubscription(false);
+      }
+    };
 
     const handleChatCountUpdate = (e: any) => {
       if (e?.detail?.count !== undefined) {
@@ -113,11 +155,21 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
     window.addEventListener('chat_unread_count_updated', handleChatCountUpdate);
     window.addEventListener('global_message_received', handleGlobalMsg);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     return () => {
+      clearInterval(expiryWatchdog);
       window.removeEventListener('chat_unread_count_updated', handleChatCountUpdate);
       window.removeEventListener('global_message_received', handleGlobalMsg);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [refreshChatUnreadCount]);
+  }, [refreshChatUnreadCount, syncLiveSubscription]);
+
+  // 🔄 Re-verify subscription on route transitions (throttled 15s) so expired plans never slip across pages
+  useEffect(() => {
+    syncLiveSubscription(false);
+  }, [pathname, syncLiveSubscription]);
   
   const [counts, setCounts] = useState({
     requestsCount: 0,

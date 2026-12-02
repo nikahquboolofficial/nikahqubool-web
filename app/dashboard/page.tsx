@@ -1,7 +1,7 @@
 "use client";
 
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
-import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
+import { getClientSubscriptionStatus, syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
 import React, { useRef,  useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -185,38 +185,37 @@ export default function VIPCleanDashboardPage() {
       const list = applyPersistedInteractions(rawList);
       const clientSub = getClientSubscriptionStatus();
       const serverPaid = Boolean(res.data.isCurrentUserPaid || res.data.IsCurrentUserPaid);
-      const userPaid = serverPaid || clientSub.isPaid;
+      // 🔒 SERVER IS SINGLE SOURCE OF TRUTH (NEVER override server-expired status with stale localStorage!)
+      const userPaid = serverPaid;
 
       setIsCurrentUserPaid(userPaid);
 
-      // Sync live paid status into localStorage user_details if present
+      // Sync authoritative server paid/expired status cleanly across storage
       if (typeof window !== "undefined") {
-        const stored = localStorage.getItem("user_details");
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored);
-            parsed.isPaid = userPaid;
-            parsed.isCurrentUserPaid = userPaid;
-            if (res.data.currentUserPlanName) {
-              parsed.planName = res.data.currentUserPlanName;
-              parsed.membershipType = res.data.currentUserPlanName;
-            } else if (clientSub.isPaid && clientSub.planName) {
-              parsed.planName = clientSub.planName;
-              parsed.membershipType = clientSub.planName;
-            }
-            if (res.data.currentUserPlanExpiry) {
-              parsed.planExpiryDate = res.data.currentUserPlanExpiry;
-            } else if (clientSub.isPaid && clientSub.expiryDate) {
-              parsed.planExpiryDate = clientSub.expiryDate;
-            }
-            if (res.data.remainingContactsAllowed !== undefined) {
-              parsed.remainingContacts = res.data.remainingContactsAllowed;
-            } else if (clientSub.isPaid && clientSub.remainingContacts > 0) {
-              parsed.remainingContacts = clientSub.remainingContacts;
-            }
-            localStorage.setItem("user_details", JSON.stringify(parsed));
-            window.dispatchEvent(new Event("user_details_updated"));
-          } catch (e) {}
+        const srvPlanName = res.data.currentUserPlanName || res.data.CurrentUserPlanName || '';
+        const srvExpiry = res.data.currentUserPlanExpiry || res.data.CurrentUserPlanExpiry || null;
+        const srvRemContacts = res.data.remainingContactsAllowed ?? res.data.RemainingContactsAllowed ?? 0;
+
+        if (clientSub.isPaid !== userPaid || (userPaid && srvExpiry && srvExpiry !== clientSub.expiryDate)) {
+          syncSubscriptionToStorage(
+            userPaid
+              ? {
+                  isPaid: true,
+                  isActive: true,
+                  isExpired: false,
+                  planName: srvPlanName || 'VIP Member',
+                  expiryDate: srvExpiry,
+                  remainingContacts: Number(srvRemContacts) || 0,
+                }
+              : {
+                  isPaid: false,
+                  isActive: false,
+                  isExpired: true,
+                  planName: 'Free Member',
+                  expiryDate: srvExpiry,
+                  remainingContacts: 0,
+                }
+          );
         }
       }
 
@@ -328,6 +327,43 @@ export default function VIPCleanDashboardPage() {
     }
     loadDashboardData(activeTab, 1, false);
   }, [activeTab, loadDashboardData, router]);
+
+  // ⚡ LIVE ZERO-REFRESH SUBSCRIPTION REACTION:
+  // - Free -> VIP: Immediately clears 20-profile lock card & unlocks unlimited matches!
+  // - VIP -> Expired/Free: Immediately clears VIP cache & re-enforces 20-profile lock + 24h timer without page refresh or logout!
+  useEffect(() => {
+    const handleSubChange = (e: any) => {
+      const liveStatus = getClientSubscriptionStatus();
+      const nextPaid = Boolean(e?.detail?.isPaid ?? liveStatus.isPaid);
+      const changed = e?.detail?.changed === true || nextPaid !== isCurrentUserPaid;
+
+      setIsCurrentUserPaid(nextPaid);
+      if (nextPaid) {
+        setFeedQuota({
+          isLocked: false,
+          unlockedBatches: 9999,
+          unlockedProfileLimit: 999999,
+          dailyBatchSize: DAILY_FREE_PROFILE_LIMIT,
+          unlockAtMs: null,
+        });
+      }
+
+      if (changed) {
+        Object.keys(globalFeedCache).forEach((k) => delete globalFeedCache[k]);
+        if (typeof window !== "undefined") {
+          try {
+            sessionStorage.removeItem(`cached_dashboard_feed_${activeTab}`);
+          } catch {}
+        }
+        setPage(1);
+        setHasMore(nextPaid);
+        loadDashboardData(activeTab, 1, false, true);
+      }
+    };
+
+    window.addEventListener('subscription_updated', handleSubChange);
+    return () => window.removeEventListener('subscription_updated', handleSubChange);
+  }, [activeTab, isCurrentUserPaid, loadDashboardData]);
 
   // ⚡ PURE REAL-TIME VERIFICATION: Query Redis to ensure only truly active users show green dots
   useEffect(() => {

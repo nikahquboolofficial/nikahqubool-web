@@ -8,108 +8,214 @@ export interface SubscriptionStatus {
   canViewContact: boolean;
 }
 
+function parseBoolStrict(val: any, defaultVal: boolean): boolean {
+  if (val === undefined || val === null) return defaultVal;
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0;
+  const s = String(val).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === '') return false;
+  return defaultVal;
+}
+
+function isExpiryTimestampPast(rawExpiry: any): boolean {
+  if (!rawExpiry) return false;
+  let str = String(rawExpiry).trim();
+  if (!str) return false;
+  // SQL Server DATETIME2/DATETIME values from API are stored in UTC; if timezone suffix missing, treat as UTC
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(str) && !/[zZ]|[+-]\d{2}:\d{2}$/.test(str)) {
+    str = `${str}Z`;
+  }
+  const expMs = new Date(str).getTime();
+  if (Number.isNaN(expMs)) return false;
+  return expMs <= Date.now();
+}
+
+function clearCachedDashboardFeeds() {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith('cached_dashboard_feed_')) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => sessionStorage.removeItem(k));
+  } catch {}
+}
+
 /**
- * 👑 Synchronize Active Subscription cleanly across localStorage and trigger reactive UI updates
+ * 👑 Synchronize Active Subscription cleanly across localStorage and trigger reactive UI updates.
+ * Strictly handles BOTH Upgrades (Free -> VIP) AND Expirations/Downgrades (VIP -> Free) with zero refresh!
  */
 export const syncSubscriptionToStorage = (rawActive: any) => {
-  if (typeof window === "undefined" || !rawActive) return;
+  if (typeof window === 'undefined') return;
   try {
-    // 🛡️ Safely unwrap if nested under .data
-    const active = (rawActive && typeof rawActive === 'object' && 'data' in rawActive && rawActive.data) 
-      ? rawActive.data 
-      : rawActive;
+    const prevStatus = getClientSubscriptionStatus();
+    const wasPaid = prevStatus.isPaid;
 
-    // If active is completely empty or has no plan info, do not overwrite existing valid snapshot
+    // Safely unwrap if nested under .data
+    const active =
+      rawActive && typeof rawActive === 'object' && 'data' in rawActive
+        ? rawActive.data
+        : rawActive;
+
+    // Resolve current userId for strict session scoping
+    let currentUserId = 0;
+    try {
+      const uRaw = localStorage.getItem('user_details') || localStorage.getItem('user_session');
+      if (uRaw) {
+        const u = JSON.parse(uRaw);
+        currentUserId = Number(u.userId || u.UserId || u.id || 0);
+      }
+    } catch {}
+
+    // If API explicitly returned null / empty / no active subscription -> downgrade cleanly to Free!
     if (!active || typeof active !== 'object' || Object.keys(active).length === 0) {
+      const freeSnapshot = {
+        userId: currentUserId || undefined,
+        isPaid: false,
+        isActive: false,
+        isExpired: true,
+        planName: 'Free Member',
+        expiryDate: null,
+        remainingContacts: 0,
+      };
+      localStorage.setItem('active_subscription', JSON.stringify(freeSnapshot));
+      syncUserObjects(false, 'Free Member', null, 0);
+      if (wasPaid) clearCachedDashboardFeeds();
+      dispatchSubEvents(false, wasPaid, null);
       return;
     }
 
-    const rawExpiry = active.expiryDate || active.ExpiryDate || active.endDate || active.EndDate || 
-                      active.planExpiryDate || active.PlanExpiryDate || active.ExpiresAt || active.expiresAt || null;
-    let isExpired = Boolean(active.isExpired ?? active.IsExpired ?? false);
-    if (rawExpiry) {
-      const expDate = new Date(rawExpiry);
-      if (!isNaN(expDate.getTime())) {
-        isExpired = expDate.getTime() < Date.now();
-      }
-    }
+    const rawExpiry =
+      active.expiryDate ||
+      active.ExpiryDate ||
+      active.endDate ||
+      active.EndDate ||
+      active.planExpiryDate ||
+      active.PlanExpiryDate ||
+      active.ExpiresAt ||
+      active.expiresAt ||
+      null;
+
+    // Strict IsActive + IsExpired + UTC ExpiryDate validation (ALL must pass!)
+    const hasExplicitIsActive = active.isActive !== undefined || active.IsActive !== undefined;
+    const isActiveFlag = hasExplicitIsActive
+      ? parseBoolStrict(active.isActive ?? active.IsActive, false)
+      : true;
+
+    const explicitExpired = parseBoolStrict(active.isExpired ?? active.IsExpired, false);
+    const timeExpired = isExpiryTimestampPast(rawExpiry);
+    const isExpired = !isActiveFlag || explicitExpired || timeExpired;
 
     const rawName = String(
-      active.planName || active.PlanName || 
-      active.membershipType || active.MembershipType || 
-      active.name || active.Plan || ''
+      active.planName ||
+        active.PlanName ||
+        active.membershipType ||
+        active.MembershipType ||
+        active.name ||
+        active.Plan ||
+        ''
     ).trim();
 
-    const isPaidFlag = Boolean(
-      active.isPaid ?? active.IsPaid ?? 
-      active.isCurrentUserPaid ?? active.IsCurrentUserPaid ?? 
-      active.isActive ?? active.IsActive
-    );
-    const isNamedPaid = rawName.length > 0 && !rawName.toLowerCase().includes('free');
-    const isCurrentlyPaid = !isExpired && (isNamedPaid || isPaidFlag);
-    const finalPlanName = isNamedPaid ? rawName : (isCurrentlyPaid ? 'VIP Member' : 'Free Member');
+    const hasExplicitPaid =
+      active.isPaid !== undefined ||
+      active.IsPaid !== undefined ||
+      active.isCurrentUserPaid !== undefined ||
+      active.IsCurrentUserPaid !== undefined;
+    const isPaidFlag = hasExplicitPaid
+      ? parseBoolStrict(
+          active.isPaid ?? active.IsPaid ?? active.isCurrentUserPaid ?? active.IsCurrentUserPaid,
+          false
+        )
+      : false;
 
-    // 🔢 Calculate remaining contacts views
+    const isNamedPaid = rawName.length > 0 && !rawName.toLowerCase().includes('free');
+    const isCurrentlyPaid = !isExpired && isActiveFlag && (isPaidFlag || isNamedPaid);
+    const finalPlanName = isCurrentlyPaid ? rawName || 'VIP Member' : 'Free Member';
+
+    // Calculate remaining contacts views (ALWAYS 0 when expired/free)
     let remainingViews = 0;
-    if (active.remainingContacts != null) {
-      remainingViews = Number(active.remainingContacts);
-    } else if (active.RemainingContacts != null) {
-      remainingViews = Number(active.RemainingContacts);
-    } else if (active.remainingContactsAllowed != null) {
-      remainingViews = Number(active.remainingContactsAllowed);
-    } else if (active.RemainingContactsAllowed != null) {
-      remainingViews = Number(active.RemainingContactsAllowed);
-    } else if (active.totalContactsAllowed != null && active.contactsUsed != null) {
-      remainingViews = Math.max(0, Number(active.totalContactsAllowed) - Number(active.contactsUsed));
-    } else if (active.TotalContactsAllowed != null && active.ContactsUsed != null) {
-      remainingViews = Math.max(0, Number(active.TotalContactsAllowed) - Number(active.ContactsUsed));
-    } else if (active.contactViewsAllowed != null) {
-      remainingViews = Number(active.contactViewsAllowed);
-    } else if (isCurrentlyPaid) {
-      remainingViews = 50; // default for active paid plans
+    if (isCurrentlyPaid) {
+      if (active.remainingContacts != null) remainingViews = Number(active.remainingContacts);
+      else if (active.RemainingContacts != null) remainingViews = Number(active.RemainingContacts);
+      else if (active.remainingContactsAllowed != null) remainingViews = Number(active.remainingContactsAllowed);
+      else if (active.RemainingContactsAllowed != null) remainingViews = Number(active.RemainingContactsAllowed);
+      else if (active.totalContactsAllowed != null && active.contactsUsed != null)
+        remainingViews = Math.max(0, Number(active.totalContactsAllowed) - Number(active.contactsUsed));
+      else if (active.TotalContactsAllowed != null && active.ContactsUsed != null)
+        remainingViews = Math.max(0, Number(active.TotalContactsAllowed) - Number(active.ContactsUsed));
+      else if (active.contactViewsAllowed != null) remainingViews = Number(active.contactViewsAllowed);
+      else remainingViews = 50;
     }
 
-    // 1. Save active subscription snapshot
     const snapshot = {
       ...active,
+      userId: Number(active.userId || active.UserId || currentUserId || 0) || undefined,
+      isActive: isCurrentlyPaid,
       isPaid: isCurrentlyPaid,
-      isExpired,
+      isExpired: !isCurrentlyPaid,
       planName: finalPlanName,
       expiryDate: rawExpiry,
-      remainingContacts: isCurrentlyPaid ? Math.max(0, remainingViews) : 0
+      remainingContacts: isCurrentlyPaid ? Math.max(0, remainingViews) : 0,
     };
-    localStorage.setItem("active_subscription", JSON.stringify(snapshot));
+    localStorage.setItem('active_subscription', JSON.stringify(snapshot));
 
-    // 2. Sync into user_details & user_session
-    const syncUserObj = (key: string) => {
-      const stored = localStorage.getItem(key);
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          parsed.isPaid = isCurrentlyPaid;
-          parsed.isCurrentUserPaid = isCurrentlyPaid;
-          parsed.planName = finalPlanName;
-          parsed.membershipType = finalPlanName;
-          if (rawExpiry) parsed.planExpiryDate = rawExpiry;
-          parsed.remainingContacts = isCurrentlyPaid ? Math.max(0, remainingViews) : 0;
-          localStorage.setItem(key, JSON.stringify(parsed));
-        } catch (e) {}
-      }
-    };
-    syncUserObj("user_details");
-    syncUserObj("user_session");
-    syncUserObj("cached_profile_details");
+    syncUserObjects(isCurrentlyPaid, finalPlanName, rawExpiry, isCurrentlyPaid ? Math.max(0, remainingViews) : 0);
 
-    // 3. Dispatch global reactive events
-    window.dispatchEvent(new Event("subscription_updated"));
-    window.dispatchEvent(new Event("user_details_updated"));
+    if (wasPaid !== isCurrentlyPaid) {
+      clearCachedDashboardFeeds();
+    }
+
+    dispatchSubEvents(isCurrentlyPaid, wasPaid, rawExpiry);
   } catch (e) {
-    console.error("Error syncing subscription to storage:", e);
+    console.error('Error syncing subscription to storage:', e);
   }
 };
 
+function syncUserObjects(
+  isCurrentlyPaid: boolean,
+  finalPlanName: string,
+  rawExpiry: string | null,
+  remainingContacts: number
+) {
+  const syncUserObj = (key: string) => {
+    const stored = localStorage.getItem(key);
+    if (!stored) return;
+    try {
+      const parsed = JSON.parse(stored);
+      parsed.isPaid = isCurrentlyPaid;
+      parsed.IsPaid = isCurrentlyPaid;
+      parsed.isCurrentUserPaid = isCurrentlyPaid;
+      parsed.IsCurrentUserPaid = isCurrentlyPaid;
+      parsed.isPlanExpired = !isCurrentlyPaid;
+      parsed.planName = finalPlanName;
+      parsed.membershipType = finalPlanName;
+      parsed.planExpiryDate = rawExpiry;
+      parsed.expiryDate = rawExpiry;
+      parsed.remainingContacts = remainingContacts;
+      localStorage.setItem(key, JSON.stringify(parsed));
+    } catch {}
+  };
+  syncUserObj('user_details');
+  syncUserObj('user_session');
+  syncUserObj('cached_profile_details');
+}
+
+function dispatchSubEvents(isPaid: boolean, wasPaid: boolean, expiryDate: string | null) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('subscription_updated', {
+      detail: { isPaid, wasPaid, changed: wasPaid !== isPaid, expiryDate },
+    })
+  );
+  window.dispatchEvent(new Event('user_details_updated'));
+}
+
 export const getClientSubscriptionStatus = (): SubscriptionStatus => {
-  if (typeof window === "undefined") {
+  if (typeof window === 'undefined') {
     return {
       isPaid: false,
       planName: '',
@@ -117,87 +223,68 @@ export const getClientSubscriptionStatus = (): SubscriptionStatus => {
       expiryDate: null,
       remainingContacts: 0,
       canChat: false,
-      canViewContact: false
+      canViewContact: false,
     };
   }
 
   try {
-    // 🛡️ Resolve current logged-in user ID for strict session isolation
-    let currentUserId: number = 0;
-    let currentUserPaidFromDetails: boolean = false;
-    let currentUserPlanFromDetails: string = '';
-    let currentUserExpiryFromDetails: string | null = null;
-
+    let currentUserId = 0;
     try {
-      const userRaw = localStorage.getItem("user_details") || localStorage.getItem("user_session");
+      const userRaw = localStorage.getItem('user_details') || localStorage.getItem('user_session');
       if (userRaw) {
         const u = JSON.parse(userRaw);
         currentUserId = Number(u.userId || u.UserId || u.id || 0);
-        currentUserPaidFromDetails = Boolean(u.isPaid ?? u.IsPaid ?? u.isCurrentUserPaid ?? u.IsCurrentUserPaid ?? false);
-        currentUserPlanFromDetails = String(u.planName || u.PlanName || u.membershipType || u.MembershipType || '').trim();
-        currentUserExpiryFromDetails = u.planExpiryDate || u.PlanExpiryDate || u.expiryDate || u.ExpiresAt || null;
       }
-    } catch (e) {}
+    } catch {}
 
-    // 1. Check dedicated active_subscription snapshot first (highest accuracy)
-    const activeRaw = localStorage.getItem("active_subscription");
+    // 1. Authoritative active_subscription snapshot first
+    const activeRaw = localStorage.getItem('active_subscription');
     if (activeRaw) {
       try {
         const active = JSON.parse(activeRaw);
         const subUserId = Number(active.userId || active.UserId || 0);
 
-        // 🛡️ User isolation: If subscription belongs to a previous user session, purge it immediately!
         if (currentUserId > 0 && subUserId > 0 && currentUserId !== subUserId) {
-          localStorage.removeItem("active_subscription");
+          localStorage.removeItem('active_subscription');
         } else {
-          const rawExpiry = active.expiryDate || active.ExpiryDate || active.endDate || active.EndDate || 
-                            active.planExpiryDate || active.PlanExpiryDate || active.ExpiresAt || active.expiresAt || null;
-          let isExpired = Boolean(active.isExpired ?? active.IsExpired ?? false);
-          if (rawExpiry) {
-            const expDate = new Date(rawExpiry);
-            if (!isNaN(expDate.getTime())) {
-              isExpired = expDate.getTime() < Date.now();
-            }
-          }
+          const rawExpiry =
+            active.expiryDate ||
+            active.ExpiryDate ||
+            active.endDate ||
+            active.EndDate ||
+            active.planExpiryDate ||
+            active.PlanExpiryDate ||
+            active.ExpiresAt ||
+            active.expiresAt ||
+            null;
+
+          const hasExplicitIsActive = active.isActive !== undefined || active.IsActive !== undefined;
+          const isActiveFlag = hasExplicitIsActive
+            ? parseBoolStrict(active.isActive ?? active.IsActive, false)
+            : true;
+          const explicitExpired = parseBoolStrict(active.isExpired ?? active.IsExpired, false);
+          const timeExpired = isExpiryTimestampPast(rawExpiry);
+          const isExpired = !isActiveFlag || explicitExpired || timeExpired;
 
           const rawName = String(
-            active.planName || active.PlanName || 
-            active.membershipType || active.MembershipType || 
-            active.name || ''
+            active.planName ||
+              active.PlanName ||
+              active.membershipType ||
+              active.MembershipType ||
+              active.name ||
+              ''
           ).trim();
 
-          const isPaidFlag = Boolean(active.isPaid ?? active.IsPaid ?? active.isCurrentUserPaid ?? active.IsCurrentUserPaid);
-          const hasPaidPlanName = rawName.length > 0 && 
-            !rawName.toLowerCase().includes('free') && 
-            (
-              rawName.toLowerCase().includes('gold') || 
-              rawName.toLowerCase().includes('silver') || 
-              rawName.toLowerCase().includes('diamond') || 
-              rawName.toLowerCase().includes('vip') || 
-              rawName.toLowerCase().includes('premium') ||
-              rawName.toLowerCase().includes('membership')
-            );
+          const isPaidFlag = parseBoolStrict(
+            active.isPaid ?? active.IsPaid ?? active.isCurrentUserPaid ?? active.IsCurrentUserPaid,
+            false
+          );
+          const hasPaidPlanName =
+            rawName.length > 0 && !rawName.toLowerCase().includes('free');
 
-          const isPaid = !isExpired && (hasPaidPlanName || (isPaidFlag && rawName.length > 0 && !rawName.toLowerCase().includes('free')));
-          
-          let remainingContacts = 0;
-          if (active.remainingContacts != null) remainingContacts = Number(active.remainingContacts);
-          else if (active.RemainingContacts != null) remainingContacts = Number(active.RemainingContacts);
-          else if (active.remainingContactsAllowed != null) remainingContacts = Number(active.remainingContactsAllowed);
-          else if (active.totalContactsAllowed != null && active.contactsUsed != null) remainingContacts = Math.max(0, Number(active.totalContactsAllowed) - Number(active.contactsUsed));
-          else if (isPaid) remainingContacts = 50;
+          const isPaid = !isExpired && isActiveFlag && (isPaidFlag || hasPaidPlanName);
 
-          if (isPaid) {
-            return {
-              isPaid: true,
-              planName: rawName || 'VIP Member',
-              isExpired: false,
-              expiryDate: rawExpiry,
-              remainingContacts: Math.max(0, remainingContacts),
-              canChat: true,
-              canViewContact: remainingContacts > 0
-            };
-          } else if (isExpired) {
+          if (!isPaid) {
             return {
               isPaid: false,
               planName: 'Free Member',
@@ -205,68 +292,87 @@ export const getClientSubscriptionStatus = (): SubscriptionStatus => {
               expiryDate: rawExpiry,
               remainingContacts: 0,
               canChat: false,
-              canViewContact: false
+              canViewContact: false,
             };
           }
+
+          let remainingContacts = 0;
+          if (active.remainingContacts != null) remainingContacts = Number(active.remainingContacts);
+          else if (active.RemainingContacts != null) remainingContacts = Number(active.RemainingContacts);
+          else if (active.remainingContactsAllowed != null) remainingContacts = Number(active.remainingContactsAllowed);
+          else if (active.totalContactsAllowed != null && active.contactsUsed != null)
+            remainingContacts = Math.max(0, Number(active.totalContactsAllowed) - Number(active.contactsUsed));
+          else remainingContacts = 50;
+
+          return {
+            isPaid: true,
+            planName: rawName || 'VIP Member',
+            isExpired: false,
+            expiryDate: rawExpiry,
+            remainingContacts: Math.max(0, remainingContacts),
+            canChat: true,
+            canViewContact: remainingContacts > 0,
+          };
         }
-      } catch (e) {}
+      } catch {}
     }
 
-    // 2. Check user_details / user_session fallback
-    const raw = localStorage.getItem("user_details") || localStorage.getItem("user_session");
+    // 2. Fallback to user_details / user_session (strictly checks expiryDate too!)
+    const raw = localStorage.getItem('user_details') || localStorage.getItem('user_session');
     if (!raw) {
       return {
         isPaid: false,
-        planName: '',
+        planName: 'Free Member',
         isExpired: true,
         expiryDate: null,
         remainingContacts: 0,
         canChat: false,
-        canViewContact: false
+        canViewContact: false,
       };
     }
 
     const u = JSON.parse(raw);
-    const expiry = u.planExpiryDate || u.expiryDate || u.ExpiresAt || u.ExpiryDate || u.endDate || u.EndDate || null;
-    let isExpired = false;
+    const expiry =
+      u.planExpiryDate ||
+      u.expiryDate ||
+      u.ExpiresAt ||
+      u.ExpiryDate ||
+      u.endDate ||
+      u.EndDate ||
+      null;
 
-    if (expiry) {
-      const expDate = new Date(expiry);
-      if (!isNaN(expDate.getTime()) && expDate.getTime() < Date.now()) {
-        isExpired = true;
-      }
-    }
+    const explicitExpired = parseBoolStrict(u.isPlanExpired ?? u.IsPlanExpired ?? u.isExpired, false);
+    const timeExpired = isExpiryTimestampPast(expiry);
+    const isExpired = explicitExpired || timeExpired;
 
-    const val = (v: any) => v === true || v === 1 || v === "1" || v === "true";
-    const explicitPaid = val(u.isPaid) || val(u.IsPaid) || val(u.isCurrentUserPaid) || val(u.IsCurrentUserPaid);
+    const explicitPaid = parseBoolStrict(
+      u.isPaid ?? u.IsPaid ?? u.isCurrentUserPaid ?? u.IsCurrentUserPaid,
+      false
+    );
     const planName = String(u.planName || u.membershipType || u.MembershipType || '').trim();
-    const hasPaidPlanName = planName.toLowerCase().includes('gold') || 
-                            planName.toLowerCase().includes('silver') || 
-                            planName.toLowerCase().includes('diamond') || 
-                            planName.toLowerCase().includes('vip') || 
-                            planName.toLowerCase().includes('premium');
-
-    const isPaid = (explicitPaid || hasPaidPlanName) && !isExpired;
-    const remainingContacts = isPaid ? Number(u.remainingContacts ?? u.remainingContactsAllowed ?? u.RemainingContacts ?? 50) : 0;
+    const isPaid = explicitPaid && !isExpired;
+    const remainingContacts = isPaid
+      ? Number(u.remainingContacts ?? u.remainingContactsAllowed ?? u.RemainingContacts ?? 50)
+      : 0;
 
     return {
       isPaid,
-      planName: isPaid ? (planName || 'VIP Member') : 'Free Member',
-      isExpired,
+      planName: isPaid ? planName || 'VIP Member' : 'Free Member',
+      isExpired: !isPaid,
       expiryDate: expiry,
       remainingContacts: Math.max(0, remainingContacts),
       canChat: isPaid,
-      canViewContact: isPaid && remainingContacts > 0
+      canViewContact: isPaid && remainingContacts > 0,
     };
-  } catch (e) {
+  } catch {
     return {
       isPaid: false,
-      planName: '',
+      planName: 'Free Member',
       isExpired: true,
       expiryDate: null,
       remainingContacts: 0,
       canChat: false,
-      canViewContact: false
+      canViewContact: false,
     };
   }
 };

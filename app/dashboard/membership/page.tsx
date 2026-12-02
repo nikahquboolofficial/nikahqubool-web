@@ -169,9 +169,9 @@ export default function MembershipPage() {
       if (token) {
         try {
           const subRes = await fetchActiveSubscriptionApi(token);
-          if (subRes && subRes.success && subRes.data) {
-            setActiveSub(subRes.data);
-            syncSubscriptionToStorage(subRes.data);
+          if (subRes && subRes.success) {
+            setActiveSub(subRes.data ?? null);
+            syncSubscriptionToStorage(subRes.data ?? null);
           }
         } catch (e) {}
 

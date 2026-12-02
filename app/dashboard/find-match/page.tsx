@@ -396,9 +396,34 @@ export default function FindMatchPage() {
     };
     loadMasters();
 
-    // Check user subscription status
-    const status = getClientSubscriptionStatus();
-    setIsUserPaid(Boolean(status?.isPaid));
+    // Check user subscription status & listen for live upgrades / expirations without page refresh!
+    const syncPaidLive = () => {
+      const status = getClientSubscriptionStatus();
+      const nextPaid = Boolean(status?.isPaid);
+      setIsUserPaid(nextPaid);
+      if (!nextPaid) {
+        // Plan expired -> immediately clear any VIP-only filters so free restrictions engage live!
+        setFilters(prev => ({
+          ...prev,
+          heightMin: 4.0,
+          heightMax: 7.0,
+          caste: [],
+          motherTongue: [],
+          cities: [],
+          education: [],
+          employedIn: [],
+          incomeIndexMin: 0,
+          incomeIndexMax: INCOME_OPTIONS.length - 1,
+          verifiedOnly: false,
+          withPhotoOnly: false,
+          onlineOnly: false,
+          premiumOnly: false,
+        }));
+      }
+    };
+    syncPaidLive();
+    window.addEventListener('subscription_updated', syncPaidLive);
+    return () => window.removeEventListener('subscription_updated', syncPaidLive);
   }, []);
 
   // 3. Load Cities dynamically for ALL selected states (VIP Only)
