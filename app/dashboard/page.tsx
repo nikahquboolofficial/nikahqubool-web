@@ -294,7 +294,7 @@ export default function VIPCleanDashboardPage() {
     setFetchingMore(false);
   }, [getToken, router]);
 
-  // 🔓 AUTO-UNLOCK HANDLER: Exact second 24h timer hits 00:00:00, automatically unlock & fetch NEXT 20 fresh profiles!
+  // 🔓 AUTO-UNLOCK HANDLER: Exact second 24h timer hits 00:00:00, replace with 20 BRAND-NEW unseen fresh matches!
   const handleQuotaExpired = useCallback(() => {
     const unlocked = clearStoredQuotaOnUnlock(activeTab);
     setFeedQuota(unlocked);
@@ -303,12 +303,12 @@ export default function VIPCleanDashboardPage() {
       try {
         sessionStorage.removeItem(`cached_dashboard_feed_${activeTab}`);
       } catch {}
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    const nextPage = page + 1;
-    setHasMore(true);
-    setPage(nextPage);
-    loadDashboardData(activeTab, nextPage, true, true);
-  }, [activeTab, page, loadDashboardData]);
+    setPage(1);
+    setHasMore(false);
+    loadDashboardData(activeTab, 1, false, true);
+  }, [activeTab, loadDashboardData]);
 
   useEffect(() => {
     // ⚡ PROACTIVE ROUTE PREFETCHING FOR 0-MS INSTANT SUB-PAGE SWITCHING
@@ -712,12 +712,12 @@ export default function VIPCleanDashboardPage() {
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight mt-1">
                     {activeTab === 'online'
-                      ? `${feedQuota.unlockedProfileLimit} / ${feedQuota.unlockedProfileLimit} Online Profiles Unlocked`
-                      : `${feedQuota.unlockedProfileLimit} / ${feedQuota.unlockedProfileLimit} Free Profiles Unlocked`}
+                      ? `${feedQuota.dailyBatchSize} / ${feedQuota.dailyBatchSize} Today's Online Matches Viewed`
+                      : `${feedQuota.dailyBatchSize} / ${feedQuota.dailyBatchSize} Today's Free Matches Viewed`}
                   </h3>
                   <p className="text-slate-600 text-xs sm:text-sm font-medium max-w-md mx-auto leading-relaxed">
-                    Aapne abhi tak ke <strong className="text-slate-900">{feedQuota.unlockedProfileLimit} free rishte</strong> dekh liye hain. Agle{' '}
-                    <strong className="text-slate-900">{feedQuota.dailyBatchSize} naye rishte</strong>{' '}
+                    Aapne aaj ke <strong className="text-slate-900">{feedQuota.dailyBatchSize} free rishte</strong> dekh liye hain. Agle{' '}
+                    <strong className="text-slate-900">{feedQuota.dailyBatchSize} bilkul naye rishte</strong>{' '}
                     ({formatUnlockTimeLabel(feedQuota.unlockAtMs)}) unlock honge — ya abhi VIP ban kar{' '}
                     <span className="text-[#E21E5B] font-bold">Unlimited Profiles</span> dekhein!
                   </p>

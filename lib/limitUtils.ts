@@ -59,12 +59,11 @@ export function getStoredFeedQuota(
       const unlockAtMs = typeof parsed.unlockAtMs === 'number' ? parsed.unlockAtMs : null;
 
       if (unlockAtMs !== null && now >= unlockAtMs) {
-        // 24h rolling window elapsed -> next batch of 20 is now unlocked!
-        const nextBatches = batches + 1;
+        // 24h rolling window elapsed -> ready for next 20 fresh profiles!
         const unlockedState: FeedQuotaState = {
           isLocked: false,
-          unlockedBatches: nextBatches,
-          unlockedProfileLimit: nextBatches * batchSize,
+          unlockedBatches: 1,
+          unlockedProfileLimit: batchSize,
           dailyBatchSize: batchSize,
           unlockAtMs: null,
         };
@@ -192,11 +191,10 @@ export function resolveFeedQuotaFromServer(
 
 export function clearStoredQuotaOnUnlock(tab: string = 'best-matches'): FeedQuotaState {
   const current = getStoredFeedQuota(false, tab);
-  const nextBatches = current.isLocked ? current.unlockedBatches + 1 : current.unlockedBatches;
   const unlocked: FeedQuotaState = {
     isLocked: false,
-    unlockedBatches: nextBatches,
-    unlockedProfileLimit: nextBatches * current.dailyBatchSize,
+    unlockedBatches: 1,
+    unlockedProfileLimit: current.dailyBatchSize,
     dailyBatchSize: current.dailyBatchSize,
     unlockAtMs: null,
   };
