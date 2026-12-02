@@ -73,24 +73,63 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
+ * Detects common phone/desktop screenshot filenames so screenshots are rejected immediately.
+ */
+function isScreenshotFilename(fileName?: string): boolean {
+  if (!fileName) return false;
+  const lower = fileName.toLowerCase();
+  return (
+    lower.includes("screenshot") ||
+    lower.includes("screen_shot") ||
+    lower.includes("screen-shot") ||
+    lower.includes("screencap") ||
+    lower.includes("screen_capture") ||
+    /^scr[_-]/i.test(lower)
+  );
+}
+
+/**
  * 1. Validate a single selected photo:
- * - Detects human face with high tolerance (supports blur, zoom, far away, side pose)
+ * - Rejects screenshots (filename check & tall PNG phone screen capture check)
+ * - Detects human face with high tolerance (supports blur, zoom, far away, side pose, glasses, hijab, beard)
  * - Rejects non-human photos (scenery, land, trees, animals, fruits, cars, memes, text screenshots)
- * - Rejects group photos (multiple people)
- * - Never shows strange format scan errors
+ * - Rejects group photos (2+ people)
+ * - Never blocks genuine solo human photos with false AI errors
  */
 export async function clientValidateSingleFace(
-  imageSrc: string
+  imageSrc: string,
+  fileName?: string
 ): Promise<ClientFaceCheckResult> {
+  if (isScreenshotFilename(fileName)) {
+    return {
+      isValid: false,
+      errorCode: "SCREENSHOT_DETECTED",
+      message: "Screenshots are not allowed! Please upload an original solo photo of yourself.",
+    };
+  }
+
   let img: HTMLImageElement;
   try {
     img = await loadImage(imageSrc);
   } catch (loadErr) {
-    // If decoding image tag directly fails, accept if valid data/blob so user is not blocked
     return {
       isValid: true,
       errorCode: "OK",
       message: "Photo accepted.",
+    };
+  }
+
+  // Tall raw PNG phone screenshot heuristic (e.g. 1080x2400 PNG)
+  if (
+    fileName &&
+    fileName.toLowerCase().endsWith(".png") &&
+    img.width > 0 &&
+    img.height / img.width >= 2.05
+  ) {
+    return {
+      isValid: false,
+      errorCode: "SCREENSHOT_DETECTED",
+      message: "Phone screenshots are not allowed! Please upload a clear solo photo from your camera or gallery.",
     };
   }
 

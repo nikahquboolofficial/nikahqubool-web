@@ -695,7 +695,7 @@ export default function CompleteProfilePage() {
       const dataUrl = await fileToDataUrl(compressed);
 
       // 1. Run Client-Side Face Verification (supports blur, zoom, far away, side pose)
-      const faceResult = await clientValidateSingleFace(dataUrl);
+      const faceResult = await clientValidateSingleFace(dataUrl, file.name);
 
       if (!faceResult.isValid) {
         setValidatingSlotIndex(null);
@@ -2139,21 +2139,27 @@ export default function CompleteProfilePage() {
 
               <div className="space-y-2.5">
                 {(masterData.PHOTO_PRIVACY && masterData.PHOTO_PRIVACY.length > 0 ? masterData.PHOTO_PRIVACY.map((opt: any) => {
-                  let dName = opt.displayName || opt.Value || opt.value || 'Visible to All';
-                  let desc = opt.description || 'Photo privacy setting';
-                  if (opt.value === 'All Members' || opt.id === 1) { dName = 'Visible to All'; desc = 'Sabhi verified members dekh sakte hain'; }
-                  if (opt.value === 'Premium Only' || opt.id === 2) { dName = 'VIP Only'; desc = 'Sirf serious VIP rishte dekh sakte hain'; }
-                  if (opt.value === 'Only Approved' || opt.id === 3) { dName = 'Parda Mode'; desc = 'Sirf aapki ijazat ke baad hi photo dikhegi'; }
-                  return { ...opt, displayName: dName, description: desc };
+                  const val = String(opt.value || opt.Value || opt.displayName || opt.id || 'All Members').trim();
+                  const lower = val.toLowerCase();
+                  const desc = opt.description || (
+                    lower.includes('premium') || lower.includes('vip') || lower.includes('connected') || lower.includes('accepted')
+                      ? 'Visible only to verified paid VIP / accepted connections'
+                      : lower.includes('approved') || lower.includes('request') || lower.includes('parda')
+                        ? 'Photos stay blurred until you approve a photo request'
+                        : 'Visible to all registered members (Recommended for faster proposals)'
+                  );
+                  return { ...opt, id: String(opt.id || val), value: val, displayName: val, description: desc };
                 }) : [
-                  { id: 1, value: 'All Members', displayName: 'Visible to All', description: 'Sabhi verified members dekh sakte hain' },
-                  { id: 2, value: 'Premium Only', displayName: 'VIP Only', description: 'Sirf serious VIP rishte dekh sakte hain' },
-                  { id: 3, value: 'Only Approved', displayName: 'Parda Mode', description: 'Sirf aapki ijazat ke baad hi photo dikhegi' }
+                  { id: '1', value: 'All Members', displayName: 'All Members', description: 'Visible to all registered members (Recommended for faster proposals)' },
+                  { id: '2', value: 'Premium Only', displayName: 'Premium Only', description: 'Visible only to verified paid VIP subscribers' },
+                  { id: '3', value: 'Only Approved', displayName: 'Only Approved', description: 'Photos stay blurred until you approve a photo request' }
                 ]).map((opt: any) => {
-                  const optVal = opt.value || opt.Value || opt.displayName || opt.DisplayName;
-                  const optTitle = opt.displayName || opt.DisplayName || opt.title || optVal;
-                  const optDesc = opt.description || opt.Description || opt.desc || 'Photo privacy setting';
-                  const isSel = formData.photoPrivacy === optVal || formData.photoPrivacy === optTitle;
+                  const optVal = String(opt.value || opt.displayName || '').trim();
+                  const optId = String(opt.id || '').trim();
+                  const optTitle = String(opt.displayName || optVal).trim();
+                  const optDesc = String(opt.description || 'Photo privacy setting');
+                  const curLower = String(formData.photoPrivacy || '').trim().toLowerCase();
+                  const isSel = curLower === optVal.toLowerCase() || curLower === optId.toLowerCase();
                   return (
                     <button
                       key={opt.id || optVal}

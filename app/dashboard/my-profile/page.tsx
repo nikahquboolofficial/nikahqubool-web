@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
   Edit3, CheckCircle2, ChevronRight, Crown, Settings, 
-  CreditCard, HelpCircle, Camera, Lock,
+  CreditCard, HelpCircle, Camera, Lock, ShieldCheck,
   LogOut, Loader2, Sparkles, Check, Eye, Copy,
   SlidersHorizontal, HeartHandshake
 } from 'lucide-react';
@@ -13,8 +13,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
 import { 
   fetchActiveSubscriptionApi, 
+  fetchMasterDataApi,
   fetchProfileDetailsApi, 
-  updatePhotoPrivacyApiCall 
+  updatePhotoPrivacyApiCall,
+  MasterOption
 } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken, getStoredUserPhoto } from '@/lib/auth';
@@ -99,7 +101,14 @@ export default function MyProfilePage() {
 
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   const [selectedPrivacy, setSelectedPrivacy] = useState<string>('All Members');
+  const [privacyOptions, setPrivacyOptions] = useState<MasterOption[]>([]);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
+
+  useEffect(() => {
+    fetchMasterDataApi('PHOTO_PRIVACY').then((opts) => {
+      if (opts && opts.length > 0) setPrivacyOptions(opts);
+    });
+  }, []);
 
   const getToken = useCallback(() => getAuthToken(), []);
 
@@ -215,7 +224,9 @@ export default function MyProfilePage() {
     const res = await updatePhotoPrivacyApiCall(privacyOption, token);
     setSavingPrivacy(false);
     if (res.success) {
-      setSelectedPrivacy(privacyOption);
+      const savedText = res.data?.photoPrivacy || privacyOption;
+      setSelectedPrivacy(savedText);
+      toast.success("Photo privacy updated!", { id: 'nq-toast' });
       setIsPrivacyModalOpen(false);
       loadMyProfile();
     } else {
@@ -523,6 +534,23 @@ export default function MyProfilePage() {
             </button>
           )}
 
+          <Link prefetch={false} href="/dashboard/verification"
+            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5">
+              <ShieldCheck size={18} className={isVerified ? "text-emerald-600" : "text-[#E21E5B]"} />
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-slate-800">Profile Verification</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  isVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-[#E21E5B]'
+                }`}>
+                  {isVerified ? '✓ Verified' : 'Verify Now'}
+                </span>
+              </div>
+            </div>
+            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
+          </Link>
+
           <Link prefetch={false} href="/dashboard/membership"
             className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
           >
@@ -607,15 +635,28 @@ export default function MyProfilePage() {
               </div>
 
               <div className="space-y-2 pt-2">
-                {[
-                  { value: 'All Members', title: 'All Members', desc: 'Visible to all registered members (Recommended for fastest proposals)' },
-                  { value: 'Premium Only', title: 'Premium Only', desc: 'Visible only to verified paid VIP subscribers' },
-                  { value: 'Only Approved', title: 'Only Approved', desc: 'Photos blurred until you accept photo request' }
-                ].map((item) => {
-                  const isSelected = selectedPrivacy === item.value;
+                {(privacyOptions.length > 0
+                  ? privacyOptions.map((opt) => {
+                      const val = String(opt.value || opt.id || '').trim();
+                      const lower = val.toLowerCase();
+                      const desc = lower.includes('premium') || lower.includes('vip') || lower.includes('connected') || lower.includes('accepted')
+                        ? 'Visible only to verified paid VIP / accepted connections'
+                        : lower.includes('approved') || lower.includes('request') || lower.includes('parda')
+                          ? 'Photos stay blurred until you approve a photo request'
+                          : 'Visible to all registered members (Recommended for fastest proposals)';
+                      return { id: String(opt.id || val), value: val, title: val, desc };
+                    })
+                  : [
+                      { id: '1', value: 'All Members', title: 'All Members', desc: 'Visible to all registered members (Recommended for fastest proposals)' },
+                      { id: '2', value: 'Premium Only', title: 'Premium Only', desc: 'Visible only to verified paid VIP subscribers' },
+                      { id: '3', value: 'Only Approved', title: 'Only Approved', desc: 'Photos blurred until you accept photo request' }
+                    ]
+                ).map((item) => {
+                  const selLower = String(selectedPrivacy || '').trim().toLowerCase();
+                  const isSelected = selLower === item.value.toLowerCase() || selLower === item.id.toLowerCase();
                   return (
                     <div
-                      key={item.value}
+                      key={item.id}
                       onClick={() => handleSavePrivacy(item.value)}
                       className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between ${
                         isSelected 

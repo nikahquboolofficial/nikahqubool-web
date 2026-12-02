@@ -786,7 +786,7 @@ export default function EditMyProfilePage() {
         scoreBadge: '',
         scoreVal: 0,
         actionLabel: formData.GovtIdDocUrl ? 'Under Review ⏳' : 'Verify Profile',
-        onAction: () => setActiveSheet('trustBadge')
+        onAction: () => router.push('/dashboard/verification')
       });
     }
 
@@ -1749,7 +1749,7 @@ export default function EditMyProfilePage() {
         reader.readAsDataURL(compressedFile);
       });
 
-      const faceResult = await clientValidateSingleFace(dataUrl);
+      const faceResult = await clientValidateSingleFace(dataUrl, file.name);
 
       if (!faceResult.isValid) {
         toast.error(faceResult.message || "Please upload a clear solo photo of yourself. Screenshots and scenery are not allowed.", { id: 'nq-toast' });

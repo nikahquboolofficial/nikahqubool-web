@@ -1113,15 +1113,36 @@ export const setMainPhotoApi = async (photoId: number, token: string | null | un
   }
 };
 
-export const deleteGalleryPhotoApi = async (photoId: number, token: string | null | undefined) => {
+export const deleteGalleryPhotoApi = async (photoId: number, token: string | null | undefined, photoUrl?: string) => {
   if (!token) return { success: false, message: "Unauthorized token." };
   try {
-    const res = await fetch(`${API_BASE_URL}/User/delete-photo/${photoId}`, {
+    // Primary: POST /User/delete-photo (never blocked by IIS WebDAV / ModSecurity, supports photoUrl fallback when photoId is 0)
+    const postRes = await fetch(`${API_BASE_URL}/User/delete-photo`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ photoId: Number(photoId || 0), photoUrl: photoUrl || "" })
+    });
+    if (postRes.ok) {
+      const data = await postRes.json();
+      return {
+        success: data.success === 1 || data.success === true || data.Success === 1 || data.Success === true,
+        message: data.message || data.Message || "Photo deleted"
+      };
+    }
+
+    // Fallback: legacy DELETE /User/delete-photo/{photoId}
+    const delRes = await fetch(`${API_BASE_URL}/User/delete-photo/${Number(photoId || 0)}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
-    const data = await res.json();
-    return { success: data.success === 1 || data.success === true || data.Success === 1, message: data.message || data.Message || "Photo deleted" };
+    const data = await delRes.json();
+    return {
+      success: data.success === 1 || data.success === true || data.Success === 1 || data.Success === true,
+      message: data.message || data.Message || "Photo deleted"
+    };
   } catch (e) {
     return { success: false, message: "Failed to delete photo." };
   }
@@ -1136,10 +1157,14 @@ export const updatePhotoPrivacyApi = async (privacy: string, token: string | nul
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ privacy })
+      body: JSON.stringify({ privacy, photoPrivacy: privacy })
     });
     const data = await res.json();
-    return { success: data.success === 1 || data.success === true || data.Success === 1, message: data.message || data.Message || "Privacy updated" };
+    return {
+      success: data.success === 1 || data.success === true || data.Success === 1 || data.Success === true,
+      message: data.message || data.Message || "Privacy updated",
+      data: data.data || data.Data || null
+    };
   } catch (e) {
     return { success: false, message: "Failed to update privacy." };
   }
@@ -1282,21 +1307,7 @@ export const fetchBlockedUsersApi = async (token: string | null | undefined) => 
 
 // 🔒 Protected: Update Photo Privacy API
 export const updatePhotoPrivacyApiCall = async (privacy: string, token: string | null | undefined) => {
-  if (!token) return { success: false, message: "Unauthorized access." };
-  try {
-    const res = await fetch(`${API_BASE_URL}/User/update-photo-privacy`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ privacy })
-    });
-    const data = await res.json();
-    return { success: Boolean(data.success || data.Success || data.Success === 1), message: data.message || data.Message || "Photo privacy updated successfully." };
-  } catch (e) {
-    return { success: false, message: "Failed to update photo privacy." };
-  }
+  return updatePhotoPrivacyApi(privacy, token);
 };
 
 // 🚀 Dynamic: Fetch Boost Plans from Database / Admin API

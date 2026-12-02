@@ -155,7 +155,7 @@ export default function GalleryManagementPage() {
             setPhotos(g.slice(0, 4));
             setLoading(false);
           } else if (p.mainPhotoUrl || p.photoUrl) {
-            setPhotos([{ photoId: 1, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }]);
+            setPhotos([{ photoId: 0, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }]);
             setLoading(false);
           }
         } catch (e) {}
@@ -217,7 +217,7 @@ export default function GalleryManagementPage() {
 
       let list = Array.isArray(g) ? g.slice(0, 4) : [];
       if (list.length === 0 && (p.mainPhotoUrl || p.photoUrl)) {
-        list = [{ photoId: 1, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }];
+        list = [{ photoId: 0, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }];
       }
 
       list.sort((a: any, b: any) => {
@@ -380,7 +380,7 @@ export default function GalleryManagementPage() {
       const dataUrl = await fileToDataUrl(compressedFile);
 
       // 1. Run In-Browser Client Face Check on compressed lightweight image
-      const faceResult = await clientValidateSingleFace(dataUrl);
+      const faceResult = await clientValidateSingleFace(dataUrl, file.name);
 
       if (!faceResult.isValid) {
         setUploadingSlot(null);
@@ -404,10 +404,13 @@ export default function GalleryManagementPage() {
   };
 
   const handlePrivacyChange = async (newPrivacy: string) => {
-    const textPrivacy = (newPrivacy === '1' || newPrivacy.includes('All')) ? 'All Members' : (newPrivacy === '2' || newPrivacy.includes('Premium')) ? 'Premium Only' : (newPrivacy === '3' || newPrivacy.includes('Approved')) ? 'Only Approved' : newPrivacy;
-    setPrivacy(textPrivacy);
+    const matched = privacyOptions.find(
+      (o) => String(o.id) === String(newPrivacy) || String(o.value).toLowerCase() === String(newPrivacy).toLowerCase()
+    );
+    const canonicalVal = matched ? String(matched.value) : String(newPrivacy);
+    setPrivacy(canonicalVal);
     const token = getToken();
-    const res = await updatePhotoPrivacyApi(textPrivacy, token);
+    const res = await updatePhotoPrivacyApi(canonicalVal, token);
     if (res.success) {
       toast.success("Photo privacy updated!", { id: 'nq-toast' });
     } else {
@@ -438,51 +441,65 @@ export default function GalleryManagementPage() {
     if (!photo) return;
     
     const token = getToken();
-    const photoId = Number(photo.photoId || photo.PhotoId || 0);
-    if (!photoId) return;
-
+    const photoId = Number(photo.photoId ?? photo.PhotoId ?? 0);
+    const photoUrl = String(photo.photoUrl ?? photo.PhotoUrl ?? '');
     const isMain = Boolean(photo.isMain ?? photo.IsMain);
-    const remaining = photos.filter((p: any) => Number(p.photoId || p.PhotoId || 0) !== photoId);
+    const remaining = photos.filter((p: any) => {
+      const pid = Number(p.photoId ?? p.PhotoId ?? 0);
+      const purl = String(p.photoUrl ?? p.PhotoUrl ?? '');
+      if (photoId > 0 && pid > 0) return pid !== photoId;
+      return purl !== photoUrl;
+    });
 
     setActionLoading(true);
 
     try {
       // If photo to delete is main and other photos exist, promote next photo first
       if (isMain && remaining.length > 0) {
-        const nextId = Number(remaining[0].photoId || remaining[0].PhotoId || 0);
+        const nextId = Number(remaining[0].photoId ?? remaining[0].PhotoId ?? 0);
         if (nextId > 0) {
           await setMainPhotoApi(nextId, token);
         }
       }
 
-      const res = await deleteGalleryPhotoApi(photoId, token);
+      const res = await deleteGalleryPhotoApi(photoId, token, photoUrl);
 
       if (res.success || (res as any).Success === 1) {
         toast.success("Photo deleted successfully.", { id: 'nq-toast' });
-      } else if (remaining.length === 0) {
-        // Was the only photo and backend SP blocked it
-        const fd = new FormData();
-        fd.append("UserId", String(getCurrentUserId()));
-        fd.append("PhotoUrl", "");
-        await updateProfileApi(fd, token);
-        toast.success("Photo removed successfully.", { id: 'nq-toast' });
       } else {
         toast.error(res.message || "Failed to delete photo.", { id: 'nq-toast' });
       }
 
       setSelectedPhoto(null);
-      await loadGalleryData();
-      
+
       if (remaining.length > 0) {
         const nextMain = remaining.find((p: any) => Boolean(p.isMain ?? p.IsMain)) || remaining[0];
         if (nextMain?.photoUrl) {
           updateSessionPhoto(nextMain.photoUrl);
         }
       } else {
-        updateSessionPhoto('');
-        setPrivacy('All Members');
-        updatePhotoPrivacyApi('All Members', token).catch(() => {});
+        syncUserProfilePhoto("");
+        if (typeof window !== "undefined") {
+          try {
+            const cached = localStorage.getItem("cached_profile_details");
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              if (parsed && typeof parsed === "object") {
+                parsed.mainPhotoUrl = "";
+                parsed.photoUrl = "";
+                parsed.PhotoUrl = "";
+                if (parsed.profile) {
+                  parsed.profile.mainPhotoUrl = "";
+                  parsed.profile.photoUrl = "";
+                }
+                localStorage.setItem("cached_profile_details", JSON.stringify(parsed));
+              }
+            }
+          } catch {}
+        }
       }
+
+      await loadGalleryData();
     } finally {
       setActionLoading(false);
     }

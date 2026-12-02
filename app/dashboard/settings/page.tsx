@@ -571,7 +571,9 @@ function SettingsContent() {
 
     const res = await savePartnerPreferencesApi(prefPayload, token);
     setSavingPref(false);
-    if (res.success) {    } else {
+    if (res.success) {
+      toast.success("Partner preferences saved successfully!", { id: 'nq-toast' });
+    } else {
       toast.error(res.message || "Failed to save preferences.", { id: 'nq-toast' });
     }
   };
@@ -581,7 +583,10 @@ function SettingsContent() {
     setSavingPhotoPrivacy(true);
     const res = await updatePhotoPrivacyApiCall(photoPrivacy, token);
     setSavingPhotoPrivacy(false);
-    if (res.success) {    } else {
+    if (res.success) {
+      if (res.data?.photoPrivacy) setPhotoPrivacy(res.data.photoPrivacy);
+      toast.success("Photo privacy updated successfully!", { id: 'nq-toast' });
+    } else {
       toast.error(res.message || "Failed to update photo privacy.", { id: 'nq-toast' });
     }
   };
@@ -1303,22 +1308,33 @@ function SettingsContent() {
                 <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm space-y-3">
                   <div className="space-y-2.5">
                     {(masterData.PHOTO_PRIVACY && masterData.PHOTO_PRIVACY.length > 0 
-                      ? masterData.PHOTO_PRIVACY.map((opt: any) => ({
-                          id: String(opt.id || opt.value || ''),
-                          title: String(opt.value || opt.id || ''),
-                          desc: opt.description || (String(opt.id) === 'All Members' ? 'Sabhi verified members dekh sakte hain.' : String(opt.id) === 'Premium Only' ? 'Sirf serious active VIP rishte dekh sakte hain.' : 'Sirf aapki ijazat ke baad hi photo dikhegi.')
-                        }))
+                      ? masterData.PHOTO_PRIVACY.map((opt: any) => {
+                          const label = String(opt.value || opt.id || '').trim();
+                          const optId = String(opt.id || label).trim();
+                          const lower = label.toLowerCase();
+                          const desc = opt.description || (
+                            lower.includes('premium') || lower.includes('vip') || lower.includes('connected') || lower.includes('accepted')
+                              ? 'Visible only to verified paid VIP / accepted connections.'
+                              : lower.includes('approved') || lower.includes('request') || lower.includes('parda')
+                                ? 'Photos stay blurred until you approve a photo request.'
+                                : 'Visible to all registered members (Recommended for fastest proposals).'
+                          );
+                          return { id: optId, value: label, title: label, desc };
+                        })
                       : [
-                          { id: "All Members", title: "Visible to All", desc: "Sabhi verified members dekh sakte hain (Recommended for faster proposals)." },
-                          { id: "Premium Only", title: "VIP Only", desc: "Sirf serious active VIP rishte dekh sakte hain." },
-                          { id: "Only Approved", title: "Parda Mode", desc: "Sirf aapki ijazat ke baad hi photo dikhegi." }
+                          { id: "1", value: "All Members", title: "All Members", desc: "Visible to all registered members (Recommended for fastest proposals)." },
+                          { id: "2", value: "Premium Only", title: "Premium Only", desc: "Visible only to verified paid VIP subscribers." },
+                          { id: "3", value: "Only Approved", title: "Only Approved", desc: "Photos stay blurred until you approve a photo request." }
                         ]
-                    ).map((option) => (
+                    ).map((option) => {
+                      const curLower = String(photoPrivacy || '').trim().toLowerCase();
+                      const isSelected = curLower === option.value.toLowerCase() || curLower === option.id.toLowerCase();
+                      return (
                       <div 
                         key={option.id}
-                        onClick={() => setPhotoPrivacy(option.id)}
+                        onClick={() => setPhotoPrivacy(option.value)}
                         className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                          photoPrivacy === option.id 
+                          isSelected
                             ? 'bg-rose-50/50 border-[#d91b5c] ring-1 ring-[#d91b5c]' 
                             : 'bg-white border-slate-200 hover:border-rose-200'
                         }`}
@@ -1326,9 +1342,9 @@ function SettingsContent() {
                         <input 
                           type="radio" 
                           name="photoPrivacy" 
-                          value={option.id} 
-                          checked={photoPrivacy === option.id}
-                          onChange={() => setPhotoPrivacy(option.id)}
+                          value={option.value} 
+                          checked={isSelected}
+                          onChange={() => setPhotoPrivacy(option.value)}
                           className="mt-0.5 w-4 h-4 accent-[#d91b5c] cursor-pointer shrink-0" 
                         />
                         <div>
@@ -1336,7 +1352,8 @@ function SettingsContent() {
                           <p className="text-[11px] font-medium text-slate-500 mt-0.5 leading-relaxed">{option.desc}</p>
                         </div>
                       </div>
-                    ))}
+                    );
+                    })}
                   </div>
 
                   <button 
