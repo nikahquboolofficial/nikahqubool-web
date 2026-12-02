@@ -9,7 +9,15 @@ import { Loader2, Sparkles, Flame, RefreshCw, Crown, Lock, ArrowRight } from 'lu
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
 import { fetchDashboardApi, handleInteractionApiCall, fetchActiveSubscriptionApi, handleSilentSessionExpiry } from '@/lib/api';
-import { checkDailyViewLimit, formatTimeRemaining, DAILY_FREE_PROFILE_LIMIT, getRemainingTimeUntilMidnight } from '@/lib/limitUtils';
+import {
+  FeedQuotaState,
+  DAILY_FREE_PROFILE_LIMIT,
+  getStoredFeedQuota,
+  resolveFeedQuotaFromServer,
+  clearStoredQuotaOnUnlock,
+  formatTimeRemaining,
+  formatUnlockTimeLabel,
+} from '@/lib/limitUtils';
 import { getAuthToken } from '@/lib/auth';
 import ProfileCard from '@/components/dashboard/ProfileCard';
 import ProfileCardSkeleton from '@/components/dashboard/ProfileCardSkeleton';
@@ -30,24 +38,43 @@ const preloadCardImages = (urls: string[]): Promise<void> => {
   return Promise.all(promises).then(() => {});
 };
 
-function LiveCountdownDisplay({ tab = 'best-matches' }: { tab?: string }) {
-  const [timeText, setTimeText] = useState('24h 00m 00s');
+function LiveCountdownDisplay({
+  unlockAtMs,
+  onExpired,
+}: {
+  unlockAtMs: number | null;
+  onExpired?: () => void;
+}) {
+  const [timeText, setTimeText] = useState(() =>
+    unlockAtMs ? formatTimeRemaining(Math.max(0, unlockAtMs - Date.now())) : '24h 00m 00s'
+  );
+  const expiredTriggeredRef = useRef(false);
 
   useEffect(() => {
+    expiredTriggeredRef.current = false;
+    if (!unlockAtMs) return;
+
     const updateTimer = () => {
-      const remaining = getRemainingTimeUntilMidnight();
+      const remaining = Math.max(0, unlockAtMs - Date.now());
       setTimeText(formatTimeRemaining(remaining));
+      if (remaining <= 0 && !expiredTriggeredRef.current) {
+        expiredTriggeredRef.current = true;
+        onExpired?.();
+      }
     };
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [tab]);
+  }, [unlockAtMs, onExpired]);
 
   return <span>{timeText}</span>;
 }
 
 // ⚡ GLOBAL IN-MEMORY FEED CACHE (PERSISTS ACROSS SPA ROUTING FOR ZERO SKELETON FLASHES)
-const globalFeedCache: Record<string, { profiles: any[], hasMore: boolean, timestamp: number }> = {};
+const globalFeedCache: Record<
+  string,
+  { profiles: any[]; hasMore: boolean; page: number; quota?: FeedQuotaState; timestamp: number }
+> = {};
 
 const getInitialFeed = (tabName: string = 'best-matches'): any[] => {
   if (typeof window !== "undefined") {
@@ -57,7 +84,7 @@ const getInitialFeed = (tabName: string = 'best-matches'): any[] => {
         const parsed = JSON.parse(saved);
         if (parsed.profiles && Array.isArray(parsed.profiles) && parsed.profiles.length > 0 && Date.now() - parsed.timestamp < 300000) {
           const applied = applyPersistedInteractions(parsed.profiles);
-          globalFeedCache[tabName] = { ...parsed, profiles: applied };
+          globalFeedCache[tabName] = { ...parsed, page: parsed.page || 1, profiles: applied };
           return applied;
         }
       }
@@ -72,42 +99,70 @@ export default function VIPCleanDashboardPage() {
   const { onlineUsers, fetchBulkOnlineStatuses, resolvePresence } = useSignalR();
   const [activeTab, setActiveTab] = useState('best-matches');
   const [profiles, setProfiles] = useState<any[]>(() => getInitialFeed('best-matches'));
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState<number>(() => globalFeedCache['best-matches']?.page || 1);
+  const [hasMore, setHasMore] = useState<boolean>(() =>
+    globalFeedCache['best-matches'] ? globalFeedCache['best-matches'].hasMore : true
+  );
   const [loading, setLoading] = useState<boolean>(() => getInitialFeed('best-matches').length === 0);
   const [fetchingMore, setFetchingMore] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [actionState, setActionState] = useState<{ [key: number]: boolean }>({});
   const [actionTypeState, setActionTypeState] = useState<{ [key: number]: string | null }>({});
 
-  // 🔒 24-HOUR / 20 PROFILE VIEW LIMIT STATE FOR FREE USERS
+  // 🔒 24-HOUR ROLLING 20-PROFILE BATCH QUOTA STATE FOR FREE USERS (20 -> 40 -> 60 -> ...)
   const [isCurrentUserPaid, setIsCurrentUserPaid] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
       return getClientSubscriptionStatus().isPaid;
     }
     return false;
   });
-  const [dailyLimitReached, setDailyLimitReached] = useState<boolean>(false);
+  const [feedQuota, setFeedQuota] = useState<FeedQuotaState>(() => {
+    const initialPaid = typeof window !== "undefined" ? getClientSubscriptionStatus().isPaid : false;
+    return globalFeedCache['best-matches']?.quota || getStoredFeedQuota(initialPaid, 'best-matches');
+  });
+
+  const isQuotaActive =
+    !isCurrentUserPaid &&
+    feedQuota.isLocked &&
+    feedQuota.unlockAtMs !== null &&
+    feedQuota.unlockAtMs > Date.now();
 
   const getToken = useCallback((): string | null => getAuthToken(), []);
 
-  const loadDashboardData = useCallback(async (tabName: string, pageNum: number, append: boolean = false) => {
+  const loadDashboardData = useCallback(async (
+    tabName: string,
+    pageNum: number,
+    append: boolean = false,
+    forceFresh: boolean = false
+  ) => {
     const token = getToken();
     if (!token) {
       router.push('/');
       return;
     }
 
-    // ⚡ 0MS INSTANT TAB CACHE HIT
-    if (pageNum === 1 && !append && globalFeedCache[tabName] && globalFeedCache[tabName].profiles.length > 0) {
+    // ⚡ 0MS INSTANT TAB CACHE HIT (ALWAYS HYDRATES QUOTA STATE SO LOCK TIMER NEVER DISAPPEARS!)
+    if (!forceFresh && pageNum === 1 && !append && globalFeedCache[tabName] && globalFeedCache[tabName].profiles.length > 0) {
       const cached = globalFeedCache[tabName];
-      setProfiles(applyPersistedInteractions(cached.profiles));
-      setHasMore(cached.hasMore);
-      setLoading(false);
+      const livePaid = getClientSubscriptionStatus().isPaid;
+      const hydratedQuota = cached.quota || getStoredFeedQuota(livePaid, tabName);
+      const quotaExpiredNow =
+        !livePaid &&
+        hydratedQuota.isLocked &&
+        hydratedQuota.unlockAtMs !== null &&
+        Date.now() >= hydratedQuota.unlockAtMs;
 
-      // If cached less than 45 seconds ago, skip network call entirely (Zero DB Hit)
-      if (Date.now() - cached.timestamp < 45000) {
-        return;
+      if (!quotaExpiredNow) {
+        setProfiles(applyPersistedInteractions(cached.profiles));
+        setPage(cached.page || 1);
+        setHasMore(cached.hasMore);
+        setFeedQuota(hydratedQuota);
+        setLoading(false);
+
+        // If cached less than 45 seconds ago, skip network call (Zero DB Hit)
+        if (Date.now() - cached.timestamp < 45000) {
+          return;
+        }
       }
     } else if (pageNum === 1 && !append) {
       if (!globalFeedCache[tabName] || globalFeedCache[tabName].profiles.length === 0) {
@@ -117,7 +172,6 @@ export default function VIPCleanDashboardPage() {
       setFetchingMore(true);
     }
 
-    const startTime = Date.now();
     const res = await fetchDashboardApi(tabName, pageNum, token);
 
     if (res.isUnauthorized) {
@@ -132,7 +186,7 @@ export default function VIPCleanDashboardPage() {
       const clientSub = getClientSubscriptionStatus();
       const serverPaid = Boolean(res.data.isCurrentUserPaid || res.data.IsCurrentUserPaid);
       const userPaid = serverPaid || clientSub.isPaid;
-      
+
       setIsCurrentUserPaid(userPaid);
 
       // Sync live paid status into localStorage user_details if present
@@ -166,56 +220,95 @@ export default function VIPCleanDashboardPage() {
         }
       }
 
-      const limitState = checkDailyViewLimit(list.length, userPaid, tabName);
-      setDailyLimitReached(limitState.isLimitReached && !userPaid);
+      const prevCount = append ? (globalFeedCache[tabName]?.profiles?.length || 0) : 0;
+      const estimatedTotalLoaded = prevCount + list.length;
+      const resolvedQuota = resolveFeedQuotaFromServer(
+        res.data,
+        estimatedTotalLoaded,
+        pageNum,
+        userPaid,
+        tabName
+      );
+      setFeedQuota(resolvedQuota);
 
+      const maxAllowedProfiles = userPaid ? Infinity : resolvedQuota.unlockedProfileLimit;
       let finalProfiles: any[] = [];
+
       if (append) {
         setProfiles((prev) => {
-          const combined = [...prev, ...list];
-          const curLimit = checkDailyViewLimit(combined.length, userPaid, tabName);
-          finalProfiles = (curLimit.isLimitReached && !userPaid) ? combined.slice(0, DAILY_FREE_PROFILE_LIMIT) : combined;
+          const seen = new Set(prev.map((p) => Number(p.userId || p.UserId || 0)));
+          const uniqueIncoming = list.filter((p: any) => {
+            const id = Number(p.userId || p.UserId || 0);
+            return id > 0 && !seen.has(id);
+          });
+          const combined = [...prev, ...uniqueIncoming];
+          finalProfiles = userPaid ? combined : combined.slice(0, maxAllowedProfiles);
           return finalProfiles;
         });
       } else {
-        let updatedList = list;
-        if (limitState.isLimitReached && !userPaid) {
-          updatedList = list.slice(0, DAILY_FREE_PROFILE_LIMIT);
-        }
-        finalProfiles = updatedList;
-        setProfiles(updatedList);
+        finalProfiles = userPaid ? list : list.slice(0, maxAllowedProfiles);
+        setProfiles(finalProfiles);
       }
 
-      const nextHasMore = list.length >= 20 && (!limitState.isLimitReached || userPaid);
+      const isQuotaTab = tabName === 'best-matches' || tabName === 'online';
+      const nextHasMore = userPaid || !isQuotaTab
+        ? list.length >= DAILY_FREE_PROFILE_LIMIT
+        : list.length >= DAILY_FREE_PROFILE_LIMIT && pageNum < resolvedQuota.unlockedBatches;
       setHasMore(nextHasMore);
 
-      // Save to client-side tab cache and persistent sessionStorage
-      if (!append) {
-        const cacheObj = {
-          profiles: finalProfiles,
-          hasMore: nextHasMore,
-          timestamp: Date.now()
-        };
-        globalFeedCache[tabName] = cacheObj;
-        if (typeof window !== "undefined") {
-          try {
-            sessionStorage.setItem(`cached_dashboard_feed_${tabName}`, JSON.stringify(cacheObj));
-          } catch (e) {}
-        }
+      // Persist full feed + quota snapshot to memory cache & sessionStorage (even on append!)
+      const existingCached = globalFeedCache[tabName]?.profiles || [];
+      const mergedForCache = append
+        ? (() => {
+            const seen = new Set(existingCached.map((p) => Number(p.userId || p.UserId || 0)));
+            const fresh = list.filter((p: any) => {
+              const id = Number(p.userId || p.UserId || 0);
+              return id > 0 && !seen.has(id);
+            });
+            const combined = [...existingCached, ...fresh];
+            return userPaid ? combined : combined.slice(0, maxAllowedProfiles);
+          })()
+        : finalProfiles;
 
-        // ⚡ PRELOAD PROFILE CARD IMAGES FOR INSTANT LOAD WITH ZERO BLANK PHOTOS
-        if (finalProfiles.length > 0) {
-          const photoUrls = finalProfiles.map((p: any) => p.photoUrl || p.mainPhotoUrl || p.PhotoUrl).filter(Boolean);
-          preloadCardImages(photoUrls);
-        }
+      const cacheObj = {
+        profiles: mergedForCache,
+        hasMore: nextHasMore,
+        page: pageNum,
+        quota: resolvedQuota,
+        timestamp: Date.now(),
+      };
+      globalFeedCache[tabName] = cacheObj;
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(`cached_dashboard_feed_${tabName}`, JSON.stringify(cacheObj));
+        } catch (e) {}
       }
-    } else {
-      // Graceful fallback - network status handled by NetworkStatusBanner
+
+      if (!append && finalProfiles.length > 0) {
+        const photoUrls = finalProfiles.map((p: any) => p.photoUrl || p.mainPhotoUrl || p.PhotoUrl).filter(Boolean);
+        preloadCardImages(photoUrls);
+      }
     }
 
     setLoading(false);
     setFetchingMore(false);
   }, [getToken, router]);
+
+  // 🔓 AUTO-UNLOCK HANDLER: Exact second 24h timer hits 00:00:00, automatically unlock & fetch NEXT 20 fresh profiles!
+  const handleQuotaExpired = useCallback(() => {
+    const unlocked = clearStoredQuotaOnUnlock(activeTab);
+    setFeedQuota(unlocked);
+    delete globalFeedCache[activeTab];
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.removeItem(`cached_dashboard_feed_${activeTab}`);
+      } catch {}
+    }
+    const nextPage = page + 1;
+    setHasMore(true);
+    setPage(nextPage);
+    loadDashboardData(activeTab, nextPage, true, true);
+  }, [activeTab, page, loadDashboardData]);
 
   useEffect(() => {
     // ⚡ PROACTIVE ROUTE PREFETCHING FOR 0-MS INSTANT SUB-PAGE SWITCHING
@@ -227,7 +320,12 @@ export default function VIPCleanDashboardPage() {
       router.prefetch('/dashboard/my-profile');
     } catch {}
 
-    setPage(1);
+    const cached = globalFeedCache[activeTab];
+    if (cached && cached.profiles.length > 0 && Date.now() - cached.timestamp < 45000) {
+      setPage(cached.page || 1);
+    } else {
+      setPage(1);
+    }
     loadDashboardData(activeTab, 1, false);
   }, [activeTab, loadDashboardData, router]);
 
@@ -245,7 +343,7 @@ export default function VIPCleanDashboardPage() {
   useEffect(() => {
     const handleScroll = () => {
       if (loading || fetchingMore || !hasMore) return;
-      if (dailyLimitReached && !isCurrentUserPaid) return;
+      if (!isCurrentUserPaid && page >= feedQuota.unlockedBatches) return;
 
       if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 400) {
         setPage((prevPage) => {
@@ -258,7 +356,7 @@ export default function VIPCleanDashboardPage() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [loading, fetchingMore, hasMore, dailyLimitReached, isCurrentUserPaid, activeTab, loadDashboardData]);
+  }, [loading, fetchingMore, hasMore, isCurrentUserPaid, page, feedQuota.unlockedBatches, activeTab, loadDashboardData]);
 
   // 🚀 0MS INSTANT OPTIMISTIC UI INTERACTION
   const handleInteraction = async (receiverUserId: number, type: string, status: string = 'PENDING') => {
@@ -510,13 +608,16 @@ export default function VIPCleanDashboardPage() {
                     if (cached && cached.profiles && cached.profiles.length > 0) {
                       setProfiles(cached.profiles);
                       setHasMore(cached.hasMore);
-                      const curLimit = checkDailyViewLimit(cached.profiles.length, isCurrentUserPaid, t.id);
-                      setDailyLimitReached(curLimit.isLimitReached && !isCurrentUserPaid);
+                      setPage(cached.page || 1);
+                      setFeedQuota(cached.quota || getStoredFeedQuota(isCurrentUserPaid, t.id));
                       setLoading(false);
                     } else {
                       const sessionFeed = getInitialFeed(t.id);
+                      setFeedQuota(getStoredFeedQuota(isCurrentUserPaid, t.id));
                       if (sessionFeed.length > 0) {
                         setProfiles(sessionFeed);
+                        setHasMore(globalFeedCache[t.id]?.hasMore ?? true);
+                        setPage(globalFeedCache[t.id]?.page || 1);
                         setLoading(false);
                       } else {
                         setLoading(true);
@@ -587,9 +688,9 @@ export default function VIPCleanDashboardPage() {
               })}
             </div>
 
-            {/* 🔒 24-HOUR DAILY 20 PROFILES VIEW LIMIT CARD (CHAMPAGNE GOLD & GLOSSY PURE WHITE VIP THEME) */}
-            {(!loading && !isCurrentUserPaid && dailyLimitReached) && (
-              <motion.div 
+            {/* 🔒 CONTINUOUS 24-HOUR ROLLING LIMIT CARD (ALWAYS VISIBLE BELOW UNLOCKED BATCH UNTIL EXACT 24H UNLOCK) */}
+            {(!loading && !isCurrentUserPaid && !hasMore && displayedProfiles.length > 0 && isQuotaActive) && (
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-gradient-to-b from-white via-[#FFFDF5] to-white text-slate-900 rounded-3xl p-6 sm:p-9 border-2 border-amber-300 shadow-[0_12px_45px_rgba(217,119,6,0.12)] text-center max-w-xl mx-auto space-y-5 relative overflow-hidden my-6 backdrop-blur-md"
@@ -607,34 +708,45 @@ export default function VIPCleanDashboardPage() {
                 <div className="space-y-2">
                   <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-900 border border-amber-300/80 text-[11px] font-black uppercase px-4 py-1.5 rounded-full tracking-wider shadow-xs">
                     <Crown size={13} className="text-amber-600 fill-amber-600" />
-                    <span>VIP Daily Limit Reached</span>
+                    <span>24-Hour Free Limit Reached</span>
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight mt-1">
-                    {activeTab === 'online' ? '20 / 20 Online Members Viewed Today' : '20 / 20 Free Profiles Viewed Today'}
+                    {activeTab === 'online'
+                      ? `${feedQuota.unlockedProfileLimit} / ${feedQuota.unlockedProfileLimit} Online Profiles Unlocked`
+                      : `${feedQuota.unlockedProfileLimit} / ${feedQuota.unlockedProfileLimit} Free Profiles Unlocked`}
                   </h3>
                   <p className="text-slate-600 text-xs sm:text-sm font-medium max-w-md mx-auto leading-relaxed">
-                    Aapne aaj ke 20 muft rishte dekh liye hain. Naye rishte kal 12:00 AM unlock honge, ya abhi VIP ban kar <span className="text-[#E21E5B] font-bold">Unlimited Profiles</span> unlock karein!
+                    Aapne abhi tak ke <strong className="text-slate-900">{feedQuota.unlockedProfileLimit} free rishte</strong> dekh liye hain. Agle{' '}
+                    <strong className="text-slate-900">{feedQuota.dailyBatchSize} naye rishte</strong>{' '}
+                    ({formatUnlockTimeLabel(feedQuota.unlockAtMs)}) unlock honge — ya abhi VIP ban kar{' '}
+                    <span className="text-[#E21E5B] font-bold">Unlimited Profiles</span> dekhein!
                   </p>
                 </div>
-                
-                {/* 🕒 LIVE TICKING COUNTDOWN TIMER BOX (GLOSSY GOLD DIGITAL) */}
+
+                {/* 🕒 CONTINUOUS LIVE 24-HOUR ROLLING COUNTDOWN TIMER */}
                 <div className="bg-gradient-to-br from-amber-500/10 via-yellow-500/15 to-amber-500/5 p-4 rounded-2xl border-2 border-amber-300/70 max-w-xs mx-auto text-center space-y-1.5 shadow-sm backdrop-blur-xs">
                   <span className="text-[10px] uppercase font-black tracking-widest text-amber-800 block">
-                    Daily Limit Resetting In
+                    Next {feedQuota.dailyBatchSize} Fresh Matches Unlock In
                   </span>
                   <div className="flex items-center justify-center gap-2 text-amber-700 font-mono font-black text-2xl sm:text-3xl tracking-widest">
-                    <LiveCountdownDisplay tab={activeTab} />
+                    <LiveCountdownDisplay
+                      unlockAtMs={feedQuota.unlockAtMs}
+                      onExpired={handleQuotaExpired}
+                    />
                   </div>
+                  <span className="text-[11px] font-bold text-amber-900/80 block">
+                    Unlocks {formatUnlockTimeLabel(feedQuota.unlockAtMs)}
+                  </span>
                 </div>
 
                 <div className="pt-2">
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowSubscriptionModal(true)}
                     className="w-full sm:w-auto px-9 py-4 rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-xl shadow-amber-500/25 hover:shadow-2xl active:scale-95 transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer border border-amber-200"
                   >
                     <Crown size={18} className="fill-slate-950" />
-                    <span>Upgrade to VIP & Unlock All</span>
+                    <span>Upgrade to VIP &amp; Unlock All</span>
                     <ArrowRight size={16} />
                   </button>
                 </div>
