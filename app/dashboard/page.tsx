@@ -489,9 +489,8 @@ export default function VIPCleanDashboardPage() {
   };
 
   const tabs = [
-    { id: 'best-matches', label: 'Top Matches' },
+    { id: 'best-matches', label: 'Best Matches' },
     { id: 'online', label: 'Online Now' },
-    { id: 'premium', label: 'VIP Members' },
   ];
 
   // ⚡ PURE REAL-TIME FILTERING: Unified authoritative presence check
