@@ -98,28 +98,38 @@ export default function VIPCleanDashboardPage() {
   const router = useRouter();
   const { onlineUsers, fetchBulkOnlineStatuses, resolvePresence } = useSignalR();
   const [activeTab, setActiveTab] = useState('best-matches');
-  const [profiles, setProfiles] = useState<any[]>(() => getInitialFeed('best-matches'));
-  const [page, setPage] = useState<number>(() => globalFeedCache['best-matches']?.page || 1);
-  const [hasMore, setHasMore] = useState<boolean>(() =>
-    globalFeedCache['best-matches'] ? globalFeedCache['best-matches'].hasMore : true
-  );
-  const [loading, setLoading] = useState<boolean>(() => getInitialFeed('best-matches').length === 0);
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [page, setPage] = useState<number>(1);
+  const [hasMore, setHasMore] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(true);
   const [fetchingMore, setFetchingMore] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [actionState, setActionState] = useState<{ [key: number]: boolean }>({});
   const [actionTypeState, setActionTypeState] = useState<{ [key: number]: string | null }>({});
 
   // 🔒 24-HOUR ROLLING 20-PROFILE BATCH QUOTA STATE FOR FREE USERS (20 -> 40 -> 60 -> ...)
-  const [isCurrentUserPaid, setIsCurrentUserPaid] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return getClientSubscriptionStatus().isPaid;
+  const [isCurrentUserPaid, setIsCurrentUserPaid] = useState<boolean>(false);
+  const [feedQuota, setFeedQuota] = useState<FeedQuotaState>({
+    isLocked: false,
+    unlockedBatches: 1,
+    unlockedProfileLimit: 20,
+    dailyBatchSize: 20,
+    unlockAtMs: null,
+  });
+
+  // ⚡ Client-only cache hydration after SSR mount (zero hydration mismatch)
+  useEffect(() => {
+    const initialFeed = getInitialFeed('best-matches');
+    if (initialFeed.length > 0) {
+      setProfiles(initialFeed);
+      setPage(globalFeedCache['best-matches']?.page || 1);
+      setHasMore(globalFeedCache['best-matches'] ? globalFeedCache['best-matches'].hasMore : true);
+      setLoading(false);
     }
-    return false;
-  });
-  const [feedQuota, setFeedQuota] = useState<FeedQuotaState>(() => {
-    const initialPaid = typeof window !== "undefined" ? getClientSubscriptionStatus().isPaid : false;
-    return globalFeedCache['best-matches']?.quota || getStoredFeedQuota(initialPaid, 'best-matches');
-  });
+    const initialPaid = getClientSubscriptionStatus().isPaid;
+    setIsCurrentUserPaid(initialPaid);
+    setFeedQuota(globalFeedCache['best-matches']?.quota || getStoredFeedQuota(initialPaid, 'best-matches'));
+  }, []);
 
   const isQuotaActive =
     !isCurrentUserPaid &&
@@ -487,7 +497,7 @@ export default function VIPCleanDashboardPage() {
           toast.error("Session expired.", { id: 'nq-toast' });
           router.push('/');
         } else if (response && !response.success) {
-          // 🔄 Revert optimistic state if interest limit reached or request rejected
+          // 🔄 Revert optimistic state if interest limit reached or request rejected (e.g. Incoming Interest Filters)
           if (type.toUpperCase() === 'INTEREST') {
             setProfiles((prevProfiles) =>
               prevProfiles.map((p) => {
@@ -497,6 +507,9 @@ export default function VIPCleanDashboardPage() {
                 return p;
               })
             );
+          }
+          if (!response.isLimitReached && response.message) {
+            toast.error(response.message, { id: 'nq-toast' });
           }
         }
       } catch (e) {

@@ -29,9 +29,11 @@ import {
   MasterOption 
 } from '@/lib/api';
 import { getAuthToken, syncUserProfilePhoto } from '@/lib/auth';
+import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { clientValidateSingleFace } from '@/lib/faceDetectionClient';
 import ProfileAvatarLoader from '@/components/ProfileAvatarLoader';
 import { resolveMasterText } from '@/lib/masterResolver';
+import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
 
 // Helper for Height conversions
 function cmToFtIn(cm: number): string {
@@ -600,14 +602,16 @@ export default function EditMyProfilePage() {
             PhotoPrivacy: p.photoPrivacy || 'All Members',
           }));
 
-          // Photos
+          // Photos (sort main photo first so slot 0 is always the Main DP)
           if (Array.isArray(g) && g.length > 0) {
-            setPhotos(g.map((item: any, idx: number) => ({
+            const mappedPhotos = g.map((item: any, idx: number) => ({
               photoId: Number(item.photoId || item.PhotoId || 0),
               photoUrl: item.photoUrl || item.PhotoUrl,
               isMain: Boolean(item.isMain ?? item.IsMain ?? (idx === 0)),
               privacy: item.privacy || item.Privacy || 'All Members',
-            })));
+            }));
+            mappedPhotos.sort((a: any, b: any) => (a.isMain === b.isMain ? 0 : a.isMain ? -1 : 1));
+            setPhotos(mappedPhotos.slice(0, 4));
           } else if (p.photoUrl || p.mainPhotoUrl) {
             setPhotos([{
               photoId: 0,
@@ -1674,10 +1678,12 @@ export default function EditMyProfilePage() {
     try {
       const res = await updatePhotoPrivacyApi(privacyValue, token);
       if (res.success || (res as any).Success === 1) {
-        setFormData((prev: any) => ({ ...prev, PhotoPrivacy: privacyValue }));
+        const savedText = res.data?.photoPrivacy || privacyValue;
+        setFormData((prev: any) => ({ ...prev, PhotoPrivacy: savedText }));
+        toast.success("Photo privacy updated!", { id: 'nq-toast' });
         closeSheet();
       } else {
-        toast.error("Failed to update photo privacy.", { id: 'nq-toast' });
+        toast.error(res.message || "Failed to update photo privacy.", { id: 'nq-toast' });
       }
     } catch {
       toast.error("Network error.", { id: 'nq-toast' });
@@ -2039,14 +2045,18 @@ export default function EditMyProfilePage() {
   const activePhotosCount = photos.filter(p => p && p.photoUrl).length;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 pb-28 font-sans selection:bg-[#d91b5c] selection:text-white">
+    <DesktopAccountShell
+      sectionTitle="Edit Biodata"
+      sectionSubtitle="Complete all profile sections to boost your visibility and match quality"
+    >
+      <div className="min-h-screen lg:min-h-0 bg-white lg:bg-transparent text-slate-900 pb-28 lg:pb-0 font-sans selection:bg-[#d91b5c] selection:text-white">
 
-      {/* 🌟 1. 100% FIXED APP BAR AT TOP */}
-      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-100 px-4 py-3 shadow-2xs">
+        {/* 🌟 1. SIGNATURE NIKAH QUBOOL TOP BAR (Mobile Only) */}
+        <header className="lg:hidden fixed top-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-100 px-4 py-3">
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => {
                 if (typeof window !== "undefined") {
                   const last = sessionStorage.getItem('last_browse_page');
@@ -2061,74 +2071,212 @@ export default function EditMyProfilePage() {
                 }
                 router.push('/dashboard/my-profile');
               }}
-              className="w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-95 transition-all shadow-xs shrink-0 cursor-pointer"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 active:scale-95 transition-all shrink-0 cursor-pointer"
               aria-label="Back to profile"
             >
-              <ChevronLeft size={20} className="stroke-[2.5]" />
+              <ChevronLeft size={21} className="stroke-[2.2]" />
             </button>
-            <h1 className="text-base font-bold tracking-tight text-slate-900 truncate">
-              Edit Profile
-            </h1>
+            <div className="min-w-0">
+              <h1 className="text-[16px] font-bold tracking-tight text-slate-900 truncate">
+                Edit Biodata
+              </h1>
+            </div>
           </div>
 
-          <button 
+          <button
             type="button"
             onClick={() => router.push('/dashboard/my-profile')}
-            className="flex items-center gap-1.5 text-xs font-bold text-[#d91b5c] hover:opacity-80 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF1F5] hover:bg-[#FFE3EC] text-xs font-bold text-[#d91b5c] transition-all cursor-pointer"
           >
-            <Eye size={16} className="text-[#d91b5c]" />
-            <span>Preview</span>
+            <Eye size={14} />
+            <span>View Profile</span>
           </button>
         </div>
       </header>
 
-      {/* 🌟 MAIN CONTAINER */}
-      <main className="max-w-lg mx-auto px-4 pt-16 pb-28 space-y-4">
+      {/* 🌟 MAIN EDITORIAL CONTAINER */}
+      <main className="max-w-lg lg:max-w-none mx-auto px-4 lg:px-0 pt-16 lg:pt-0 pb-28 lg:pb-0 space-y-4">
 
-        {/* 🌟 100% COMPLETE PROFILE BADGE PROMPT (Matching Screenshot 6) */}
-        <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white border border-amber-200/60 shadow-xs">
-          <div className="w-6 h-6 rounded-full bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
-            <Star size={13} className="fill-amber-400" />
+        {/* 🌟 SIGNATURE PROFILE READINESS PROGRESS BAR CARD */}
+        <div className="bg-white rounded-[22px] border border-slate-200/80 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-full bg-[#FFF1F5] text-[#d91b5c] flex items-center justify-center shrink-0">
+                <Sparkles size={14} />
+              </span>
+              <div>
+                <span className="text-xs font-extrabold text-slate-900 block leading-tight">
+                  Profile Strength
+                </span>
+                <span className="text-[11px] text-slate-400 font-medium block">
+                  {profileCompletionScore >= 100
+                    ? 'Complete biodata — maximum visibility unlocked!'
+                    : 'Complete your biodata to receive 3x more proposals'}
+                </span>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-rose-50 text-[#d91b5c] text-xs font-black tabular-nums">
+              {profileCompletionScore}%
+            </span>
           </div>
-          <span className="text-xs font-bold text-slate-800">
-            Earn the badge on 100% complete profile. ({profileCompletionScore}%)
-          </span>
+          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#E21E5B] to-[#F43F5E] transition-all duration-500"
+              style={{ width: `${Math.min(100, Math.max(10, profileCompletionScore))}%` }}
+            />
+          </div>
         </div>
 
         {/* ============================================================== */}
-        {/* 🌟 TOP COMPLETION CARDS TRAY (Screenshot 6)                    */}
+        {/* 🌟 TOP COMPLETION CARDS TRAY                                   */}
         {/* ============================================================== */}
         {incompleteCards.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {incompleteCards.map((card) => (
-              <div 
+              <div
                 key={card.key}
                 onClick={card.onAction}
-                className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-[#FFF5F8] to-[#FFF0F4] border border-[#f5b8cc] hover:border-[#d91b5c]/60 shadow-2xs hover:shadow-xs transition-all cursor-pointer flex items-center justify-between group"
+                className="min-w-[190px] p-3.5 rounded-2xl bg-white border border-rose-200/80 hover:border-[#d91b5c] shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-all cursor-pointer flex flex-col justify-between gap-2 shrink-0 group"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[13px] font-bold text-slate-900">
-                      {card.title}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900 truncate">{card.title}</span>
+                  {card.scoreBadge ? (
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FFF1F5] text-[#d91b5c] shrink-0">
+                      {card.scoreBadge}
                     </span>
-                    {card.key === 'verify' && (
-                      <CheckCircle2 size={15} className="text-sky-500 fill-sky-100 shrink-0" />
-                    )}
-                  </div>
-                  <span className="text-xs font-bold text-[#d91b5c] block group-hover:underline">
-                    {card.actionLabel}
-                  </span>
+                  ) : card.key === 'verify' ? (
+                    <CheckCircle2 size={14} className="text-sky-500 shrink-0" />
+                  ) : null}
                 </div>
-
-                {card.scoreBadge && (
-                  <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-white text-[#d91b5c] border border-rose-200 shadow-2xs shrink-0">
-                    {card.scoreBadge}
-                  </span>
-                )}
+                <span className="text-[11px] font-bold text-[#d91b5c] inline-flex items-center gap-0.5 group-hover:underline">
+                  <span>{card.actionLabel}</span>
+                  <ChevronRight size={13} />
+                </span>
               </div>
             ))}
           </div>
         )}
+
+        {/* ============================================================== */}
+        {/* 🌟 UNIQUE HORIZONTAL 4-SLOT PHOTO ALBUM CARD (Opens Gallery)   */}
+        {/* ============================================================== */}
+        <section className="bg-white rounded-[22px] border border-slate-200/80 p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
+                <Camera size={14} />
+              </div>
+              <div>
+                <h2 className="text-[13.5px] font-extrabold text-slate-900 leading-tight">
+                  Photo Album
+                </h2>
+                <span className="text-[10.5px] text-slate-400 font-medium block">
+                  {activePhotosCount} of 4 photos added
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  sessionStorage.setItem('gallery_return_url', '/dashboard/edit-profile');
+                }
+                router.push('/dashboard/gallery?returnUrl=/dashboard/edit-profile');
+              }}
+              className="px-3 py-1.5 rounded-full bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[11px] font-bold text-[#d91b5c] inline-flex items-center gap-0.5 cursor-pointer transition"
+            >
+              <span>Manage</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+
+          {/* 4-Column Portrait Filmstrip (ALL clicks redirect to Gallery) */}
+          <div className="grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map((slotIdx) => {
+              const photo = photos[slotIdx];
+              const goToGallery = () => {
+                if (typeof window !== 'undefined') {
+                  sessionStorage.setItem('gallery_return_url', '/dashboard/edit-profile');
+                }
+                router.push('/dashboard/gallery?returnUrl=/dashboard/edit-profile');
+              };
+
+              if (photo && photo.photoUrl) {
+                const resolved = getOptimizedImageUrl(photo.photoUrl);
+                return (
+                  <button
+                    key={`edit-photo-slot-${slotIdx}`}
+                    type="button"
+                    onClick={goToGallery}
+                    className={`relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 group cursor-pointer focus:outline-none transition-all ${
+                      photo.isMain
+                        ? 'ring-2 ring-[#d91b5c] border border-[#d91b5c]'
+                        : 'border border-slate-200 hover:border-rose-300'
+                    }`}
+                    title="Manage in Photo Gallery"
+                  >
+                    <img
+                      src={resolved}
+                      alt={`Photo ${slotIdx + 1}`}
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
+                      }}
+                    />
+                    {photo.isMain && (
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-[#d91b5c] text-white text-[8px] font-black uppercase tracking-wider shadow-xs">
+                        DP
+                      </span>
+                    )}
+                  </button>
+                );
+              }
+
+              return (
+                <button
+                  key={`edit-photo-empty-${slotIdx}`}
+                  type="button"
+                  onClick={goToGallery}
+                  className="relative aspect-[3/4] rounded-xl border border-dashed border-rose-300 bg-rose-50/20 hover:bg-rose-50/60 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all group"
+                  title="Upload in Photo Gallery"
+                >
+                  <div className="w-7 h-7 rounded-full bg-white border border-rose-200 text-[#d91b5c] flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
+                    <Plus size={14} className="stroke-[2.5]" />
+                  </div>
+                  <span className="text-[9px] font-bold text-slate-400 group-hover:text-[#d91b5c]">
+                    Add
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Minimalist Visibility Bar (Also navigates to Gallery) */}
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                sessionStorage.setItem('gallery_return_url', '/dashboard/edit-profile');
+              }
+              router.push('/dashboard/gallery?returnUrl=/dashboard/edit-profile');
+            }}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-[#FFF5F8] border border-slate-100 hover:border-rose-200/80 flex items-center justify-between text-left transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Lock size={14} className="text-[#d91b5c] shrink-0" />
+              <span className="text-xs text-slate-500 font-medium truncate">
+                Gallery Visibility:{' '}
+                <strong className="text-slate-900 font-bold">
+                  {formData.PhotoPrivacy || 'All Members'}
+                </strong>
+              </span>
+            </div>
+            <span className="text-[11px] font-bold text-[#d91b5c] inline-flex items-center gap-0.5 shrink-0">
+              <span>Change</span>
+              <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+            </span>
+          </button>
+        </section>
 
         {/* ============================================================== */}
         {/* 🌟 ABOUT ME SECTION                                            */}
@@ -2155,7 +2303,7 @@ export default function EditMyProfilePage() {
         </section>
 
         {/* ============================================================== */}
-        {/* 🌟 1. PERSONAL DETAILS SECTION (Screenshot 2)                  */}
+        {/* 🌟 1. PERSONAL DETAILS SECTION                                 */}
         {/* ============================================================== */}
         <section className="space-y-2">
           <div className="flex items-center gap-2 px-1">
@@ -2176,7 +2324,7 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            {/* 2. Profile Created For (Locked - Screenshot 2) */}
+            {/* 2. Profile Created For (Locked) */}
             <div 
               className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
             >
@@ -2190,7 +2338,7 @@ export default function EditMyProfilePage() {
               </div>
             </div>
 
-            {/* 3. Age and Gender (Locked - Screenshot 2) */}
+            {/* 3. Age and Gender (Locked) */}
             <div 
               className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
             >
@@ -2204,7 +2352,7 @@ export default function EditMyProfilePage() {
               </div>
             </div>
 
-            {/* 4. Marital Status (Locked - Screenshot 2) */}
+            {/* 4. Marital Status (Locked) */}
             <div 
               className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
             >
@@ -2218,7 +2366,7 @@ export default function EditMyProfilePage() {
               </div>
             </div>
 
-            {/* 5. Sect (Locked - Screenshot 2) */}
+            {/* 5. Sect (Locked) */}
             <div 
               className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
             >
@@ -2324,11 +2472,10 @@ export default function EditMyProfilePage() {
         <section className="space-y-2">
           <div className="flex items-center gap-2 px-1">
             <GraduationCap size={18} className="text-slate-800" />
-            <h2 className="text-sm font-black text-slate-900">Education & Career</h2>
+            <h2 className="text-sm font-black text-slate-900">Education &amp; Career</h2>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
-            {/* 1. Education */}
             <div 
               onClick={() => openOptionSheet('Select education', 'Education', formData.Education, educationOpts)}
               className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2340,7 +2487,6 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            {/* 2. College Name */}
             <div 
               onClick={() => openTextInputSheet("College / University", "Enter your college or university name", "CollegeName", formData.CollegeName, "e.g. Aligarh Muslim University", 100)}
               className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2352,7 +2498,6 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            {/* 3. Employed In */}
             <div 
               onClick={() => openOptionSheet('Employed In', 'EmployedIn', formData.EmployedIn, sectorOpts)}
               className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2364,7 +2509,6 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            {/* 4. Occupation */}
             <div 
               onClick={() => openOptionSheet('Select Profession', 'Occupation', formData.Occupation, occupationOpts)}
               className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2376,7 +2520,6 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            {/* 5. Annual Income */}
             <div 
               onClick={openIncomeSheet}
               className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2401,7 +2544,6 @@ export default function EditMyProfilePage() {
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
-              {/* Family Type */}
               {Boolean(formData.FamilyType) && (
                 <div 
                   onClick={() => openOptionSheet('Family Type', 'FamilyType', formData.FamilyType, familyTypeOpts)}
@@ -2415,7 +2557,6 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
-              {/* Family Status */}
               {Boolean(formData.FamilyStatus) && (
                 <div 
                   onClick={() => openOptionSheet('Family Status', 'FamilyStatus', formData.FamilyStatus, familyStatusOpts)}
@@ -2429,7 +2570,6 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
-              {/* Native Location */}
               {Boolean(formData.NativeLocation) && (
                 <div 
                   onClick={() => openLocationSheet('NativeLocation')}
@@ -2443,35 +2583,32 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
-              {/* Father's Occupation */}
               {Boolean(formData.FatherOccupation && formData.FatherOccupation !== 'None') && (
                 <div 
                   onClick={() => openOptionSheet("Select Father's Profession", "FatherOccupation", formData.FatherOccupation, parentOccupationOpts)}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
                 >
                   <div>
-                    <span className="text-[13px] font-bold text-slate-900 block">Father's Occupation</span>
+                    <span className="text-[13px] font-bold text-slate-900 block">Father&apos;s Occupation</span>
                     <span className="text-xs mt-0.5 block">{renderLabel(getMasterLabel('PARENT_OCCUPATIONS', formData.FatherOccupation) || formData.FatherOccupation, "Select Occupation")}</span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </div>
               )}
 
-              {/* Mother's Occupation */}
               {Boolean(formData.MotherOccupation && formData.MotherOccupation !== 'None') && (
                 <div 
                   onClick={() => openOptionSheet("Select Mother's Profession", "MotherOccupation", formData.MotherOccupation, parentOccupationOpts)}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
                 >
                   <div>
-                    <span className="text-[13px] font-bold text-slate-900 block">Mother's Occupation</span>
+                    <span className="text-[13px] font-bold text-slate-900 block">Mother&apos;s Occupation</span>
                     <span className="text-xs mt-0.5 block">{renderLabel(getMasterLabel('PARENT_OCCUPATIONS', formData.MotherOccupation) || formData.MotherOccupation, "Select Occupation")}</span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </div>
               )}
 
-              {/* Brothers */}
               {(formData.TotalBrothers !== undefined && formData.TotalBrothers !== null) && (
                 <div 
                   onClick={openCountersSheet}
@@ -2489,7 +2626,6 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
-              {/* Sisters */}
               {(formData.TotalSisters !== undefined && formData.TotalSisters !== null) && (
                 <div 
                   onClick={openCountersSheet}
@@ -2596,7 +2732,7 @@ export default function EditMyProfilePage() {
           <section className="space-y-2">
             <div className="flex items-center gap-2 px-1">
               <Activity size={18} className="text-slate-800" />
-              <h2 className="text-sm font-black text-slate-900">Lifestyle & Interests</h2>
+              <h2 className="text-sm font-black text-slate-900">Lifestyle &amp; Interests</h2>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
@@ -2645,7 +2781,7 @@ export default function EditMyProfilePage() {
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
                 >
                   <div>
-                    <span className="text-[13px] font-bold text-slate-900 block">Sports & Fitness</span>
+                    <span className="text-[13px] font-bold text-slate-900 block">Sports &amp; Fitness</span>
                     <span className="text-xs mt-0.5 block">{renderLabel(formData.Sports, "Choose Sports")}</span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
@@ -4338,6 +4474,7 @@ export default function EditMyProfilePage() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </DesktopAccountShell>
   );
 }

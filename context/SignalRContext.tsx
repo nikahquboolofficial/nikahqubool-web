@@ -44,6 +44,16 @@ export const useSignalR = () => useContext(SignalRContext);
 export const playMessageChime = () => {
   try {
     if (typeof window === "undefined") return;
+    // Honor user's Alert & Reminder Controls (Sound & App Push toggles)
+    try {
+      const savedPrefs = localStorage.getItem("user_notif_prefs");
+      if (savedPrefs) {
+        const parsed = JSON.parse(savedPrefs);
+        if (parsed.soundAlerts === false || parsed.appNotif === false) {
+          return;
+        }
+      }
+    } catch {}
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
@@ -196,9 +206,31 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
+    let initStartTimer: any = null;
     let retryTimer: any = null;
     let tokenPollTimer: any = null;
     let heartbeatInterval: any = null;
+    let startPromise: Promise<void> | null = null;
+
+    // 🔇 Custom SignalR logger: suppresses harmless unmount/StrictMode negotiation abort noise
+    // so Next.js dev overlay doesn't flash false red errors during route transitions.
+    const quietLogger: signalR.ILogger = {
+      log(logLevel: signalR.LogLevel, message: string) {
+        if (logLevel < signalR.LogLevel.Error) return;
+        const msg = String(message || "");
+        if (
+          msg.includes("stopped during negotiation") ||
+          msg.includes("AbortError") ||
+          msg.includes("Failed to start the connection") ||
+          msg.includes("WebSocket closed with status code")
+        ) {
+          return;
+        }
+        if (process.env.NODE_ENV === "development") {
+          console.warn("[SignalR]", msg);
+        }
+      },
+    };
 
     // 🔒 Bulletproof SignalR Setup with Automatic Fallbacks & Infinite Reconnects
     const conn = new signalR.HubConnectionBuilder()
@@ -206,7 +238,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
         accessTokenFactory: () => getAuthToken() || "",
         transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.ServerSentEvents | signalR.HttpTransportType.LongPolling
       })
-      .configureLogging(process.env.NODE_ENV === 'development' ? signalR.LogLevel.Warning : signalR.LogLevel.None)
+      .configureLogging(quietLogger)
       .withAutomaticReconnect([0, 1000, 2000, 4000, 8000, 15000, 30000])
       .build();
 
@@ -317,15 +349,20 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
 
       if (conn.state === signalR.HubConnectionState.Disconnected) {
         try {
-          await conn.start();
-          if (isMounted) {
-            setIsConnected(true);
-            connRef.current = conn;
-            setConnection(conn);
-            conn.invoke("JoinPersonalGroup").catch(() => {});
-            conn.invoke("HeartbeatPing").catch(() => {});
+          startPromise = conn.start();
+          await startPromise;
+          startPromise = null;
+          if (!isMounted) {
+            conn.stop().catch(() => {});
+            return;
           }
+          setIsConnected(true);
+          connRef.current = conn;
+          setConnection(conn);
+          conn.invoke("JoinPersonalGroup").catch(() => {});
+          conn.invoke("HeartbeatPing").catch(() => {});
         } catch {
+          startPromise = null;
           if (isMounted) {
             setIsConnected(false);
             clearTimeout(retryTimer);
@@ -335,7 +372,8 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    startConnection();
+    // Slight defer prevents React StrictMode double-mount from starting & immediately aborting negotiate
+    initStartTimer = setTimeout(startConnection, 80);
 
     // 💓 Regular Heartbeat Ping over existing WebSocket (Every 25s -> 0 HTTP requests, keeps RAM fresh)
     heartbeatInterval = setInterval(() => {
@@ -359,6 +397,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       isMounted = false;
+      clearTimeout(initStartTimer);
       clearTimeout(retryTimer);
       clearTimeout(tokenPollTimer);
       clearInterval(heartbeatInterval);
@@ -367,7 +406,9 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       conn.off("UserStatusChanged");
       conn.off("UserTyping");
       conn.off("ReceiveMessage");
-      if (conn.state !== signalR.HubConnectionState.Disconnected) {
+      if (startPromise) {
+        startPromise.then(() => conn.stop().catch(() => {})).catch(() => {});
+      } else if (conn.state !== signalR.HubConnectionState.Disconnected) {
         conn.stop().catch(() => {});
       }
     };

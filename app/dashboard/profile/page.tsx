@@ -43,22 +43,7 @@ import { getAuthToken } from '@/lib/auth';
 export default function ProfileDetailPage() {
   const router = useRouter();
   const { fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
-  const [profileData, setProfileData] = useState<any>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlId = Number(urlParams.get('userId') || urlParams.get('id') || urlParams.get('targetUserId') || 0);
-      const preview = sessionStorage.getItem("viewing_profile_target") || localStorage.getItem("viewing_profile_target");
-      if (preview) {
-        const parsed = JSON.parse(preview);
-        const parsedId = Number(parsed.userId || parsed.UserId || parsed.targetUserId || 0);
-        if (!urlId || parsedId === urlId) {
-          return parsed;
-        }
-      }
-    } catch (e) {}
-    return null;
-  });
+  const [profileData, setProfileData] = useState<any>(null);
   const [gallery, setGallery] = useState<any[]>([]);
   const [preferences, setPreferences] = useState<any>(null);
   const [masterStates, setMasterStates] = useState<any[]>([]);
@@ -144,8 +129,9 @@ export default function ProfileDetailPage() {
     prefNamazList.length > 0 ||
     prefHijabBeardList.length > 0
   );
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const urlId = Number(urlParams.get('userId') || urlParams.get('id') || urlParams.get('targetUserId') || 0);
@@ -154,12 +140,12 @@ export default function ProfileDetailPage() {
         const parsed = JSON.parse(preview);
         const parsedId = Number(parsed.userId || parsed.UserId || parsed.targetUserId || 0);
         if (!urlId || parsedId === urlId) {
-          return false;
+          setProfileData((prev: any) => prev || parsed);
+          setLoading(false);
         }
       }
     } catch (e) {}
-    return true;
-  });
+  }, []);
   const [currentUserData, setCurrentUserData] = useState<any>(null);
   const [contactData, setContactData] = useState<{ mobile: string; email: string } | null>(null);
   const [contactQuota, setContactQuota] = useState<{ total: number; used: number; remaining: number } | null>(null);
@@ -407,13 +393,21 @@ export default function ProfileDetailPage() {
       handleInteractionApiCall(targetId, 'CONTACT_VIEW', 'VIEWED', token).catch(() => {});
     } else {
       const msg = String(res.message || '').toLowerCase();
-      // If server returned quota exhausted / limit reached: strictly no red toast error, show modal popup
-      if (msg.includes('quota') || msg.includes('limit') || msg.includes('contact') || msg.includes('exhaust') || msg.includes('upgrade') || msg.includes('subscription')) {
-        setSubscriptionModalTitle("Contact View Limit Reached");
-        setSubscriptionModalSubtitle("You have used all available contact views included in your current subscription. Please upgrade your package to unlock more verified contact numbers.");
+      // Only show Upgrade/Limit popup for genuine quota/subscription/expiry errors — NEVER for generic 500 server errors!
+      const isQuotaOrSubError =
+        msg.includes('quota') ||
+        msg.includes('limit') ||
+        msg.includes('exhaust') ||
+        msg.includes('upgrade') ||
+        msg.includes('subscription') ||
+        msg.includes('expired') ||
+        msg.includes('vip');
+      if (isQuotaOrSubError) {
+        setSubscriptionModalTitle(msg.includes('expired') || msg.includes('vip') || msg.includes('subscription') ? "VIP Membership Required" : "Contact View Limit Reached");
+        setSubscriptionModalSubtitle(res.message || "Please upgrade your package to unlock more verified contact numbers.");
         setShowSubscriptionModal(true);
       } else {
-        toast.error(res.message || "Failed to unlock contact details.", { id: 'nq-toast' });
+        toast.error(res.message || "Failed to unlock contact details. Please try again.", { id: 'nq-toast' });
       }
     }
   };
@@ -996,16 +990,17 @@ export default function ProfileDetailPage() {
   }
 
   // Photo privacy condition
+  const photoPrivacyIdNum = Number(profileData.photoPrivacyId ?? profileData.PhotoPrivacyId ?? 0);
   let isPhotoHidden = false;
   if (!isOwnProfile) {
     if (isPhotoReqAccepted) {
       isPhotoHidden = false;
-    } else if (privacyClean.includes('approved')) {
+    } else if (photoPrivacyIdNum === 3 || privacyClean.includes('approve') || privacyClean.includes('request') || privacyClean.includes('private') || privacyClean.includes('protect')) {
       isPhotoHidden = true;
-    } else if (privacyClean.includes('premium')) {
+    } else if (photoPrivacyIdNum === 2 || privacyClean.includes('premium') || privacyClean.includes('vip')) {
       isPhotoHidden = !isUserPaid;
     } else {
-      isPhotoHidden = false;
+      isPhotoHidden = Boolean(profileData.isPhotoHidden ?? profileData.IsPhotoHidden ?? false);
     }
   }
 
@@ -1038,268 +1033,447 @@ export default function ProfileDetailPage() {
   const isShortlisted = Boolean(profileData.isShortlisted || profileData.IsShortlisted);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 w-full relative selection:bg-[#E21E5B] selection:text-white pb-32">
+    <div className="min-h-screen bg-white lg:bg-[#F9F8FA] font-sans text-slate-900 w-full relative selection:bg-[#E21E5B] selection:text-white pb-32 lg:pb-16">
 
-      <div className="max-w-3xl mx-auto md:py-6 md:px-4 space-y-4">
-        
-        {/* 🖼️ HERO PROFILE PHOTO CONTAINER */}
-        <div className="relative w-full rounded-b-3xl md:rounded-3xl overflow-hidden bg-slate-950 shadow-lg border border-slate-200">
-          
-          {/* HEADER NAV BAR (BACK BUTTON & 3-DOT MENU) */}
-          <div className="absolute top-4 inset-x-4 z-30 flex items-center justify-between pointer-events-auto">
+      <div className="max-w-3xl lg:max-w-[1200px] mx-auto md:py-6 lg:pt-20 md:px-4 lg:px-6 space-y-4">
+
+        {/* DESKTOP BREADCRUMB & QUICK ACTIONS BAR (HIDDEN ON MOBILE) */}
+        <div className="hidden lg:flex items-center justify-between bg-white rounded-2xl border border-slate-200/80 px-5 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={() => router.push('/dashboard')}
+              className="hover:text-[#d91b5c] font-semibold cursor-pointer transition"
+            >
+              Home
+            </button>
+            <span className="text-slate-300">/</span>
             <button
               type="button"
               onClick={handleBack}
-              className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-transform duration-100 active:scale-95 touch-manipulation select-none"
-              aria-label="Back"
+              className="hover:text-[#d91b5c] font-semibold cursor-pointer transition"
             >
-              <ChevronLeft size={20} className="stroke-[2.5]" />
+              Matches
             </button>
+            <span className="text-slate-300">/</span>
+            <span className="font-bold text-slate-800">{fullName}</span>
+            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">
+              {profileMemberId}
+            </span>
+          </div>
 
-            <div className="flex items-center gap-2">
-              {/* 📄 Sleek Top Header Biodata PDF Button */}
-              <button 
-                type="button"
-                onClick={() => setShowBiodataModal(true)}
-                className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-all active:scale-90"
-                title="Download Islamic Biodata (PDF)"
-                aria-label="Download Biodata"
-              >
-                <Printer size={18} className="text-white" />
-              </button>
-
-              <div className="relative">
-                <button 
-                  onClick={() => setShowThreeDotMenu(!showThreeDotMenu)}
-                  className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-all active:scale-90"
-                  aria-label="More Options"
-                >
-                  <MoreVertical size={20} />
-                </button>
-
-              <AnimatePresence>
-                {showThreeDotMenu && (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9, y: -10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: -10 }}
-                    className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 overflow-hidden"
-                  >
-                    <button 
-                      onClick={handleShareProfile}
-                      className="w-full px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-[#E21E5B] flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
-                    >
-                      <Share2 size={16} className="text-[#E21E5B]" />
-                      <div>
-                        <span>Share Profile</span>
-                        <span className="block text-[10px] text-slate-400 font-normal">ID: {profileMemberId}</span>
-                      </div>
-                    </button>
-
-                    <button 
-                      onClick={() => {
-                        setShowThreeDotMenu(false);
-                        setShowBiodataModal(true);
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-xs font-bold text-stone-800 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
-                    >
-                      <Printer size={16} className="text-amber-700" />
-                      <div>
-                        <span>Download Biodata (PDF)</span>
-                        <span className="block text-[10px] text-stone-400 font-normal">Official Islamic Format</span>
-                      </div>
-                    </button>
-
-                    <button 
-                      onClick={handleReportUser}
-                      className="w-full px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
-                    >
-                      <Flag size={16} className="text-amber-500" />
-                      <span>Report Profile</span>
-                    </button>
-
-                    <button 
-                      onClick={handleBlockUser}
-                      className="w-full px-4 py-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                    >
-                      <Ban size={16} className="text-rose-600" />
-                      <span>Block Profile</span>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowBiodataModal(true)}
+              className="px-3.5 py-1.5 rounded-full bg-[#FFF5F8] hover:bg-[#FFE3EC] border border-rose-200/80 text-[#d91b5c] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Printer size={14} />
+              <span>Biodata PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleShareProfile}
+              className="px-3.5 py-1.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Share2 size={14} />
+              <span>Share</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleReportUser}
+              className="p-2 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200/80 text-slate-600 hover:text-amber-600 cursor-pointer transition"
+              title="Report Profile"
+            >
+              <Flag size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={handleBlockUser}
+              className="p-2 rounded-full bg-slate-50 hover:bg-rose-50 border border-slate-200/80 text-slate-600 hover:text-rose-600 cursor-pointer transition"
+              title="Block Profile"
+            >
+              <Ban size={14} />
+            </button>
           </div>
         </div>
 
-          {/* MAIN PHOTO FRAME */}
-          <div 
-            onClick={() => !isPhotoHidden && setShowPhotoModal(true)}
-            className="relative aspect-[4/5] md:aspect-[16/10] w-full bg-slate-950 cursor-pointer overflow-hidden"
-          >
-            <img 
-              src={currentPhotoSrc}
-              alt={fullName}
-              className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-2xl scale-110 opacity-60' : ''}`}
-            />
+        {/* 2-COLUMN DESKTOP WORKSPACE (Mobile renders vertical single-column unchanged) */}
+        <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start space-y-4 lg:space-y-0">
 
-            {/* PHOTO COUNT BADGE + DIRECT MULTI-IMAGE ARROWS & DOTS */}
-            {!isPhotoHidden && (
-              <>
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowPhotoModal(true);
-                  }}
-                  className="absolute top-4 right-28 z-30 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md text-white flex items-center gap-1.5 border border-white/20 shadow-md cursor-pointer transition-all text-xs font-bold"
-                  title="View Full Photo Gallery"
+          {/* LEFT STICKY PHOTO & DESKTOP ACTIONS COLUMN */}
+          <div className="lg:col-span-5 lg:sticky lg:top-[80px] space-y-4">
+
+            {/* 🖼️ HERO PROFILE PHOTO CONTAINER */}
+            <div className="relative w-full rounded-b-3xl md:rounded-3xl overflow-hidden bg-slate-950 shadow-lg border border-slate-200">
+              
+              {/* MOBILE HEADER NAV BAR (HIDDEN ON DESKTOP) */}
+              <div className="lg:hidden absolute top-4 inset-x-4 z-30 flex items-center justify-between pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-transform duration-100 active:scale-95 touch-manipulation select-none"
+                  aria-label="Back"
                 >
-                  <Camera size={14} />
-                  <span>{activePhotoIndex + 1} / {allPhotos.length}</span>
+                  <ChevronLeft size={20} className="stroke-[2.5]" />
                 </button>
 
-                {allPhotos.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActivePhotoIndex((prev) => (prev > 0 ? prev - 1 : allPhotos.length - 1));
-                      }}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center cursor-pointer transition-all active:scale-90"
-                      aria-label="Previous photo"
+                <div className="flex items-center gap-2">
+                  <button 
+                    type="button"
+                    onClick={() => setShowBiodataModal(true)}
+                    className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-all active:scale-90"
+                    title="Download Islamic Biodata (PDF)"
+                    aria-label="Download Biodata"
+                  >
+                    <Printer size={18} className="text-white" />
+                  </button>
+
+                  <div className="relative">
+                    <button 
+                      onClick={() => setShowThreeDotMenu(!showThreeDotMenu)}
+                      className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-all active:scale-90"
+                      aria-label="More Options"
                     >
-                      <ChevronLeft size={20} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActivePhotoIndex((prev) => (prev < allPhotos.length - 1 ? prev + 1 : 0));
-                      }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center cursor-pointer transition-all active:scale-90"
-                      aria-label="Next photo"
-                    >
-                      <ChevronRight size={20} />
+                      <MoreVertical size={20} />
                     </button>
 
-                    {/* Story-style sleek progress dots at top */}
-                    <div className="absolute top-1.5 inset-x-4 z-30 flex items-center gap-1.5 pointer-events-none">
-                      {allPhotos.map((_, i) => (
-                        <div
-                          key={i}
-                          className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-                            i === activePhotoIndex ? 'bg-white shadow-xs' : 'bg-white/35'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                  <AnimatePresence>
+                    {showThreeDotMenu && (
+                      <motion.div 
+                        initial={{ opacity: 0, scale: 0.9, y: -10 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: -10 }}
+                        className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 overflow-hidden"
+                      >
+                        <button 
+                          onClick={handleShareProfile}
+                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-[#E21E5B] flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
+                        >
+                          <Share2 size={16} className="text-[#E21E5B]" />
+                          <div>
+                            <span>Share Profile</span>
+                            <span className="block text-[10px] text-slate-400 font-normal">ID: {profileMemberId}</span>
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => {
+                            setShowThreeDotMenu(false);
+                            setShowBiodataModal(true);
+                          }}
+                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-stone-800 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
+                        >
+                          <Printer size={16} className="text-amber-700" />
+                          <div>
+                            <span>Download Biodata (PDF)</span>
+                            <span className="block text-[10px] text-stone-400 font-normal">Official Islamic Format</span>
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={handleReportUser}
+                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
+                        >
+                          <Flag size={16} className="text-amber-500" />
+                          <span>Report Profile</span>
+                        </button>
+
+                        <button 
+                          onClick={handleBlockUser}
+                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Ban size={16} className="text-rose-600" />
+                          <span>Block Profile</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+
+              {/* MAIN PHOTO FRAME */}
+              <div 
+                onClick={() => !isPhotoHidden && setShowPhotoModal(true)}
+                className="relative aspect-[4/5] md:aspect-[16/10] lg:aspect-[4/4.6] w-full bg-slate-950 cursor-pointer overflow-hidden"
+              >
+                <img 
+                  src={currentPhotoSrc}
+                  alt={fullName}
+                  className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[22px] scale-115 select-none pointer-events-none' : ''}`}
+                />
+
+                {/* PHOTO COUNT BADGE + DIRECT MULTI-IMAGE ARROWS & DOTS */}
+                {!isPhotoHidden && (
+                  <>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowPhotoModal(true);
+                      }}
+                      className="absolute top-4 right-28 lg:right-4 z-30 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md text-white flex items-center gap-1.5 border border-white/20 shadow-md cursor-pointer transition-all text-xs font-bold"
+                      title="View Full Photo Gallery"
+                    >
+                      <Camera size={14} />
+                      <span>{activePhotoIndex + 1} / {allPhotos.length}</span>
+                    </button>
+
+                    {allPhotos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActivePhotoIndex((prev) => (prev > 0 ? prev - 1 : allPhotos.length - 1));
+                          }}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center cursor-pointer transition-all active:scale-90"
+                          aria-label="Previous photo"
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActivePhotoIndex((prev) => (prev < allPhotos.length - 1 ? prev + 1 : 0));
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 flex items-center justify-center cursor-pointer transition-all active:scale-90"
+                          aria-label="Next photo"
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+
+                        {/* Story-style sleek progress dots at top */}
+                        <div className="absolute top-1.5 inset-x-4 z-30 flex items-center gap-1.5 pointer-events-none">
+                          {allPhotos.map((_, i) => (
+                            <div
+                              key={i}
+                              className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                                i === activePhotoIndex ? 'bg-white shadow-xs' : 'bg-white/35'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
-              </>
-            )}
 
-            {/* PHOTO HIDDEN PRIVACY BADGE */}
-            {isPhotoHidden && (
-              <div 
-                onClick={(e) => e.stopPropagation()} 
-                className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-black/60 backdrop-blur-md text-white space-y-3 cursor-default"
-              >
-                <div className="w-14 h-14 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300">
-                  <Lock size={26} />
-                </div>
-                <div className="space-y-1 max-w-sm">
-                  <h4 className="font-bold text-base">Photo is Protected</h4>
-                  <p className="text-xs text-slate-300">This member has kept photos private. Send a request to view.</p>
-                </div>
-                {isPhotoReqSent ? (
-                  <div className="px-5 py-2.5 bg-emerald-50 border border-emerald-400 text-emerald-700 font-bold text-xs rounded-full shadow-lg flex items-center gap-1.5">
-                    <CheckCircle2 size={16} className="text-emerald-600" />
-                    <span>✓ Photo Request Sent</span>
-                  </div>
-                ) : (
-                  <button
-                    onClick={(e) => handleInteraction(e, 'PHOTO_REQUEST', 'PENDING')}
-                    disabled={actionLoading}
-                    className="px-6 py-2.5 bg-[#E21E5B] hover:bg-[#c2154b] text-white font-bold text-xs rounded-full shadow-lg transition-all cursor-pointer flex items-center gap-2 active:scale-95"
+                {/* PHOTO HIDDEN — CLEAN MINIMALIST CENTERED PILL */}
+                {isPhotoHidden && (
+                  <div 
+                    onClick={(e) => e.stopPropagation()} 
+                    className="absolute inset-0 z-20 flex items-center justify-center p-6 cursor-default"
                   >
-                    {actionLoading && actionLoadingType === 'PHOTO_REQUEST' ? (
-                      <Loader2 size={15} className="animate-spin text-white" />
+                    {isPhotoReqSent ? (
+                      <div className="px-6 py-2.5 bg-slate-900/85 backdrop-blur-md text-white font-semibold text-xs sm:text-sm rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.28)] select-none">
+                        Photo request sent
+                      </div>
                     ) : (
-                      <Camera size={15} />
+                      <button
+                        type="button"
+                        onClick={(e) => handleInteraction(e, 'PHOTO_REQUEST', 'PENDING')}
+                        disabled={actionLoading}
+                        className="px-7 py-2.5 bg-white hover:bg-rose-50 text-[#E21E5B] font-bold text-xs sm:text-sm rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.22)] transition-all cursor-pointer flex items-center gap-2 active:scale-95 disabled:opacity-70"
+                      >
+                        {actionLoading && actionLoadingType === 'PHOTO_REQUEST' && (
+                          <Loader2 size={15} className="animate-spin text-[#E21E5B]" />
+                        )}
+                        <span>Request Photo</span>
+                      </button>
                     )}
-                    <span>Request Photo</span>
-                  </button>
+                  </div>
                 )}
-              </div>
-            )}
 
-            {/* GRADIENT OVERLAY */}
-            <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent pointer-events-none z-20" />
+                {/* GRADIENT OVERLAY */}
+                <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent pointer-events-none z-20" />
 
-            {/* CANDIDATE INFO OVERLAY */}
-            <div className="absolute bottom-4 inset-x-5 z-30 text-white pointer-events-none space-y-1">
-              <div className="flex items-center gap-2">
-                {isOnline && (
-                  <span className="flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Online</span>
-                  </span>
-                )}
-              </div>
+                {/* CANDIDATE INFO OVERLAY */}
+                <div className="absolute bottom-4 inset-x-5 z-30 text-white pointer-events-none space-y-1">
+                  <div className="flex items-center gap-2">
+                    {isOnline && (
+                      <span className="flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Online</span>
+                      </span>
+                    )}
+                  </div>
 
-              <div className="flex items-center gap-2 flex-wrap drop-shadow-md">
-                <h2 className="font-serif font-bold text-2xl md:text-3xl tracking-wide flex items-center gap-2">
-                  <span>{fullName}, {displayAge}</span>
-                </h2>
-                <div className="flex items-center gap-1.5 pointer-events-auto">
-                  <ProfileStatusIcons isVerified={isVerified} isPremium={isPremium} size={22} />
-                  
-
+                  <div className="flex items-center gap-2 flex-wrap drop-shadow-md">
+                    <h2 className="font-serif font-bold text-2xl md:text-3xl tracking-wide flex items-center gap-2">
+                      <span>{fullName}, {displayAge}</span>
+                    </h2>
+                    <div className="flex items-center gap-1.5 pointer-events-auto">
+                      <ProfileStatusIcons isVerified={isVerified} isPremium={isPremium} size={22} />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* 🚀 HORIZONTAL UNDERLINE TABS BAR (STICKY WITH SCROLL-SPY) */}
-        {availableTabs.length > 0 && (
-          <div className="sticky top-0 z-40 bg-white border-b border-slate-200 px-4 py-0 shadow-xs -mx-2 md:mx-0 md:rounded-2xl transition-all">
-            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar scroll-smooth">
-              {availableTabs.map((tab) => {
-                const isActive = activeTabId === tab.id;
-                return (
+            {/* DESKTOP PHOTO THUMBNAILS FILMSTRIP (HIDDEN ON MOBILE) */}
+            {!isPhotoHidden && allPhotos.length > 1 && (
+              <div className="hidden lg:grid grid-cols-4 gap-2 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                {allPhotos.slice(0, 4).map((pItem, idx) => (
                   <button
-                    key={tab.id}
-                    onClick={() => scrollToSection(tab.id)}
-                    className={`py-3 text-sm whitespace-nowrap transition-all duration-200 cursor-pointer border-b-2 font-bold ${
-                      isActive
-                        ? 'border-[#E21E5B] text-[#E21E5B]'
-                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                    key={idx}
+                    type="button"
+                    onClick={() => setActivePhotoIndex(idx)}
+                    className={`relative aspect-square rounded-xl overflow-hidden border-2 transition cursor-pointer ${
+                      activePhotoIndex === idx
+                        ? 'border-[#E21E5B] shadow-sm'
+                        : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
-                    {tab.label}
+                    <img
+                      src={getOptimizedImageUrl(pItem.photoUrl, profileData.userId, profileData.gender)}
+                      alt={`Photo ${idx + 1}`}
+                      className="w-full h-full object-cover object-top"
+                    />
                   </button>
-                );
-              })}
+                ))}
+              </div>
+            )}
+
+            {/* DESKTOP STICKY PROFILE ACTION BAR (HIDDEN ON MOBILE) */}
+            <div className="hidden lg:block bg-white rounded-3xl p-5 border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.03)] space-y-4">
+              {isInterestReceived ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'DECLINED')}
+                    disabled={actionLoading}
+                    className="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <X size={16} />
+                    <span>Decline</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
+                    disabled={actionLoading}
+                    className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-sm"
+                  >
+                    <Check size={16} />
+                    <span>Accept Interest</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2.5">
+                  {!isConnected && (
+                    isInterestSent ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
+                        disabled={actionLoading}
+                        className="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition"
+                      >
+                        <RotateCcw size={15} />
+                        <span>Withdraw Interest</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => handleInteraction(e, 'INTEREST', 'PENDING')}
+                        disabled={actionLoading}
+                        className="flex-1 py-3 px-4 rounded-xl bg-[#E21E5B] hover:bg-[#C9184F] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-sm"
+                      >
+                        <Heart size={16} className="fill-white" />
+                        <span>Send Interest</span>
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleInitiateChat}
+                    disabled={actionLoading}
+                    className="flex-1 py-3 px-4 rounded-xl bg-[#5B52F5] hover:bg-[#4C43E8] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-sm"
+                  >
+                    <MessageCircle size={16} className="fill-white" />
+                    <span>Message</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleInteraction(e, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
+                    disabled={actionLoading}
+                    className={`p-3 rounded-xl border transition cursor-pointer ${
+                      isShortlisted
+                        ? 'bg-amber-400 border-amber-300 text-slate-950'
+                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
+                    title={isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                  >
+                    <Bookmark size={17} className={isShortlisted ? 'fill-slate-950' : ''} />
+                  </button>
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>
+                  Profile ID: <strong className="font-mono text-slate-800">{profileMemberId}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const liveShareUrl = `https://nikahqubool.in/dashboard/profile?userId=${targetUserIdNum}`;
+                    if (navigator.clipboard) navigator.clipboard.writeText(liveShareUrl);
+                  }}
+                  className="inline-flex items-center gap-1 text-[#d91b5c] font-semibold hover:underline cursor-pointer"
+                >
+                  <Copy size={13} />
+                  <span>Copy Link</span>
+                </button>
+              </div>
             </div>
           </div>
-        )}
 
-        {/* 📋 PROFILE SECTIONS STACK */}
-        <div className="space-y-4 px-2 md:px-0">
+          {/* RIGHT SCROLLABLE BIODATA COLUMN */}
+          <div className="lg:col-span-7 space-y-4 min-w-0">
 
-          {/* 1. 👤 BASIC DETAILS (FIRST IN ORDER AS PER USER SCREENSHOT 1) */}
-          <section id="section-basic" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-4 scroll-mt-20">
-            <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Basic Details</h3>
-            <div className="space-y-3 pt-1">
+            {/* 🚀 HORIZONTAL UNDERLINE TABS BAR (STICKY WITH SCROLL-SPY) */}
+            {availableTabs.length > 0 && (
+              <div className="sticky top-0 lg:top-[64px] z-30 bg-white border-b border-slate-200 px-4 py-0 shadow-xs -mx-2 md:mx-0 md:rounded-2xl transition-all">
+                <div className="flex items-center gap-6 overflow-x-auto no-scrollbar scroll-smooth">
+                  {availableTabs.map((tab) => {
+                    const isActive = activeTabId === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => scrollToSection(tab.id)}
+                        className={`py-3 text-sm whitespace-nowrap transition-all duration-200 cursor-pointer border-b-2 font-bold ${
+                          isActive
+                            ? 'border-[#E21E5B] text-[#E21E5B]'
+                            : 'border-transparent text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 📋 PROFILE SECTIONS STACK */}
+            <div className="space-y-4 px-2 md:px-0">
+
+          {/* 1. 👤 BASIC DETAILS */}
+          <section id="section-basic" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
+            <div className="flex items-center gap-2">
+              <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+              <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Basic Details</h3>
+            </div>
+            <div className="space-y-3 pt-0.5">
               {/* Marital Status */}
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                  <HeartHandshake size={18} />
+                <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                  <HeartHandshake size={16} />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                  <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                     {maritalStatus || "Never Married"}
                   </span>
                 </div>
@@ -1308,11 +1482,11 @@ export default function ProfileDetailPage() {
               {/* Height */}
               {(profileData.height || profileData.Height) && (
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    <Ruler size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Ruler size={16} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                       {profileData.height || profileData.Height}
                     </span>
                   </div>
@@ -1322,11 +1496,11 @@ export default function ProfileDetailPage() {
               {/* Location */}
               {((profileData.currentCityName || profileData.CurrentCityName || profileData.cityName) || profileData.currentStateName || profileData.stateName) && (
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    <MapPin size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <MapPin size={16} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                       {[profileData.currentCityName || profileData.CurrentCityName || profileData.cityName, profileData.currentStateName || profileData.CurrentStateName || profileData.stateName, "India"].filter(Boolean).join(", ")}
                     </span>
                   </div>
@@ -1336,11 +1510,11 @@ export default function ProfileDetailPage() {
               {/* Language / Mother Tongue */}
               {(profileData.motherTongueName || profileData.MotherTongueName || profileData.motherTongue || profileData.MotherTongue) && (
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    <Globe size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Globe size={16} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                       {profileData.motherTongueName || profileData.MotherTongueName || profileData.motherTongue || profileData.MotherTongue}
                     </span>
                   </div>
@@ -1350,11 +1524,11 @@ export default function ProfileDetailPage() {
               {/* Sect / Caste / Maslak */}
               {(sectText || maslakText || profileData.casteName || profileData.caste) && (
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    <Moon size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Moon size={16} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                       {[sectText || "Muslim", profileData.casteName || profileData.caste, maslakText].filter(Boolean).join(", ")}
                     </span>
                   </div>
@@ -1363,11 +1537,11 @@ export default function ProfileDetailPage() {
 
               {/* Profile Created By */}
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                  <User size={18} />
+                <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                  <User size={16} />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                  <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                     {profileData.profileCreatedForName || profileData.ProfileCreatedForName 
                       ? `Profile created for ${profileData.profileCreatedForName || profileData.ProfileCreatedForName}`
                       : profileData.profileCreatedFor 
@@ -1380,11 +1554,11 @@ export default function ProfileDetailPage() {
               {/* Native Place */}
               {(profileData.nativeCityName || profileData.NativeCityName) && (
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    <Compass size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Compass size={16} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
                       Native: {[profileData.nativeCityName || profileData.NativeCityName, profileData.nativeStateName || profileData.NativeStateName].filter(Boolean).join(", ")}
                     </span>
                   </div>
@@ -1393,13 +1567,16 @@ export default function ProfileDetailPage() {
             </div>
           </section>
 
-          {/* 2. 📌 CANDIDATE'S BIO (RIGHT AFTER BASIC DETAILS MATCHING USER SCREENSHOT 1) */}
+          {/* 2. 📌 CANDIDATE'S BIO */}
           {(profileData.aboutMe || profileData.AboutMe) && (
-            <section id="section-about" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-3">
-              <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">
-                {profileData.fullName ? `${String(profileData.fullName).trim().split(' ')[0]}'s Bio` : "Candidate's Bio"}
-              </h3>
-              <div className="text-sm text-slate-600 leading-relaxed font-sans">
+            <section id="section-about" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">
+                  {profileData.fullName ? `${String(profileData.fullName).trim().split(' ')[0]}'s Bio` : "Candidate's Bio"}
+                </h3>
+              </div>
+              <div className="text-[13.5px] text-slate-600 leading-relaxed font-normal font-sans">
                 <p className={isBioExpanded ? '' : 'line-clamp-3'}>
                   {profileData.aboutMe || profileData.AboutMe}
                 </p>
@@ -1407,7 +1584,7 @@ export default function ProfileDetailPage() {
                   <button 
                     type="button"
                     onClick={() => setIsBioExpanded(!isBioExpanded)}
-                    className="text-[#E21E5B] font-extrabold text-xs mt-1 hover:underline cursor-pointer inline-flex items-center gap-1"
+                    className="text-[#E21E5B] font-semibold text-xs mt-1.5 hover:underline cursor-pointer inline-flex items-center gap-1"
                   >
                     <span>{isBioExpanded ? 'View Less' : 'View More'}</span>
                   </button>
@@ -1418,7 +1595,7 @@ export default function ProfileDetailPage() {
 
           {/* 3. 🤝 THINGS YOU BOTH SHARE IN COMMON */}
           {commonTraits.length > 0 && (
-            <section className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-3">
+            <section className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="flex items-center -space-x-3">
                   <img 
@@ -1433,15 +1610,15 @@ export default function ProfileDetailPage() {
                   />
                 </div>
                 <div>
-                  <h4 className="font-extrabold text-sm text-slate-900">Things you both share in common</h4>
-                  <p className="text-[11px] text-slate-500 font-medium">You both have {commonTraits.length} matching preferences</p>
+                  <h4 className="font-semibold text-sm text-slate-800">Things you both share in common</h4>
+                  <p className="text-[11.5px] text-slate-400 font-normal">You both have {commonTraits.length} matching preferences</p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 {commonTraits.map((trait, idx) => (
                   <span 
                     key={idx} 
-                    className="px-3 py-1 rounded-full bg-rose-50 text-[#E21E5B] border border-rose-200 text-xs font-bold"
+                    className="px-3 py-1 rounded-full bg-[#FFF5F8] text-[#d91b5c] border border-rose-200/80 text-xs font-medium"
                   >
                     {trait}
                   </span>
@@ -1451,31 +1628,34 @@ export default function ProfileDetailPage() {
           )}
 
           {/* 3. 📱 DIRECT CANDIDATE CONTACT DETAILS CARD */}
-          <section id="section-contact" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-rose-100/90 space-y-4">
+          <section id="section-contact" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-rose-100/90 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Contact Details</h3>
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Contact Details</h3>
+              </div>
               {contactData ? (
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
                   <CheckCircle2 size={13} className="text-emerald-600" />
                   <span>Unlocked</span>
                 </span>
               ) : isUserPaid ? (
-                <span className="text-[11px] font-bold text-[#E21E5B] bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
+                <span className="text-[11px] font-semibold text-[#d91b5c] bg-[#FFF5F8] px-3 py-1 rounded-full border border-rose-200/80">
                   {remainingContactsCount} Contacts Left
                 </span>
               ) : null}
             </div>
 
             {!contactData ? (
-              /* MASKED CONTACT CARD (MATCHES USER SCREENSHOT) */
-              <div className="space-y-4 pt-1">
+              /* MASKED CONTACT CARD */
+              <div className="space-y-3.5 pt-1">
                 {/* Masked Phone Row */}
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-[#E21E5B] shrink-0 shadow-xs">
-                    <Phone size={19} />
+                  <div className="w-10 h-10 rounded-full bg-[#FFF5F8] border border-rose-100 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Phone size={17} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-base font-extrabold text-slate-800 tracking-wide font-sans block">
+                    <span className="text-[14px] font-semibold text-slate-700 tracking-wide font-sans block">
                       {maskedPhoneDisplay}
                     </span>
                   </div>
@@ -1483,11 +1663,11 @@ export default function ProfileDetailPage() {
 
                 {/* Masked Email Row */}
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-[#E21E5B] shrink-0 shadow-xs">
-                    <Mail size={19} />
+                  <div className="w-10 h-10 rounded-full bg-[#FFF5F8] border border-rose-100 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Mail size={17} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-base font-extrabold text-slate-800 tracking-wide font-sans block">
+                    <span className="text-[14px] font-semibold text-slate-700 tracking-wide font-sans block">
                       {maskedEmailDisplay}
                     </span>
                   </div>
@@ -1497,14 +1677,14 @@ export default function ProfileDetailPage() {
                 <div className="border-t border-slate-100 pt-4 text-center space-y-3">
                   {isUserPaid ? (
                     <>
-                      <p className="text-sm font-extrabold text-slate-900">
+                      <p className="text-xs font-semibold text-slate-600">
                         View contact details
                       </p>
 
                       <button
                         onClick={handleUnlockContact}
                         disabled={actionLoading}
-                        className="w-full max-w-xs mx-auto py-3 px-8 rounded-full bg-[#E21E5B] hover:bg-[#c2154b] text-white font-extrabold text-sm shadow-md shadow-rose-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                        className="w-full max-w-xs mx-auto py-3 px-8 rounded-full bg-[#E21E5B] hover:bg-[#c2154b] text-white font-bold text-sm shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                       >
                         {actionLoading && actionLoadingType === 'VIEW_CONTACT' ? (
                           <Loader2 size={17} className="animate-spin text-white" />
@@ -1514,18 +1694,18 @@ export default function ProfileDetailPage() {
                         <span>View Contact</span>
                       </button>
 
-                      <p className="text-xs text-slate-500 font-medium">
-                        You currently have <strong className="text-[#E21E5B] font-extrabold">{remainingContactsCount} contacts left</strong>
+                      <p className="text-xs text-slate-500 font-normal">
+                        You currently have <span className="text-[#d91b5c] font-semibold">{remainingContactsCount} contacts left</span>
                       </p>
                     </>
                   ) : (
-                    /* 🔒 FREE UNPAID USER: VIEW CONTACT BUTTON STRICTLY HIDDEN */
+                    /* 🔒 FREE UNPAID USER */
                     <div className="py-2 space-y-3">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold">
                         <Lock size={13} />
                         <span>Premium Feature</span>
                       </div>
-                      <p className="text-xs text-slate-500 font-medium">
+                      <p className="text-xs text-slate-500 font-normal">
                         Upgrade to Premium to view contact details
                       </p>
                       <button
@@ -1534,7 +1714,7 @@ export default function ProfileDetailPage() {
                           setSubscriptionModalSubtitle("Upgrade to a VIP plan to view verified candidate and family contact details.");
                           setShowSubscriptionModal(true);
                         }}
-                        className="w-full max-w-xs mx-auto py-2.5 px-6 rounded-full bg-gradient-to-r from-amber-500 via-[#E21E5B] to-rose-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                        className="w-full max-w-xs mx-auto py-2.5 px-6 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] hover:brightness-105 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                       >
                         <Crown size={14} className="text-amber-200 fill-amber-200" />
                         <span>Upgrade to View Contact</span>
@@ -1547,14 +1727,14 @@ export default function ProfileDetailPage() {
               /* UNLOCKED CONTACT DETAILS */
               <div className="space-y-3 pt-1">
                 {/* Phone Unlocked */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                      <Phone size={18} />
+                    <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Phone size={16} />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Phone Number</span>
-                      <span className="text-sm font-extrabold text-slate-900 block truncate font-mono">
+                      <span className="text-[11px] text-slate-400 font-medium block">Phone Number</span>
+                      <span className="text-[13.5px] font-semibold text-slate-800 block truncate font-mono">
                         {contactData.mobile}
                       </span>
                     </div>
@@ -1562,7 +1742,7 @@ export default function ProfileDetailPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <a
                       href={`tel:${contactData.mobile}`}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-emerald-600 hover:border-emerald-200 transition-all cursor-pointer shadow-xs"
+                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-all cursor-pointer"
                       title="Call"
                     >
                       <Phone size={15} />
@@ -1571,7 +1751,7 @@ export default function ProfileDetailPage() {
                       href={`https://wa.me/${contactData.mobile.replace(/\D/g, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-emerald-600 hover:border-emerald-200 transition-all cursor-pointer shadow-xs"
+                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-all cursor-pointer"
                       title="WhatsApp"
                     >
                       <MessageCircle size={15} />
@@ -1579,9 +1759,8 @@ export default function ProfileDetailPage() {
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(contactData.mobile);
-                        // silent copy
                       }}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-[#E21E5B] hover:border-rose-200 transition-all cursor-pointer shadow-xs"
+                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#E21E5B] hover:border-rose-200 transition-all cursor-pointer"
                       title="Copy Number"
                     >
                       <Copy size={15} />
@@ -1590,14 +1769,14 @@ export default function ProfileDetailPage() {
                 </div>
 
                 {/* Email Unlocked */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                      <Mail size={18} />
+                    <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Mail size={16} />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Email Address</span>
-                      <span className="text-sm font-extrabold text-slate-900 block truncate font-mono">
+                      <span className="text-[11px] text-slate-400 font-medium block">Email Address</span>
+                      <span className="text-[13.5px] font-semibold text-slate-800 block truncate font-mono">
                         {contactData.email}
                       </span>
                     </div>
@@ -1605,7 +1784,7 @@ export default function ProfileDetailPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <a
                       href={`mailto:${contactData.email}`}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-rose-600 hover:border-rose-200 transition-all cursor-pointer shadow-xs"
+                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-all cursor-pointer"
                       title="Send Email"
                     >
                       <Mail size={15} />
@@ -1613,9 +1792,8 @@ export default function ProfileDetailPage() {
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(contactData.email);
-                        // silent copy
                       }}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-[#E21E5B] hover:border-rose-200 transition-all cursor-pointer shadow-xs"
+                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#E21E5B] hover:border-rose-200 transition-all cursor-pointer"
                       title="Copy Email"
                     >
                       <Copy size={15} />
@@ -1631,38 +1809,41 @@ export default function ProfileDetailPage() {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs shadow-md shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer mt-1"
+                    className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs shadow-sm transition-all active:scale-95 cursor-pointer mt-1"
                   >
-                    <MessageCircle size={18} className="fill-white" />
+                    <MessageCircle size={17} className="fill-white" />
                     <span>Chat on WhatsApp Directly</span>
                   </a>
                 )}
 
                 {isUserPaid && (
-                  <p className="text-[11px] text-center text-slate-400 font-medium pt-1">
-                    Remaining contacts quota: <strong className="text-[#E21E5B] font-bold">{remainingContactsCount}</strong>
+                  <p className="text-[11px] text-center text-slate-400 font-normal pt-1">
+                    Remaining contacts quota: <span className="text-[#d91b5c] font-semibold">{remainingContactsCount}</span>
                   </p>
                 )}
               </div>
             )}
           </section>
 
-          {/* 5. 🎓 EDUCATION & CAREER (MATCHING USER SCREENSHOT 2) */}
+          {/* 5. 🎓 EDUCATION & CAREER */}
           {(profileData.highestDegreeName || profileData.HighestDegreeName || profileData.highestDegree || profileData.HighestDegree || profileData.collegeName || profileData.designationName || profileData.designation || profileData.profession || profileData.annualIncome) && (
-            <section id="section-education" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-4 scroll-mt-20">
-              <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Education & Career</h3>
-              <div className="space-y-4 pt-1">
+            <section id="section-education" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Education &amp; Career</h3>
+              </div>
+              <div className="space-y-3.5 pt-0.5">
                 {/* Degree */}
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                    <GraduationCap size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <GraduationCap size={16} />
                   </div>
                   <div className="min-w-0 pt-0.5">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
                       {profileData.highestDegreeName || profileData.HighestDegreeName || profileData.highestDegree || profileData.HighestDegree || "Graduate"}
                     </span>
                     {(profileData.collegeName || profileData.CollegeName) && (
-                      <span className="text-xs text-slate-500 font-medium block mt-0.5">
+                      <span className="text-xs text-slate-400 font-normal block mt-0.5">
                         {profileData.collegeName || profileData.CollegeName}
                       </span>
                     )}
@@ -1671,14 +1852,14 @@ export default function ProfileDetailPage() {
 
                 {/* Profession / Sector */}
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                    <Briefcase size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Briefcase size={16} />
                   </div>
                   <div className="min-w-0 pt-0.5">
-                    <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                    <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
                       {profileData.designationName || profileData.DesignationName || profileData.designation || profileData.profession || "Working Professional"}
                     </span>
-                    <span className="text-xs text-slate-500 font-medium block mt-0.5">
+                    <span className="text-xs text-slate-400 font-normal block mt-0.5">
                       {profileData.employmentSectorName || profileData.EmploymentSectorName || profileData.employmentSector || "Business / Self Employed"}
                     </span>
                   </div>
@@ -1687,14 +1868,14 @@ export default function ProfileDetailPage() {
                 {/* Income */}
                 {(profileData.annualIncome || profileData.AnnualIncome) && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Wallet size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Wallet size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-sm font-extrabold text-slate-900 block font-sans">
+                      <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
                         {profileData.annualIncome || profileData.AnnualIncome}
                       </span>
-                      <span className="text-xs text-slate-500 font-medium block mt-0.5">
+                      <span className="text-xs text-slate-400 font-normal block mt-0.5">
                         Annual Income
                       </span>
                     </div>
@@ -1704,19 +1885,22 @@ export default function ProfileDetailPage() {
             </section>
           )}
 
-          {/* 6. 🏡 FAMILY DETAILS (MATCHING USER SCREENSHOT 2) */}
+          {/* 6. 🏡 FAMILY DETAILS */}
           {(profileData.familyTypeName || profileData.familyType || profileData.fatherOccupation || profileData.motherOccupation || (profileData.totalBrothers !== undefined && profileData.totalBrothers !== null && Number(profileData.totalBrothers) > 0) || (profileData.totalSisters !== undefined && profileData.totalSisters !== null && Number(profileData.totalSisters) > 0) || profileData.familyAbout) && (
-            <section id="section-family" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-4 scroll-mt-20">
-              <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Family Details</h3>
-              <div className="space-y-4 pt-1">
+            <section id="section-family" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Family Details</h3>
+              </div>
+              <div className="space-y-3.5 pt-0.5">
                 {/* Family Location */}
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                    <MapPin size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <MapPin size={16} />
                   </div>
                   <div className="min-w-0 pt-0.5">
-                    <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Family lives in</span>
-                    <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                    <span className="text-[11.5px] text-slate-400 font-medium block">Family Lives In</span>
+                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                       {[profileData.currentCityName || profileData.CurrentCityName || profileData.cityName, profileData.currentStateName || profileData.CurrentStateName || profileData.stateName, "India"].filter(Boolean).join(", ")}
                     </span>
                   </div>
@@ -1725,12 +1909,12 @@ export default function ProfileDetailPage() {
                 {/* Native Place */}
                 {(profileData.nativeCityName || profileData.NativeCityName) && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Compass size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Compass size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Native Place</span>
-                      <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Native Place</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                         {[profileData.nativeCityName || profileData.NativeCityName, profileData.nativeStateName || profileData.NativeStateName].filter(Boolean).join(", ")}
                       </span>
                     </div>
@@ -1739,12 +1923,12 @@ export default function ProfileDetailPage() {
 
                 {/* Family Background */}
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                    <Users size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Users size={16} />
                   </div>
                   <div className="min-w-0 pt-0.5">
-                    <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Family Background</span>
-                    <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                    <span className="text-[11.5px] text-slate-400 font-medium block">Family Background</span>
+                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                       {[profileData.familyStatusName || profileData.FamilyStatusName || "Upper Middle Class", profileData.familyTypeName || profileData.FamilyTypeName || "Joint Family"].filter(Boolean).join(", ")}
                     </span>
                   </div>
@@ -1752,12 +1936,12 @@ export default function ProfileDetailPage() {
 
                 {/* Father's Occupation */}
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                    <Briefcase size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Briefcase size={16} />
                   </div>
                   <div className="min-w-0 pt-0.5">
-                    <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Father&apos;s Occupation</span>
-                    <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                    <span className="text-[11.5px] text-slate-400 font-medium block">Father&apos;s Occupation</span>
+                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                       {profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || "Business / Self Employed"}
                     </span>
                   </div>
@@ -1765,12 +1949,12 @@ export default function ProfileDetailPage() {
 
                 {/* Mother's Occupation */}
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                    <Briefcase size={18} />
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Briefcase size={16} />
                   </div>
                   <div className="min-w-0 pt-0.5">
-                    <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Mother&apos;s Occupation</span>
-                    <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                    <span className="text-[11.5px] text-slate-400 font-medium block">Mother&apos;s Occupation</span>
+                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                       {profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || "Homemaker"}
                     </span>
                   </div>
@@ -1779,12 +1963,12 @@ export default function ProfileDetailPage() {
                 {/* Siblings */}
                 {((profileData.totalBrothers !== undefined && profileData.totalBrothers !== null) || (profileData.totalSisters !== undefined && profileData.totalSisters !== null)) && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Users size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Users size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Brothers / Sisters</span>
-                      <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Brothers &amp; Sisters</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                         {[
                           Number(profileData.totalBrothers || 0) > 0 ? `${profileData.totalBrothers} Brother${Number(profileData.totalBrothers) > 1 ? 's' : ''}${Number(profileData.marriedBrothers || 0) > 0 ? ` (${profileData.marriedBrothers} Married)` : ''}` : null,
                           Number(profileData.totalSisters || 0) > 0 ? `${profileData.totalSisters} Sister${Number(profileData.totalSisters) > 1 ? 's' : ''}${Number(profileData.marriedSisters || 0) > 0 ? ` (${profileData.marriedSisters} Married)` : ''}` : null
@@ -1797,8 +1981,8 @@ export default function ProfileDetailPage() {
 
               {profileData.familyAbout && (
                 <div className="pt-3 border-t border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase block mb-1">About Family</span>
-                  <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-[11.5px] font-medium text-slate-400 block mb-1">About Family</span>
+                  <p className="text-xs text-slate-600 leading-relaxed bg-slate-50/70 p-3.5 rounded-2xl border border-slate-100">
                     {profileData.familyAbout}
                   </p>
                 </div>
@@ -1808,41 +1992,44 @@ export default function ProfileDetailPage() {
 
           {/* 7. 🕌 RELIGIOUS DETAILS */}
           {(sectText || maslakText || profileData.casteName || profileData.caste || profileData.namazHabit || profileData.NamazHabit || profileData.rozaHabit || profileData.RozaHabit || profileData.quranReading || profileData.QuranReading || profileData.zakatHabit || profileData.ZakatHabit || profileData.hajjUmrah || profileData.HajjUmrah || profileData.hijabOrBeard || profileData.HijabOrBeard) && (
-            <section id="section-religious" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-3.5 scroll-mt-20">
-              <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Religious Details</h3>
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <section id="section-religious" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3.5 scroll-mt-20">
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Religious Details</h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {(profileData.namazHabit || profileData.NamazHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🕌</span>
                     <span>Namaz: {profileData.namazHabit || profileData.NamazHabit}</span>
                   </span>
                 )}
                 {(profileData.rozaHabit || profileData.RozaHabit || profileData.fastingHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
-                    <Check size={14} className="text-emerald-600 stroke-[3]" />
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                    <Check size={13} className="text-emerald-600 stroke-[2.5]" />
                     <span>Roza: {profileData.rozaHabit || profileData.RozaHabit || profileData.fastingHabit}</span>
                   </span>
                 )}
                 {(profileData.quranReading || profileData.QuranReading || profileData.quranHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>📖</span>
                     <span>Quran: {profileData.quranReading || profileData.QuranReading || profileData.quranHabit}</span>
                   </span>
                 )}
                 {(profileData.zakatHabit || profileData.ZakatHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🤲</span>
                     <span>Zakat: {profileData.zakatHabit || profileData.ZakatHabit}</span>
                   </span>
                 )}
                 {(profileData.hajjUmrah || profileData.HajjUmrah) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🕋</span>
                     <span>Hajj / Umrah: {profileData.hajjUmrah || profileData.HajjUmrah}</span>
                   </span>
                 )}
                 {(profileData.hijabOrBeard || profileData.HijabOrBeard || preferences?.preferredHijabOrBeard) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>✨</span>
                     <span>{profileData.hijabOrBeard || profileData.HijabOrBeard || preferences?.preferredHijabOrBeard}</span>
                   </span>
@@ -1853,41 +2040,44 @@ export default function ProfileDetailPage() {
 
           {/* 8. 🌿 LIFESTYLE & INTEREST */}
           {(profileData.dietType || profileData.DietType || profileData.smokeHabit || profileData.SmokeHabit || profileData.drinkHabit || profileData.DrinkHabit || (profileData.canCook !== undefined && profileData.canCook !== null) || profileData.languagesKnown || profileData.LanguagesKnown || profileData.sports || profileData.Sports || profileData.hobbies || profileData.Hobbies || profileData.interests || profileData.Interests) && (
-            <section id="section-lifestyle" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-3.5 scroll-mt-20">
-              <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Lifestyle & Interest</h3>
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <section id="section-lifestyle" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3.5 scroll-mt-20">
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Lifestyle &amp; Interest</h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {(profileData.dietType || profileData.DietType) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🍲</span>
                     <span>Diet: {profileData.dietType || profileData.DietType}</span>
                   </span>
                 )}
                 {(profileData.smokeHabit || profileData.SmokeHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🚭</span>
                     <span>Smoke: {profileData.smokeHabit || profileData.SmokeHabit}</span>
                   </span>
                 )}
                 {(profileData.drinkHabit || profileData.DrinkHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🍷</span>
                     <span>Drink: {profileData.drinkHabit || profileData.DrinkHabit}</span>
                   </span>
                 )}
                 {(profileData.canCook !== undefined && profileData.canCook !== null && profileData.canCook !== '') && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🍳</span>
                     <span>Can Cook: {profileData.canCook === true ? 'Yes' : (profileData.canCook === false ? 'No' : String(profileData.canCook))}</span>
                   </span>
                 )}
                 {(profileData.languagesKnown || profileData.LanguagesKnown) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>🗣️</span>
                     <span>Languages: {profileData.languagesKnown || profileData.LanguagesKnown}</span>
                   </span>
                 )}
                 {(profileData.sports || profileData.Sports) && (
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
                     <span>⚽</span>
                     <span>Sports: {profileData.sports || profileData.Sports}</span>
                   </span>
@@ -1896,13 +2086,13 @@ export default function ProfileDetailPage() {
 
               {/* Hobbies / Interests chips */}
               {((profileData.hobbies || profileData.Hobbies) || (profileData.interests || profileData.Interests)) && (
-                <div className="pt-2 border-t border-slate-100 space-y-2">
+                <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
                   {(profileData.hobbies || profileData.Hobbies) && (
                     <div>
-                      <span className="text-[11px] font-bold text-slate-400 block mb-1">Hobbies</span>
+                      <span className="text-[11.5px] font-medium text-slate-400 block mb-1.5">Hobbies</span>
                       <div className="flex flex-wrap gap-1.5">
                         {String(profileData.hobbies || profileData.Hobbies).split(',').map((item: string, idx: number) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">
+                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {item.trim()}
                           </span>
                         ))}
@@ -1911,10 +2101,10 @@ export default function ProfileDetailPage() {
                   )}
                   {(profileData.interests || profileData.Interests) && (
                     <div>
-                      <span className="text-[11px] font-bold text-slate-400 block mb-1">Musics & Interests</span>
+                      <span className="text-[11.5px] font-medium text-slate-400 block mb-1.5">Music &amp; Interests</span>
                       <div className="flex flex-wrap gap-1.5">
                         {String(profileData.interests || profileData.Interests).split(',').map((item: string, idx: number) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-rose-50 text-[#d91b5c] font-bold text-xs border border-rose-100">
+                          <span key={idx} className="px-3 py-1 rounded-full bg-[#FFF5F8] text-[#d91b5c] font-medium text-xs border border-rose-100">
                             {item.trim()}
                           </span>
                         ))}
@@ -1926,37 +2116,35 @@ export default function ProfileDetailPage() {
             </section>
           )}
 
-          {/* 9. 🎯 PARTNER EXPECTATIONS (EXACT MATCHING LUXURY DESIGN OF UPPER SECTIONS) */}
+          {/* 9. 🎯 PARTNER EXPECTATIONS */}
           {hasAnyPreference && (
-            <section id="section-preferences" className="bg-white rounded-3xl p-5 md:p-6 shadow-xs border border-slate-200/80 space-y-5 scroll-mt-20">
+            <section id="section-preferences" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-[#E21E5B]">
-                  <Sparkles size={16} />
-                </div>
-                <h3 className="font-serif font-extrabold text-base md:text-lg text-slate-900">Partner Expectations</h3>
+                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Partner Expectations</h3>
               </div>
 
               {/* Note / Message from user */}
               {expectationsNote && (
-                <div className="relative p-4 rounded-2xl bg-rose-50/50 border border-rose-100/80">
-                  <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider block mb-1">In Their Own Words</span>
-                  <p className="text-xs sm:text-sm text-slate-700 italic leading-relaxed font-medium">
+                <div className="relative p-4 rounded-2xl bg-[#FFF7FA] border border-rose-100/90">
+                  <span className="text-[11px] font-medium text-[#d91b5c] block mb-1">In Their Own Words</span>
+                  <p className="text-xs sm:text-[13.5px] text-slate-600 italic leading-relaxed font-normal">
                     &ldquo;{expectationsNote}&rdquo;
                   </p>
                 </div>
               )}
 
-              {/* Consistent Section Layout with Icons and High Quality Typography */}
-              <div className="space-y-4 pt-1">
+              {/* Consistent Refined Layout */}
+              <div className="space-y-3.5 pt-0.5">
                 {/* 1. Preferred Age */}
                 {prefAgeText && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Calendar size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Calendar size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Age</span>
-                      <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Age</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                         {prefAgeText}
                       </span>
                     </div>
@@ -1966,12 +2154,12 @@ export default function ProfileDetailPage() {
                 {/* 2. Preferred Height */}
                 {prefHeightText && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Ruler size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Ruler size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Height</span>
-                      <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Height</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                         {prefHeightText}
                       </span>
                     </div>
@@ -1981,14 +2169,14 @@ export default function ProfileDetailPage() {
                 {/* 3. Preferred Marital Status */}
                 {prefMaritalStatusList.length > 0 && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Heart size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Heart size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Marital Status</span>
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Marital Status</span>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {prefMaritalStatusList.map((item, idx) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200/60">
+                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {item}
                           </span>
                         ))}
@@ -2000,19 +2188,19 @@ export default function ProfileDetailPage() {
                 {/* 4. Preferred Sect & Caste */}
                 {(prefSectList.length > 0 || prefCasteList.length > 0) && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Compass size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Compass size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Community & Sect</span>
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Community &amp; Sect</span>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {prefSectList.map((s, idx) => (
-                          <span key={`sect-${idx}`} className="px-3 py-1 rounded-full bg-rose-50 text-[#E21E5B] font-bold text-xs border border-rose-100">
+                          <span key={`sect-${idx}`} className="px-3 py-1 rounded-full bg-[#FFF5F8] text-[#d91b5c] font-medium text-xs border border-rose-100">
                             {s}
                           </span>
                         ))}
                         {prefCasteList.map((c, idx) => (
-                          <span key={`caste-${idx}`} className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200/60">
+                          <span key={`caste-${idx}`} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {c}
                           </span>
                         ))}
@@ -2024,14 +2212,14 @@ export default function ProfileDetailPage() {
                 {/* 5. Preferred Education */}
                 {prefEducationList.length > 0 && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <GraduationCap size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <GraduationCap size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Education</span>
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Education</span>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {prefEducationList.map((edu, idx) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200/60">
+                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {edu}
                           </span>
                         ))}
@@ -2043,14 +2231,14 @@ export default function ProfileDetailPage() {
                 {/* 6. Preferred Profession */}
                 {prefOccupationList.length > 0 && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Briefcase size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Briefcase size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Profession</span>
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Profession</span>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {prefOccupationList.map((occ, idx) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200/60">
+                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {occ}
                           </span>
                         ))}
@@ -2062,12 +2250,12 @@ export default function ProfileDetailPage() {
                 {/* 7. Preferred Location */}
                 {prefLocationText && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <MapPin size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <MapPin size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Location</span>
-                      <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Location</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
                         {prefLocationText}
                       </span>
                     </div>
@@ -2077,14 +2265,14 @@ export default function ProfileDetailPage() {
                 {/* 8. Preferred Mother Tongue */}
                 {prefMotherTongueList.length > 0 && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Globe size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Globe size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Preferred Mother Tongue</span>
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Mother Tongue</span>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {prefMotherTongueList.map((lang, idx) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200/60">
+                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {lang}
                           </span>
                         ))}
@@ -2096,19 +2284,19 @@ export default function ProfileDetailPage() {
                 {/* 9. Religious Practices */}
                 {(prefNamazList.length > 0 || prefHijabBeardList.length > 0) && (
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0 shadow-xs">
-                      <Moon size={18} />
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Moon size={16} />
                     </div>
                     <div className="min-w-0 pt-0.5">
-                      <span className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">Religious Practices</span>
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Religious Practices</span>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {prefNamazList.map((item, idx) => (
-                          <span key={`namaz-${idx}`} className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-100">
+                          <span key={`namaz-${idx}`} className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium text-xs border border-emerald-100">
                             🕌 {item}
                           </span>
                         ))}
                         {prefHijabBeardList.map((item, idx) => (
-                          <span key={`hijab-${idx}`} className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs border border-slate-200/60">
+                          <span key={`hijab-${idx}`} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
                             {item}
                           </span>
                         ))}
@@ -2120,8 +2308,8 @@ export default function ProfileDetailPage() {
             </section>
           )}
 
-          {/* 10. 🏷️ MEMBER PROFILE ID & CIRCULAR ACTION BUTTONS (EXACT DESIGN MATCHING USER SCREENSHOT 3) */}
-          <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 text-center space-y-6 pt-6 pb-8">
+          {/* 10. 🏷️ MEMBER PROFILE ID & CIRCULAR ACTION BUTTONS (MOBILE ONLY — Desktop has left sticky bar) */}
+          <div className="lg:hidden bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 text-center space-y-6 pt-6 pb-8">
             {/* Member Profile ID */}
             <div className="inline-flex items-center gap-2">
               <span className="text-xs sm:text-sm font-bold text-slate-700">
@@ -2271,6 +2459,8 @@ export default function ProfileDetailPage() {
             </div>
           </div>
 
+          </div>
+        </div>
         </div>
       </div>
 

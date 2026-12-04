@@ -1,25 +1,35 @@
 "use client";
 
-export const dynamic = 'force-dynamic';
-
-import React, { useState, useEffect, useCallback, Suspense, useMemo } from 'react';
-import { 
-  Bell, Heart, ArrowLeft, ChevronLeft, Check, Save, 
-  PauseCircle, Trash2, Power, Loader2, ChevronRight, 
-  LogOut, AlertTriangle, Eye, UserX, Unlock, Shield,
-  SlidersHorizontal, CheckCircle2, Info, Sparkles,
-  X, Search, MapPin, Briefcase, GraduationCap, Globe
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import {
+  Bell, ChevronLeft, Check, Save, PauseCircle, Trash2, Power, Loader2,
+  ChevronRight, LogOut, AlertTriangle, Eye, UserX, Shield, ShieldCheck,
+  SlidersHorizontal, CheckCircle2, Info, X, Search, Phone, Camera,
+  CreditCard, Copy, Filter, EyeOff, Lock, Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { toast, Toaster } from 'sonner';
-import { 
-  fetchMasterDataApi, fetchCitiesApi, savePartnerPreferencesApi, fetchProfileDetailsApi,
-  deactivateAccountApi, deleteAccountApi, fetchBlockedUsersApi,
-  unblockUserApiCall, updatePhotoPrivacyApiCall, MasterOption 
+import { toast } from 'sonner';
+import {
+  fetchMasterDataApi,
+  fetchCitiesApi,
+  savePartnerPreferencesApi,
+  fetchProfileDetailsApi,
+  deactivateAccountApi,
+  deleteAccountApi,
+  fetchBlockedUsersApi,
+  unblockUserApiCall,
+  updatePhotoPrivacyApiCall,
+  fetchPrivacySettingsApi,
+  savePrivacySettingsApi,
+  sendOtpApi,
+  changeMobileApi,
+  MasterOption,
 } from '@/lib/api';
-import { MultiSelectDropdown } from '@/components/profile/CompactSelect';
 import { getAuthToken, clearAuthCookies } from '@/lib/auth';
+import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
+import { formatISTDate } from '@/lib/dateUtils';
+import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
 
 const PREF_INCOME_OPTIONS: MasterOption[] = [
   { id: 'Any Income', value: 'Any Income' },
@@ -29,8 +39,88 @@ const PREF_INCOME_OPTIONS: MasterOption[] = [
   { id: '₹10 Lakhs - ₹20 Lakhs', value: '₹10 Lakhs - ₹20 Lakhs' },
   { id: '₹20 Lakhs - ₹35 Lakhs', value: '₹20 Lakhs - ₹35 Lakhs' },
   { id: '₹35 Lakhs - ₹50 Lakhs', value: '₹35 Lakhs - ₹50 Lakhs' },
-  { id: '₹50 Lakhs & Above', value: '₹50 Lakhs & Above' }
+  { id: '₹50 Lakhs & Above', value: '₹50 Lakhs & Above' },
 ];
+
+const PREF_NAMAZ_OPTIONS: MasterOption[] = [
+  { id: '5 Times Daily', value: '5 Times Daily' },
+  { id: 'Regularly / Most Times', value: 'Regularly / Most Times' },
+  { id: 'Only Jummah', value: 'Only Jummah' },
+  { id: 'Sometimes / Occasional', value: 'Sometimes / Occasional' },
+  { id: 'Planning to Start', value: 'Planning to Start' },
+  { id: 'Any / Does Not Matter', value: 'Any / Does Not Matter' },
+];
+
+const PREF_HIJAB_BEARD_OPTIONS: MasterOption[] = [
+  { id: 'Always Hijab / Niqab', value: 'Always Hijab / Niqab' },
+  { id: 'Modest Hijab', value: 'Modest Hijab' },
+  { id: 'Full Sunnah Beard', value: 'Full Sunnah Beard' },
+  { id: 'Trimmed Beard', value: 'Trimmed Beard' },
+  { id: 'No Hijab / Clean Shaved', value: 'No Hijab / Clean Shaved' },
+  { id: 'Any / Open Minded', value: 'Any / Open Minded' },
+];
+
+const NUMBER_ACCESS_RULES = [
+  {
+    id: 'vip_only',
+    title: 'Verified VIP Members Only',
+    desc: 'Only active paid subscribers can view your contact details.',
+  },
+  {
+    id: 'accepted_only',
+    title: 'Accepted Proposals Only',
+    desc: 'Reveal your number only after you accept a member’s proposal.',
+  },
+  {
+    id: 'chat_approval',
+    title: 'Private (Share Manually in Chat)',
+    desc: 'Keep your number hidden everywhere until you choose to share it.',
+  },
+];
+
+const INCOMING_FILTER_ITEMS = [
+  { key: 'age', label: 'Age Range' },
+  { key: 'maritalStatus', label: 'Marital Status' },
+  { key: 'income', label: 'Annual Income' },
+  { key: 'education', label: 'Education Level' },
+  { key: 'sect', label: 'Sect & Maslak' },
+  { key: 'height', label: 'Height Range' },
+  { key: 'state', label: 'Home State' },
+  { key: 'namaz', label: 'Religious Practice (Namaz)' },
+];
+
+const PAUSE_DURATIONS = ['7 Days', '15 Days', '30 Days', 'Until I Return'];
+
+function normalizePrivacyKey(val: string): 'all' | 'premium' | 'approved' {
+  const lower = (val || '').toLowerCase().trim();
+  if (
+    lower === '3' ||
+    lower.includes('approve') ||
+    lower.includes('ask') ||
+    lower.includes('request') ||
+    lower.includes('private') ||
+    lower.includes('protect') ||
+    lower.includes('hidden') ||
+    lower.includes('parda')
+  ) {
+    return 'approved';
+  }
+  if (lower === '2' || lower.includes('premium') || lower.includes('vip') || lower.includes('paid')) {
+    return 'premium';
+  }
+  return 'all';
+}
+
+function calcAgeFromDob(dob?: string | null): number | null {
+  if (!dob) return null;
+  const d = new Date(dob);
+  if (isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+  return age > 17 && age < 99 ? age : null;
+}
 
 interface DualRangeSliderProps {
   min: number;
@@ -59,10 +149,7 @@ function DualRangeSlider({
       <div className="absolute inset-x-0 h-1.5 bg-slate-200/90 rounded-full" />
       <div
         className="absolute h-1.5 bg-gradient-to-r from-[#E21E5B] to-[#C2185B] rounded-full pointer-events-none transition-[left,width] duration-75"
-        style={{
-          left: `${minPercent}%`,
-          width: `${Math.max(0, maxPercent - minPercent)}%`,
-        }}
+        style={{ left: `${minPercent}%`, width: `${Math.max(0, maxPercent - minPercent)}%` }}
       />
       <input
         type="range"
@@ -70,37 +157,10 @@ function DualRangeSlider({
         max={max}
         step={step}
         value={minVal}
-        onChange={(e) => {
-          const val = Math.min(Number(e.target.value), maxVal - minGap);
-          onChange(val, maxVal);
-        }}
+        onChange={(e) => onChange(Math.min(Number(e.target.value), maxVal - minGap), maxVal)}
         className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
-          [&::-webkit-slider-runnable-track]:appearance-none
-          [&::-moz-range-track]:appearance-none
-          [&::-webkit-slider-thumb]:pointer-events-auto
-          [&::-webkit-slider-thumb]:appearance-none
-          [&::-webkit-slider-thumb]:w-5
-          [&::-webkit-slider-thumb]:h-5
-          [&::-webkit-slider-thumb]:rounded-full
-          [&::-webkit-slider-thumb]:bg-[#E21E5B]
-          [&::-webkit-slider-thumb]:border-2
-          [&::-webkit-slider-thumb]:border-white
-          [&::-webkit-slider-thumb]:shadow-md
-          [&::-webkit-slider-thumb]:hover:scale-110
-          [&::-webkit-slider-thumb]:active:scale-125
-          [&::-webkit-slider-thumb]:transition-transform
-          [&::-moz-range-thumb]:pointer-events-auto
-          [&::-moz-range-thumb]:appearance-none
-          [&::-moz-range-thumb]:w-5
-          [&::-moz-range-thumb]:h-5
-          [&::-moz-range-thumb]:rounded-full
-          [&::-moz-range-thumb]:bg-[#E21E5B]
-          [&::-moz-range-thumb]:border-2
-          [&::-moz-range-thumb]:border-white
-          [&::-moz-range-thumb]:shadow-md
-          [&::-moz-range-thumb]:hover:scale-110
-          [&::-moz-range-thumb]:active:scale-125
-          [&::-moz-range-thumb]:transition-transform"
+          [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#E21E5B] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md
+          [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#E21E5B] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md"
         style={{ zIndex: minVal > max - (max - min) * 0.15 ? 25 : 20 }}
       />
       <input
@@ -109,138 +169,99 @@ function DualRangeSlider({
         max={max}
         step={step}
         value={maxVal}
-        onChange={(e) => {
-          const val = Math.max(Number(e.target.value), minVal + minGap);
-          onChange(minVal, val);
-        }}
+        onChange={(e) => onChange(minVal, Math.max(Number(e.target.value), minVal + minGap))}
         className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
-          [&::-webkit-slider-runnable-track]:appearance-none
-          [&::-moz-range-track]:appearance-none
-          [&::-webkit-slider-thumb]:pointer-events-auto
-          [&::-webkit-slider-thumb]:appearance-none
-          [&::-webkit-slider-thumb]:w-5
-          [&::-webkit-slider-thumb]:h-5
-          [&::-webkit-slider-thumb]:rounded-full
-          [&::-webkit-slider-thumb]:bg-[#E21E5B]
-          [&::-webkit-slider-thumb]:border-2
-          [&::-webkit-slider-thumb]:border-white
-          [&::-webkit-slider-thumb]:shadow-md
-          [&::-webkit-slider-thumb]:hover:scale-110
-          [&::-webkit-slider-thumb]:active:scale-125
-          [&::-webkit-slider-thumb]:transition-transform
-          [&::-moz-range-thumb]:pointer-events-auto
-          [&::-moz-range-thumb]:appearance-none
-          [&::-moz-range-thumb]:w-5
-          [&::-moz-range-thumb]:h-5
-          [&::-moz-range-thumb]:rounded-full
-          [&::-moz-range-thumb]:bg-[#E21E5B]
-          [&::-moz-range-thumb]:border-2
-          [&::-moz-range-thumb]:border-white
-          [&::-moz-range-thumb]:shadow-md
-          [&::-moz-range-thumb]:hover:scale-110
-          [&::-moz-range-thumb]:active:scale-125
-          [&::-moz-range-thumb]:transition-transform"
+          [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#E21E5B] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md
+          [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#E21E5B] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md"
         style={{ zIndex: 22 }}
       />
     </div>
   );
 }
 
-const PREF_NAMAZ_OPTIONS: MasterOption[] = [
-  { id: '5 Times Daily', value: '5 Times Daily' },
-  { id: 'Regularly / Most Times', value: 'Regularly / Most Times' },
-  { id: 'Only Jummah', value: 'Only Jummah' },
-  { id: 'Sometimes / Occasional', value: 'Sometimes / Occasional' },
-  { id: 'Planning to Start', value: 'Planning to Start' },
-  { id: 'Any / Does Not Matter', value: 'Any / Does Not Matter' }
-];
-
-const PREF_HIJAB_BEARD_OPTIONS: MasterOption[] = [
-  { id: 'Always Hijab / Niqab', value: 'Always Hijab / Niqab' },
-  { id: 'Modest Hijab', value: 'Modest Hijab' },
-  { id: 'Full Sunnah Beard', value: 'Full Sunnah Beard' },
-  { id: 'Trimmed Beard', value: 'Trimmed Beard' },
-  { id: 'No Hijab / Clean Shaved', value: 'No Hijab / Clean Shaved' },
-  { id: 'Any / Open Minded', value: 'Any / Open Minded' }
-];
-
-// 🌟 LUXURY APP-STYLE TOGGLE SWITCH COMPONENT
-function LuxuryToggle({ 
-  checked, 
-  onChange, 
-  label, 
-  description 
-}: { 
-  checked: boolean; 
-  onChange: (val: boolean) => void; 
-  label: string; 
-  description: string; 
+function CleanSwitch({
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (val: boolean) => void;
 }) {
   return (
-    <div 
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-100 hover:border-rose-200/80 shadow-xs cursor-pointer transition-all group"
+      className={`relative inline-flex h-[26px] w-[46px] shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+      } ${checked ? 'bg-[#d91b5c]' : 'bg-slate-200'}`}
     >
-      <div className="space-y-0.5 pr-3">
-        <h4 className="text-xs font-bold text-slate-900 group-hover:text-[#d91b5c] transition-colors">{label}</h4>
-        <p className="text-[11px] text-slate-500 font-medium leading-relaxed">{description}</p>
-      </div>
-
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={(e) => {
-          e.stopPropagation();
-          onChange(!checked);
-        }}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-          checked ? 'bg-[#d91b5c]' : 'bg-slate-200'
+      <span
+        className={`pointer-events-none inline-block h-[22px] w-[22px] transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+          checked ? 'translate-x-5' : 'translate-x-0'
         }`}
-      >
-        <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-            checked ? 'translate-x-5' : 'translate-x-0'
-          }`}
-        />
-      </button>
-    </div>
+      />
+    </button>
   );
 }
+
+function RadioCircle({ selected }: { selected: boolean }) {
+  return (
+    <span
+      className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+        selected ? 'border-[#d91b5c]' : 'border-slate-300'
+      }`}
+    >
+      {selected && <span className="w-[11px] h-[11px] rounded-full bg-[#d91b5c]" />}
+    </span>
+  );
+}
+
+type SettingsView =
+  | 'menu'
+  | 'notifications'
+  | 'preferences'
+  | 'privacy'
+  | 'privacy-photo'
+  | 'privacy-contact'
+  | 'privacy-shield'
+  | 'privacy-filters'
+  | 'privacy-blocked'
+  | 'change-phone'
+  | 'manage'
+  | 'manage-pause'
+  | 'manage-delete';
 
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'menu';
+  const initialTab = (searchParams.get('tab') as SettingsView) || 'menu';
 
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [activeTab, setActiveTab] = useState<SettingsView>(initialTab);
   const [loading, setLoading] = useState(false);
   const [savingPref, setSavingPref] = useState(false);
+  const [statusNote, setStatusNote] = useState<string>('');
 
-  // 1. Notification Settings State (Stored in localStorage for persistence)
+  // Member summary for ID copy & phone display
+  const [memberId, setMemberId] = useState<string>('');
+  const [currentPhone, setCurrentPhone] = useState<string>('');
+  const [copiedId, setCopiedId] = useState<boolean>(false);
+
+  // 1. Alert & Reminder Controls
   const [emailNotif, setEmailNotif] = useState(true);
   const [appNotif, setAppNotif] = useState(true);
   const [matchAlerts, setMatchAlerts] = useState(true);
+  const [soundAlerts, setSoundAlerts] = useState(true);
 
-  // Load notification state
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("user_notif_prefs");
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (parsed.emailNotif !== undefined) setEmailNotif(parsed.emailNotif);
-          if (parsed.appNotif !== undefined) setAppNotif(parsed.appNotif);
-          if (parsed.matchAlerts !== undefined) setMatchAlerts(parsed.matchAlerts);
-        } catch {}
-      }
-    }
-  }, []);
-
-  // 2. Partner Preferences State
+  // 2. Partner Criteria State
   const [prefData, setPrefData] = useState<any>({
-    minAge: 20, maxAge: 35,
-    minHeight: '5.0', maxHeight: '6.2',
+    minAge: 20,
+    maxAge: 35,
+    minHeight: '5.0',
+    maxHeight: '6.2',
     maritalStatusList: [],
     educationIds: [],
     occupationIds: [],
@@ -251,223 +272,264 @@ function SettingsContent() {
     cityId: 0,
     incomeLabel: 'Any Income',
     namazHabits: [],
-    hijabOrBeard: []
+    hijabOrBeard: [],
   });
-
-  const [hasUserPhoto, setHasUserPhoto] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem("cached_profile_details") || localStorage.getItem("user_details");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          const p = parsed.profile || parsed.Profile || parsed;
-          const g = parsed.gallery || parsed.Gallery || p?.userPhotos || p?.UserPhotos || [];
-          return (Array.isArray(g) && g.length > 0) || Boolean(p?.mainPhotoUrl || p?.photoUrl);
-        }
-      } catch {}
-    }
-    return false;
-  });
-
   const [masterData, setMasterData] = useState<{ [key: string]: MasterOption[] }>({});
-
-  // 📋 Partner Preference Bottom Sheet State (Matching Screenshots 1, 2, 3, 4)
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
   const [sheetSearch, setSheetSearch] = useState<string>('');
 
-  const toggleOption = (fieldKey: string, optId: any) => {
-    setPrefData((prev: any) => {
-      const list = Array.isArray(prev[fieldKey]) ? [...prev[fieldKey]] : [];
-      const exists = list.some((item: any) => String(item) === String(optId));
-      const updated = exists 
-        ? list.filter((item: any) => String(item) !== String(optId))
-        : [...list, optId];
-      return { ...prev, [fieldKey]: updated };
-    });
-  };
-
-  const getSummaryText = (id: string): string => {
-    switch (id) {
-      case 'age':
-        return `${prefData.minAge || 18} - ${prefData.maxAge || 60} yrs`;
-      case 'maritalStatus': {
-        const list = prefData.maritalStatusList || [];
-        if (list.length === 0) return 'Any';
-        const names = (masterData.MARITAL_STATUS || []).filter(m => list.some((x: any) => String(x) === String(m.id))).map(m => m.value);
-        if (names.length === 0) return 'Any';
-        if (names.length <= 2) return names.join(', ');
-        return `${names[0]}, ${names[1]} (+${names.length - 2})`;
-      }
-      case 'income':
-        return prefData.incomeLabel || 'Any Income';
-      case 'education': {
-        const list = prefData.educationIds || [];
-        if (list.length === 0) return 'Any';
-        const names = (masterData.EDUCATIONS || []).filter(m => list.some((x: any) => String(x) === String(m.id))).map(m => m.value);
-        if (names.length === 0) return 'Any';
-        if (names.length <= 2) return names.join(', ');
-        return `${names[0]} (+${names.length - 1})`;
-      }
-      case 'occupation': {
-        const list = prefData.occupationIds || [];
-        if (list.length === 0) return 'Any';
-        const names = (masterData.OCCUPATIONS || []).filter(m => list.some((x: any) => String(x) === String(m.id))).map(m => m.value);
-        if (names.length === 0) return 'Any';
-        if (names.length <= 2) return names.join(', ');
-        return `${names[0]} (+${names.length - 1})`;
-      }
-      case 'motherTongue': {
-        const list = prefData.languageIds || [];
-        if (list.length === 0) return 'Any';
-        const names = (masterData.MOTHER_TONGUES || []).filter(m => list.some((x: any) => String(x) === String(m.id))).map(m => m.value);
-        if (names.length === 0) return 'Any';
-        if (names.length <= 2) return names.join(', ');
-        return `${names[0]} (+${names.length - 1})`;
-      }
-      case 'sect': {
-        const list = prefData.sectIds || [];
-        if (list.length === 0) return 'Any';
-        const names = (masterData.SECTS || []).filter(m => list.some((x: any) => String(x) === String(m.id))).map(m => m.value);
-        if (names.length === 0) return 'Any';
-        if (names.length <= 2) return names.join(', ');
-        return `${names[0]} (+${names.length - 1})`;
-      }
-      case 'caste': {
-        const list = prefData.casteIds || [];
-        if (list.length === 0) return 'Any';
-        const names = (masterData.CASTES || []).filter(m => list.some((x: any) => String(x) === String(m.id))).map(m => m.value);
-        if (names.length === 0) return 'Any';
-        if (names.length <= 2) return names.join(', ');
-        return `${names[0]} (+${names.length - 1})`;
-      }
-      case 'height':
-        return `${prefData.minHeight || '4.5'} - ${prefData.maxHeight || '6.5'} ft`;
-      case 'state': {
-        if (!prefData.stateId) return 'Any State';
-        const s = (masterData.STATES || []).find(x => Number(x.id) === Number(prefData.stateId));
-        return s ? s.value : 'Any State';
-      }
-      case 'city': {
-        if (!prefData.cityId) return 'Any City';
-        const c = (masterData.CITIES || []).find(x => Number(x.id) === Number(prefData.cityId));
-        return c ? c.value : 'Any City';
-      }
-      case 'namaz': {
-        const list = prefData.namazHabits || [];
-        if (list.length === 0) return 'Any / Flexible';
-        if (list.length <= 2) return list.join(', ');
-        return `${list[0]} (+${list.length - 1})`;
-      }
-      case 'hijab': {
-        const list = prefData.hijabOrBeard || [];
-        if (list.length === 0) return 'Any / Open Minded';
-        if (list.length <= 2) return list.join(', ');
-        return `${list[0]} (+${list.length - 1})`;
-      }
-      default:
-        return '';
-    }
-  };
-
-  // 3. Privacy & Blocked Users State
-  const [privacySubTab, setPrivacySubTab] = useState<'photo' | 'blocked'>('photo');
+  // 3. Privacy & Safety State
+  const [hasUserPhoto, setHasUserPhoto] = useState<boolean>(false);
   const [photoPrivacy, setPhotoPrivacy] = useState<string>('All Members');
   const [savingPhotoPrivacy, setSavingPhotoPrivacy] = useState(false);
+
+  const [numberAccessRule, setNumberAccessRule] = useState<string>('vip_only');
+  const [shieldPrefs, setShieldPrefs] = useState({
+    stealthBrowse: false,
+    membersOnlyView: true,
+    maskFamilyNames: true,
+  });
+  const [incomingFilters, setIncomingFilters] = useState<Record<string, boolean>>({
+    age: false,
+    maritalStatus: false,
+    income: false,
+    education: false,
+    sect: false,
+    height: false,
+    state: false,
+    namaz: false,
+  });
+  const [showFilterInfo, setShowFilterInfo] = useState<boolean>(false);
+
   const [blockedUsers, setBlockedUsers] = useState<any[]>([]);
   const [loadingBlockedUsers, setLoadingBlockedUsers] = useState(false);
   const [unblockingUserId, setUnblockingUserId] = useState<number | null>(null);
 
-  // 4. Pause / Deactivate Modal State
-  const [showPauseModal, setShowPauseModal] = useState(false);
-  const [pauseReason, setPauseReason] = useState("Found my life partner on Nikah Qubool 💖");
-  const [pauseRemark, setPauseRemark] = useState("");
+  // 4. Update Mobile Number State
+  const [newMobileInput, setNewMobileInput] = useState('');
+  const [mobileOtpInput, setMobileOtpInput] = useState('');
+  const [otpSentStage, setOtpSentStage] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [updatingMobile, setUpdatingMobile] = useState(false);
+
+  // 5. Account Status & Exit (Pause / Close) State
   const [isAccountPaused, setIsAccountPaused] = useState(false);
+  const [selectedPauseDuration, setSelectedPauseDuration] = useState<string>('7 Days');
+  const [pauseRemark, setPauseRemark] = useState('');
   const [pausingLoading, setPausingLoading] = useState(false);
 
-  // 5. Delete Account Modal State (VIP Multi-Step)
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
-  const [deleteReason, setDeleteReason] = useState("Found my life partner on Nikah Qubool 💖");
-  const [deleteRemark, setDeleteRemark] = useState("");
+  const [deleteReason, setDeleteReason] = useState('Found my life partner on Nikah Qubool');
+  const [deleteRemark, setDeleteRemark] = useState('');
   const [deleteConfirmedCheck, setDeleteConfirmedCheck] = useState(false);
-  const [deleteKeyword, setDeleteKeyword] = useState("");
+  const [deleteKeyword, setDeleteKeyword] = useState('');
   const [deletingLoading, setDeletingLoading] = useState(false);
 
   const getToken = useCallback((): string | null => getAuthToken(), []);
 
-  const handleLogout = useCallback(() => {
-    clearAuthCookies();
-    setTimeout(() => {
-      router.push('/');
-    }, 400);
-  }, [router]);
+  const flashNote = useCallback((msg: string) => {
+    setStatusNote(msg);
+    setTimeout(() => setStatusNote((prev) => (prev === msg ? '' : prev)), 4500);
+  }, []);
+
+  // Hydrate persisted client preferences safely inside useEffect
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const n = localStorage.getItem('user_notif_prefs');
+      if (n) {
+        const parsed = JSON.parse(n);
+        if (parsed.emailNotif !== undefined) setEmailNotif(parsed.emailNotif);
+        if (parsed.appNotif !== undefined) setAppNotif(parsed.appNotif);
+        if (parsed.matchAlerts !== undefined) setMatchAlerts(parsed.matchAlerts);
+        if (parsed.soundAlerts !== undefined) setSoundAlerts(parsed.soundAlerts);
+      }
+      const rule = localStorage.getItem('nq_contact_privacy_rule');
+      if (rule) setNumberAccessRule(rule);
+
+      const shield = localStorage.getItem('nq_profile_shield');
+      if (shield) setShieldPrefs((prev) => ({ ...prev, ...JSON.parse(shield) }));
+
+      const filters = localStorage.getItem('nq_incoming_filters');
+      if (filters) setIncomingFilters((prev) => ({ ...prev, ...JSON.parse(filters) }));
+
+      const cached = localStorage.getItem('cached_profile_details') || localStorage.getItem('user_details');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        const p = parsed.profile || parsed.Profile || parsed;
+        const g = parsed.gallery || parsed.Gallery || p?.userPhotos || p?.UserPhotos || [];
+        if ((Array.isArray(g) && g.length > 0) || Boolean(p?.mainPhotoUrl || p?.photoUrl)) {
+          setHasUserPhoto(true);
+        }
+        if (p?.photoPrivacy || p?.PhotoPrivacy) {
+          setPhotoPrivacy(p.photoPrivacy || p.PhotoPrivacy);
+        }
+        const uid = Number(p?.userId || p?.UserId || p?.id || 0);
+        if (p?.memberId || p?.MemberId || uid > 0) {
+          setMemberId(p?.memberId || p?.MemberId || `NQ${String(uid).padStart(7, '0')}`);
+        }
+        if (p?.mobileNumber || p?.MobileNumber) {
+          setCurrentPhone(String(p.mobileNumber || p.MobileNumber));
+        }
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     router.prefetch('/dashboard/payment-info');
     router.prefetch('/dashboard/my-profile');
     router.prefetch('/dashboard/membership');
-    const tabParam = searchParams.get('tab');
-    setActiveTab(tabParam || 'menu');
+    router.prefetch('/dashboard/verification');
+    const tabParam = searchParams.get('tab') as SettingsView | null;
+    if (tabParam) {
+      setActiveTab(tabParam);
+    } else {
+      setActiveTab('menu');
+    }
   }, [searchParams, router]);
 
-  // Load Master Data & Existing Partner Preferences when tab is opened
+  // Load core account, photo privacy, AND real PostgreSQL user_privacy_settings
+  useEffect(() => {
+    const needsProfile =
+      activeTab === 'menu' ||
+      activeTab === 'notifications' ||
+      activeTab === 'privacy' ||
+      activeTab === 'privacy-photo' ||
+      activeTab === 'privacy-contact' ||
+      activeTab === 'privacy-shield' ||
+      activeTab === 'privacy-filters' ||
+      activeTab === 'manage' ||
+      activeTab === 'manage-pause' ||
+      activeTab === 'change-phone';
+    if (!needsProfile) return;
+
+    let isMounted = true;
+    const loadCore = async () => {
+      const token = getToken();
+      if (!token) return;
+      try {
+        const [privOpts, profileRes, dbPrivacyRes] = await Promise.all([
+          fetchMasterDataApi('PHOTO_PRIVACY').catch(() => []),
+          fetchProfileDetailsApi(0, token).catch(() => null),
+          fetchPrivacySettingsApi(token).catch(() => null),
+        ]);
+        if (!isMounted) return;
+        if (Array.isArray(privOpts) && privOpts.length > 0) {
+          setMasterData((prev) => ({ ...prev, PHOTO_PRIVACY: privOpts }));
+        }
+        if (dbPrivacyRes && dbPrivacyRes.success && dbPrivacyRes.data) {
+          const s = dbPrivacyRes.data;
+          if (s.numberAccessRule) setNumberAccessRule(s.numberAccessRule);
+          setShieldPrefs({
+            stealthBrowse: Boolean(s.stealthBrowse),
+            membersOnlyView: s.membersOnlyView !== false,
+            maskFamilyNames: s.maskFamilyNames !== false,
+          });
+          if (s.incomingFilters) {
+            try {
+              const parsedFilters =
+                typeof s.incomingFilters === 'string'
+                  ? JSON.parse(s.incomingFilters)
+                  : s.incomingFilters;
+              if (parsedFilters && typeof parsedFilters === 'object') {
+                setIncomingFilters((prev) => ({ ...prev, ...parsedFilters }));
+              }
+            } catch {}
+          }
+          if (s.emailNotif !== undefined) setEmailNotif(Boolean(s.emailNotif));
+          if (s.appNotif !== undefined) setAppNotif(Boolean(s.appNotif));
+          if (s.matchAlerts !== undefined) setMatchAlerts(Boolean(s.matchAlerts));
+          if (s.soundAlerts !== undefined) setSoundAlerts(Boolean(s.soundAlerts));
+          if (s.photoPrivacy) setPhotoPrivacy(s.photoPrivacy);
+          if (s.accountState) {
+            setIsAccountPaused(s.accountState === 'Paused' || s.accountState === 'Deactivated');
+          }
+        }
+        if (profileRes && profileRes.success && profileRes.data) {
+          const p = profileRes.data.profile || profileRes.data.Profile || profileRes.data;
+          if (p) {
+            setPhotoPrivacy(p.photoPrivacyDisplayName || p.photoPrivacy || p.PhotoPrivacy || 'All Members');
+            setIsAccountPaused(p.accountState === 'Paused' || p.accountState === 'Deactivated');
+            const uid = Number(p.userId || p.UserId || 0);
+            setMemberId(p.memberId || p.MemberId || (uid > 0 ? `NQ${String(uid).padStart(7, '0')}` : ''));
+            if (p.mobileNumber || p.MobileNumber) {
+              setCurrentPhone(String(p.mobileNumber || p.MobileNumber));
+            }
+            const hasPhotos = Boolean(
+              p.mainPhotoUrl ||
+                p.photoUrl ||
+                p.PhotoUrl ||
+                (Array.isArray(profileRes.data.gallery) && profileRes.data.gallery.length > 0) ||
+                (Array.isArray(p.userPhotos) && p.userPhotos.length > 0) ||
+                Number(p.photosCount || 0) > 0
+            );
+            setHasUserPhoto(hasPhotos);
+          }
+        }
+      } catch {}
+    };
+    loadCore();
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab, getToken]);
+
+  // Load Partner Criteria masters & values when Preferences is opened
   useEffect(() => {
     if (activeTab !== 'preferences') return;
     let isMounted = true;
 
     const loadMastersAndPref = async () => {
-      const types = ['MARITAL_STATUS', 'SECTS', 'MOTHER_TONGUES', 'EDUCATIONS', 'OCCUPATIONS', 'CASTES', 'STATES', 'PHOTO_PRIVACY'];
+      const types = [
+        'MARITAL_STATUS',
+        'SECTS',
+        'MOTHER_TONGUES',
+        'EDUCATIONS',
+        'OCCUPATIONS',
+        'CASTES',
+        'STATES',
+        'PHOTO_PRIVACY',
+      ];
       try {
-        const results = await Promise.all(types.map(t => fetchMasterDataApi(t)));
+        const results = await Promise.all(types.map((t) => fetchMasterDataApi(t)));
         if (!isMounted) return;
         const newMasterData: { [key: string]: MasterOption[] } = {};
         types.forEach((t, index) => {
           newMasterData[t] = results[index] || [];
         });
-        setMasterData(prev => ({ ...prev, ...newMasterData }));
+        setMasterData((prev) => ({ ...prev, ...newMasterData }));
 
-        // Load existing saved preferences from API
         const token = getToken();
         if (token) {
           const profileRes = await fetchProfileDetailsApi(0, token);
+          if (!isMounted) return;
           if (profileRes.success && profileRes.data) {
-            const p = profileRes.data.profile || profileRes.data.Profile || profileRes.data;
-            if (p) {
-              setPhotoPrivacy(p.photoPrivacy || p.PhotoPrivacy || 'All Members');
-              setIsAccountPaused(p.accountState === 'Paused' || p.accountState === 'Deactivated');
-              const hasPhotos = Boolean(
-                p.mainPhotoUrl || p.photoUrl || p.PhotoUrl || 
-                (Array.isArray(profileRes.data.gallery) && profileRes.data.gallery.length > 0) ||
-                (Array.isArray(p.userPhotos) && p.userPhotos.length > 0) ||
-                Number(p.photosCount || 0) > 0
-              );
-              setHasUserPhoto(hasPhotos);
-            }
-
             const pref = profileRes.data.preferences || profileRes.data.Preferences;
             if (pref && typeof pref === 'object') {
               const parseList = (val: any) => {
                 if (!val) return [];
                 if (Array.isArray(val)) return val.map(Number);
-                return String(val).split(',').map(s => Number(s.trim())).filter(n => !isNaN(n) && n > 0);
+                return String(val)
+                  .split(',')
+                  .map((s) => Number(s.trim()))
+                  .filter((n) => !isNaN(n) && n > 0);
               };
-
               const parseStringList = (val: any) => {
                 if (!val) return [];
                 if (Array.isArray(val)) return val.map(String);
-                return String(val).split(',').map(s => s.trim()).filter(Boolean);
+                return String(val)
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean);
               };
-
               const firstStateId = Number(pref.preferredStateID || pref.preferredState || 0);
               if (firstStateId > 0) {
-                fetchCitiesApi(firstStateId).then(cities => {
-                  if (isMounted) setMasterData(prev => ({ ...prev, CITIES: cities }));
+                fetchCitiesApi(firstStateId).then((cities) => {
+                  if (isMounted) setMasterData((prev) => ({ ...prev, CITIES: cities }));
                 });
               }
-
               const parsedSectList = parseList(pref.preferredSect);
               const fallbackSect = Number(pref.preferredSect || 1);
-
               setPrefData({
                 minAge: pref.minAge || 18,
                 maxAge: pref.maxAge || 60,
@@ -478,70 +540,405 @@ function SettingsContent() {
                 occupationIds: parseList(pref.preferredOccupation),
                 casteIds: parseList(pref.preferredCaste),
                 languageIds: parseList(pref.preferredMotherTongue),
-                sectIds: parsedSectList.length > 0 ? parsedSectList : (fallbackSect > 0 && pref.preferredSect ? [fallbackSect] : []),
+                sectIds:
+                  parsedSectList.length > 0
+                    ? parsedSectList
+                    : fallbackSect > 0 && pref.preferredSect
+                      ? [fallbackSect]
+                      : [],
                 stateId: firstStateId,
                 cityId: Number(pref.preferredCityID || pref.preferredCity || 0),
+                incomeLabel: pref.incomeLabel || 'Any Income',
                 namazHabits: parseStringList(pref.preferredNamazHabit || pref.namazHabit),
-                hijabOrBeard: parseStringList(pref.preferredHijabOrBeard || pref.hijabOrBeard)
+                hijabOrBeard: parseStringList(pref.preferredHijabOrBeard || pref.hijabOrBeard),
               });
             }
           }
         }
-      } catch (e) {}
+      } catch {}
     };
 
     loadMastersAndPref();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [activeTab, getToken]);
 
-  // Load Blocked Users when Privacy tab -> Blocked subtab is active
+  // Fetch Cities when State changes
   useEffect(() => {
-    if (activeTab !== 'privacy' || privacySubTab !== 'blocked') return;
+    if (prefData.stateId > 0) {
+      fetchCitiesApi(prefData.stateId).then((cities) =>
+        setMasterData((prev) => ({ ...prev, CITIES: cities }))
+      );
+    }
+  }, [prefData.stateId]);
+
+  // Load Restricted (Blocked) Members when Privacy hub or Blocked view is open
+  useEffect(() => {
+    if (activeTab !== 'privacy' && activeTab !== 'privacy-blocked') return;
     const token = getToken();
     if (!token) return;
-
     setLoadingBlockedUsers(true);
     fetchBlockedUsersApi(token).then((res) => {
       setBlockedUsers(res.data || []);
       setLoadingBlockedUsers(false);
     });
-  }, [activeTab, privacySubTab, getToken]);
+  }, [activeTab, getToken]);
 
-  // Fetch Cities when State changes
-  useEffect(() => {
-    if (prefData.stateId > 0) {
-      fetchCitiesApi(prefData.stateId).then(cities => setMasterData(prev => ({ ...prev, CITIES: cities })));
+  const handleLogout = useCallback(() => {
+    clearAuthCookies();
+    if (typeof window !== 'undefined') {
+      window.location.href = '/';
+    } else {
+      router.push('/');
     }
-  }, [prefData.stateId]);
+  }, [router]);
+
+  const handleSelectPhotoPrivacy = async (newValue: string) => {
+    const token = getToken();
+    if (!token) {
+      toast.error('Please login again to update photo visibility.', { id: 'nq-toast' });
+      return;
+    }
+    const prevVal = photoPrivacy;
+    setPhotoPrivacy(newValue);
+    setSavingPhotoPrivacy(true);
+    const res = await updatePhotoPrivacyApiCall(newValue, token);
+    setSavingPhotoPrivacy(false);
+    if (res.success) {
+      const savedText = res.data?.photoPrivacy || newValue;
+      const savedId = res.data?.photoPrivacyId;
+      setPhotoPrivacy(savedText);
+      if (typeof window !== 'undefined') {
+        try {
+          const cached = localStorage.getItem('cached_profile_details');
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            const target = parsed.profile || parsed.Profile || parsed;
+            if (target && typeof target === 'object') {
+              target.photoPrivacy = savedText;
+              target.photoPrivacyDisplayName = savedText;
+              if (savedId) target.photoPrivacyId = savedId;
+              localStorage.setItem('cached_profile_details', JSON.stringify(parsed));
+            }
+          }
+          window.dispatchEvent(new CustomEvent('user_details_updated'));
+        } catch {}
+      }
+      flashNote('Photo visibility updated.');
+      toast.success('Photo visibility updated!', { id: 'nq-toast' });
+    } else {
+      setPhotoPrivacy(prevVal);
+      toast.error(res.message || 'Failed to update photo visibility.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleSelectNumberRule = async (ruleId: string) => {
+    const prevRule = numberAccessRule;
+    setNumberAccessRule(ruleId);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nq_contact_privacy_rule', ruleId);
+    }
+    const res = await savePrivacySettingsApi({ numberAccessRule: ruleId }, getToken());
+    if (res.success) {
+      flashNote('Number access rule saved to your account.');
+      toast.success('Number access rule updated!', { id: 'nq-toast' });
+    } else {
+      setNumberAccessRule(prevRule);
+      toast.error(res.message || 'Could not save rule. Restart API if newly updated.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleToggleShield = async (key: keyof typeof shieldPrefs, val: boolean) => {
+    const prev = shieldPrefs;
+    const next = { ...shieldPrefs, [key]: val };
+    setShieldPrefs(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nq_profile_shield', JSON.stringify(next));
+    }
+    const res = await savePrivacySettingsApi({ [key]: val }, getToken());
+    if (res.success) {
+      flashNote('Profile shield updated in database.');
+    } else {
+      setShieldPrefs(prev);
+      toast.error(res.message || 'Could not update profile shield.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleToggleIncomingFilter = async (key: string, val: boolean) => {
+    const prev = incomingFilters;
+    const next = { ...incomingFilters, [key]: val };
+    setIncomingFilters(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nq_incoming_filters', JSON.stringify(next));
+    }
+    const res = await savePrivacySettingsApi({ incomingFilters: JSON.stringify(next) }, getToken());
+    if (res.success) {
+      flashNote('Incoming proposal filter saved.');
+    } else {
+      setIncomingFilters(prev);
+      toast.error(res.message || 'Could not save filter setting.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleUnblockUser = async (targetUserId: number) => {
+    const token = getToken();
+    setUnblockingUserId(targetUserId);
+    const res = await unblockUserApiCall(targetUserId, token);
+    setUnblockingUserId(null);
+
+    if (res.success) {
+      setBlockedUsers((prev) => prev.filter((u) => Number(u.userId ?? u.UserId) !== targetUserId));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('user_blocked_updated', {
+            detail: { userId: targetUserId, isBlocked: false },
+          })
+        );
+      }
+      toast.success('Member restored from restricted list.', { id: 'nq-toast' });
+    } else {
+      toast.error(res.message || 'Failed to unblock member.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleSaveNotifications = async () => {
+    setLoading(true);
+    const prefsPayload = { emailNotif, appNotif, matchAlerts, soundAlerts };
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('user_notif_prefs', JSON.stringify(prefsPayload));
+      window.dispatchEvent(new CustomEvent('notif_prefs_updated', { detail: prefsPayload }));
+    }
+    const res = await savePrivacySettingsApi(prefsPayload, getToken());
+    setLoading(false);
+    if (res.success) {
+      flashNote('Alert preferences saved to database.');
+      toast.success('Alert & reminder settings saved!', { id: 'nq-toast' });
+    } else {
+      toast.error(res.message || 'Could not save alert settings.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleSendMobileOtp = async () => {
+    const cleaned = newMobileInput.replace(/\D/g, '').slice(-10);
+    if (cleaned.length !== 10) {
+      toast.error('Please enter a valid 10-digit mobile number.', { id: 'nq-toast' });
+      return;
+    }
+    setSendingOtp(true);
+    const res = await sendOtpApi(cleaned, 'null', 'ChangeMobile');
+    setSendingOtp(false);
+    if (res?.success === 1 || res?.success === true || res?.Success === 1) {
+      setOtpSentStage(true);
+      toast.success('Verification OTP sent to your new number!', { id: 'nq-toast' });
+    } else {
+      toast.error(res?.message || res?.Message || 'Could not send OTP right now.', {
+        id: 'nq-toast',
+      });
+    }
+  };
+
+  const handleConfirmChangeMobile = async () => {
+    const cleaned = newMobileInput.replace(/\D/g, '').slice(-10);
+    if (cleaned.length !== 10 || mobileOtpInput.trim().length < 4) {
+      toast.error('Please enter the verification OTP sent to your number.', { id: 'nq-toast' });
+      return;
+    }
+    setUpdatingMobile(true);
+    const res = await changeMobileApi(cleaned, mobileOtpInput.trim(), getToken());
+    setUpdatingMobile(false);
+    if (res?.success === 1 || res?.success === true || res?.Success === 1) {
+      setCurrentPhone(cleaned);
+      setNewMobileInput('');
+      setMobileOtpInput('');
+      setOtpSentStage(false);
+      flashNote('Mobile number updated successfully.');
+      toast.success('Mobile number updated!', { id: 'nq-toast' });
+    } else {
+      toast.error(res?.message || res?.Message || 'Invalid OTP or number already in use.', {
+        id: 'nq-toast',
+      });
+    }
+  };
+
+  const handleConfirmPauseAccount = async () => {
+    const token = getToken();
+    const finalReason = pauseRemark.trim()
+      ? `Paused (${selectedPauseDuration}) - ${pauseRemark.trim()}`
+      : `Paused (${selectedPauseDuration})`;
+    setPausingLoading(true);
+    const res = await deactivateAccountApi(finalReason, true, token);
+    setPausingLoading(false);
+    if (res.success) {
+      setIsAccountPaused(true);
+      toast.success('Your profile visibility has been paused.', { id: 'nq-toast' });
+      setTimeout(() => handleLogout(), 700);
+    } else {
+      toast.error(res.message || 'Failed to pause profile.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleReactivateAccount = async () => {
+    const token = getToken();
+    setPausingLoading(true);
+    const res = await deactivateAccountApi('Reactivated', false, token);
+    setPausingLoading(false);
+    if (res.success) {
+      setIsAccountPaused(false);
+      flashNote('Your profile is active again.');
+      toast.success('Welcome back! Your profile is visible again.', { id: 'nq-toast' });
+    } else {
+      toast.error(res.message || 'Failed to resume profile.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    if (deleteKeyword.trim().toUpperCase() !== 'DELETE') {
+      toast.error('Please type DELETE to confirm permanent closure.', { id: 'nq-toast' });
+      return;
+    }
+    const token = getToken();
+    const finalReason = deleteRemark.trim()
+      ? `${deleteReason} - ${deleteRemark.trim()}`
+      : deleteReason;
+    setDeletingLoading(true);
+    const res = await deleteAccountApi(finalReason, token);
+    setDeletingLoading(false);
+    if (res.success) {
+      toast.success('Your account has been permanently closed.', { id: 'nq-toast' });
+      setTimeout(() => handleLogout(), 800);
+    } else {
+      toast.error(res.message || 'Failed to close account.', { id: 'nq-toast' });
+    }
+  };
+
+  const handleCopyMemberId = () => {
+    if (!memberId) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(memberId);
+      setCopiedId(true);
+      toast.success('Member ID copied!', { id: 'nq-toast' });
+      setTimeout(() => setCopiedId(false), 2000);
+    }
+  };
+
+  // Partner Criteria helpers
+  const toggleOption = (fieldKey: string, optId: any) => {
+    setPrefData((prev: any) => {
+      const list = Array.isArray(prev[fieldKey]) ? [...prev[fieldKey]] : [];
+      const exists = list.some((item: any) => String(item) === String(optId));
+      const updated = exists
+        ? list.filter((item: any) => String(item) !== String(optId))
+        : [...list, optId];
+      return { ...prev, [fieldKey]: updated };
+    });
+  };
 
   const updatePrefField = (field: string, val: any) => {
     setPrefData((prev: any) => ({ ...prev, [field]: val }));
   };
 
-  const handleSaveNotifications = async () => {
-    setLoading(true);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("user_notif_prefs", JSON.stringify({ emailNotif, appNotif, matchAlerts }));
+  const getSummaryText = (id: string): string => {
+    switch (id) {
+      case 'age':
+        return `${prefData.minAge || 18} - ${prefData.maxAge || 60} yrs`;
+      case 'maritalStatus': {
+        const list = prefData.maritalStatusList || [];
+        if (list.length === 0) return 'Any';
+        const names = (masterData.MARITAL_STATUS || [])
+          .filter((m) => list.some((x: any) => String(x) === String(m.id)))
+          .map((m) => m.value);
+        if (names.length === 0) return 'Any';
+        return names.length <= 2 ? names.join(', ') : `${names[0]}, ${names[1]} (+${names.length - 2})`;
+      }
+      case 'income':
+        return prefData.incomeLabel || 'Any Income';
+      case 'education': {
+        const list = prefData.educationIds || [];
+        if (list.length === 0) return 'Any';
+        const names = (masterData.EDUCATIONS || [])
+          .filter((m) => list.some((x: any) => String(x) === String(m.id)))
+          .map((m) => m.value);
+        if (names.length === 0) return 'Any';
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
+      }
+      case 'occupation': {
+        const list = prefData.occupationIds || [];
+        if (list.length === 0) return 'Any';
+        const names = (masterData.OCCUPATIONS || [])
+          .filter((m) => list.some((x: any) => String(x) === String(m.id)))
+          .map((m) => m.value);
+        if (names.length === 0) return 'Any';
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
+      }
+      case 'motherTongue': {
+        const list = prefData.languageIds || [];
+        if (list.length === 0) return 'Any';
+        const names = (masterData.MOTHER_TONGUES || [])
+          .filter((m) => list.some((x: any) => String(x) === String(m.id)))
+          .map((m) => m.value);
+        if (names.length === 0) return 'Any';
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
+      }
+      case 'sect': {
+        const list = prefData.sectIds || [];
+        if (list.length === 0) return 'Any';
+        const names = (masterData.SECTS || [])
+          .filter((m) => list.some((x: any) => String(x) === String(m.id)))
+          .map((m) => m.value);
+        if (names.length === 0) return 'Any';
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
+      }
+      case 'caste': {
+        const list = prefData.casteIds || [];
+        if (list.length === 0) return 'Any';
+        const names = (masterData.CASTES || [])
+          .filter((m) => list.some((x: any) => String(x) === String(m.id)))
+          .map((m) => m.value);
+        if (names.length === 0) return 'Any';
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
+      }
+      case 'height':
+        return `${prefData.minHeight || '4.5'} - ${prefData.maxHeight || '6.5'} ft`;
+      case 'state': {
+        if (!prefData.stateId) return 'Any State';
+        const s = (masterData.STATES || []).find((x) => Number(x.id) === Number(prefData.stateId));
+        return s ? s.value : 'Any State';
+      }
+      case 'city': {
+        if (!prefData.cityId) return 'Any City';
+        const c = (masterData.CITIES || []).find((x) => Number(x.id) === Number(prefData.cityId));
+        return c ? c.value : 'Any City';
+      }
+      case 'namaz': {
+        const list = prefData.namazHabits || [];
+        if (list.length === 0) return 'Any / Flexible';
+        return list.length <= 2 ? list.join(', ') : `${list[0]} (+${list.length - 1})`;
+      }
+      case 'hijab': {
+        const list = prefData.hijabOrBeard || [];
+        if (list.length === 0) return 'Any / Open Minded';
+        return list.length <= 2 ? list.join(', ') : `${list[0]} (+${list.length - 1})`;
+      }
+      default:
+        return '';
     }
-    setTimeout(() => {
-      setLoading(false);    }, 400);
   };
 
   const handleSavePartnerPreferences = async () => {
     const token = getToken();
     if (!token) return;
-
     setSavingPref(true);
 
     let currentUserId = 0;
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       try {
-        const stored = localStorage.getItem("user_details") || localStorage.getItem("user_session");
+        const stored = localStorage.getItem('user_details') || localStorage.getItem('user_session');
         if (stored) {
           const u = JSON.parse(stored);
           currentUserId = u.userId || u.UserId || u.id || 0;
         }
-      } catch (e) {}
+      } catch {}
     }
 
     const cleanArr = (arr: any) => {
@@ -556,7 +953,7 @@ function SettingsContent() {
       maxAge: Number(prefData.maxAge || 60),
       minHeight: parseFloat(prefData.minHeight || '4.0'),
       maxHeight: parseFloat(prefData.maxHeight || '7.0'),
-      preferredSect: cleanArr(prefData.sectIds) || (prefData.sectId ? String(prefData.sectId) : ''),
+      preferredSect: cleanArr(prefData.sectIds) || '',
       preferredStateID: prefData.stateId ? String(prefData.stateId) : '',
       preferredCityID: prefData.cityId ? String(prefData.cityId) : '',
       preferredEducation: cleanArr(prefData.educationIds) || '',
@@ -566,132 +963,51 @@ function SettingsContent() {
       preferredMotherTongue: cleanArr(prefData.languageIds) || '',
       preferredCaste: cleanArr(prefData.casteIds) || '',
       preferredNamazHabit: cleanArr(prefData.namazHabits) || '',
-      preferredHijabOrBeard: cleanArr(prefData.hijabOrBeard) || ''
+      preferredHijabOrBeard: cleanArr(prefData.hijabOrBeard) || '',
     };
 
     const res = await savePartnerPreferencesApi(prefPayload, token);
     setSavingPref(false);
     if (res.success) {
-      toast.success("Partner preferences saved successfully!", { id: 'nq-toast' });
+      toast.success('Ideal partner criteria saved!', { id: 'nq-toast' });
     } else {
-      toast.error(res.message || "Failed to save preferences.", { id: 'nq-toast' });
-    }
-  };
-
-  const handleSavePhotoPrivacy = async () => {
-    const token = getToken();
-    setSavingPhotoPrivacy(true);
-    const res = await updatePhotoPrivacyApiCall(photoPrivacy, token);
-    setSavingPhotoPrivacy(false);
-    if (res.success) {
-      if (res.data?.photoPrivacy) setPhotoPrivacy(res.data.photoPrivacy);
-      toast.success("Photo privacy updated successfully!", { id: 'nq-toast' });
-    } else {
-      toast.error(res.message || "Failed to update photo privacy.", { id: 'nq-toast' });
-    }
-  };
-
-  const handleUnblockUser = async (targetUserId: number) => {
-    const token = getToken();
-    setUnblockingUserId(targetUserId);
-    const res = await unblockUserApiCall(targetUserId, token);
-    setUnblockingUserId(null);
-
-    if (res.success) {
-      setBlockedUsers(prev => prev.filter(u => (u.userId ?? u.UserId) !== targetUserId));    } else {
-      toast.error(res.message || "Failed to unblock user.", { id: 'nq-toast' });
-    }
-  };
-
-  const handleConfirmPauseAccount = async () => {
-    const token = getToken();
-    const finalReason = pauseRemark.trim() ? `${pauseReason} - ${pauseRemark.trim()}` : pauseReason;
-    setPausingLoading(true);
-    const res = await deactivateAccountApi(finalReason, true, token);
-    setPausingLoading(false);
-    if (res.success) {
-      setIsAccountPaused(true);
-      setShowPauseModal(false);      handleLogout();
-    } else {
-      toast.error(res.message || "Failed to pause account.", { id: 'nq-toast' });
-    }
-  };
-
-  const handleReactivateAccount = async () => {
-    const token = getToken();
-    setPausingLoading(true);
-    const res = await deactivateAccountApi("Reactivated", false, token);
-    setPausingLoading(false);
-    if (res.success) {
-      setIsAccountPaused(false);    } else {
-      toast.error(res.message || "Failed to reactivate account.", { id: 'nq-toast' });
-    }
-  };
-
-  const handleConfirmDeleteAccount = async () => {
-    if (deleteKeyword.trim().toUpperCase() !== 'DELETE') {
-      toast.error("Please type DELETE to confirm permanent deletion.", { id: 'nq-toast' });
-      return;
-    }
-    const token = getToken();
-    const finalReason = deleteRemark.trim() ? `${deleteReason} - ${deleteRemark.trim()}` : deleteReason;
-    setDeletingLoading(true);
-    const res = await deleteAccountApi(finalReason, token);
-    setDeletingLoading(false);
-    if (res.success) {      setShowDeleteModal(false);
-      setTimeout(() => {
-        handleLogout();
-      }, 800);
-    } else {
-      toast.error(res.message || "Failed to delete account.", { id: 'nq-toast' });
+      toast.error(res.message || 'Failed to save criteria.', { id: 'nq-toast' });
     }
   };
 
   const PREFERENCE_ROWS = [
-    { id: 'age', label: 'Age' },
+    { id: 'age', label: 'Age Range' },
     { id: 'maritalStatus', label: 'Marital Status' },
     { id: 'income', label: 'Annual Income' },
     { id: 'education', label: 'Education' },
-    { id: 'occupation', label: 'Employed In' },
+    { id: 'occupation', label: 'Profession' },
     { id: 'motherTongue', label: 'Mother Tongue' },
     { id: 'sect', label: 'Sect' },
-    { id: 'caste', label: 'Caste' },
-    { id: 'height', label: 'Height' },
+    { id: 'caste', label: 'Community / Caste' },
+    { id: 'height', label: 'Height Range' },
     { id: 'state', label: 'State' },
     { id: 'city', label: 'City' },
-    { id: 'namaz', label: 'Namaz Habit' },
+    { id: 'namaz', label: 'Namaz Practice' },
     { id: 'hijab', label: 'Hijab / Beard' },
   ];
 
   const getSheetTitle = (id: string | null) => {
-    switch (id) {
-      case 'age': return 'Select Age';
-      case 'maritalStatus': return 'Select Marital Status';
-      case 'income': return 'Select Annual Income';
-      case 'education': return 'Select Education';
-      case 'occupation': return 'Select Employed In';
-      case 'motherTongue': return 'Select Mother Tongue';
-      case 'sect': return 'Select Sect';
-      case 'caste': return 'Select Caste';
-      case 'height': return 'Select Height';
-      case 'state': return 'Select State';
-      case 'city': return 'Select City';
-      case 'namaz': return 'Select Namaz Habit';
-      case 'hijab': return 'Select Hijab / Beard Preference';
-      default: return 'Select Option';
-    }
+    const found = PREFERENCE_ROWS.find((r) => r.id === id);
+    return found ? `Select ${found.label}` : 'Select Option';
   };
 
-  const renderMultiSelectSheet = (fieldKey: string, options: MasterOption[], showSearch: boolean = false) => {
+  const renderMultiSelectSheet = (fieldKey: string, options: MasterOption[], showSearch = false) => {
     const selectedList: any[] = Array.isArray(prefData[fieldKey]) ? prefData[fieldKey] : [];
-    const selectedOptions = options.filter((o) => selectedList.some((s) => String(s) === String(o.id || o.value)));
-    const filteredOptions = showSearch && sheetSearch.trim()
-      ? options.filter((o) => o.value.toLowerCase().includes(sheetSearch.toLowerCase().trim()))
-      : options;
+    const selectedOptions = options.filter((o) =>
+      selectedList.some((s) => String(s) === String(o.id || o.value))
+    );
+    const filteredOptions =
+      showSearch && sheetSearch.trim()
+        ? options.filter((o) => o.value.toLowerCase().includes(sheetSearch.toLowerCase().trim()))
+        : options;
 
     return (
       <div className="space-y-3">
-        {/* Selected Chips Row (Screenshot 2) */}
         {selectedOptions.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-100">
             {selectedOptions.slice(0, 3).map((opt) => (
@@ -720,7 +1036,6 @@ function SettingsContent() {
           </div>
         )}
 
-        {/* Search Input for long lists */}
         {showSearch && (
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -734,7 +1049,6 @@ function SettingsContent() {
           </div>
         )}
 
-        {/* Checkbox Rows (Screenshots 2 & 3) */}
         <div className="space-y-0.5 divide-y divide-slate-100 max-h-[46vh] overflow-y-auto px-1">
           {filteredOptions.map((opt) => {
             const isChecked = selectedList.some((s) => String(s) === String(opt.id || opt.value));
@@ -749,9 +1063,7 @@ function SettingsContent() {
                 </span>
                 <div
                   className={`w-5 h-5 rounded-md flex items-center justify-center transition ${
-                    isChecked
-                      ? 'bg-[#d91b5c] text-white shadow-xs'
-                      : 'border-2 border-slate-300'
+                    isChecked ? 'bg-[#d91b5c] text-white shadow-xs' : 'border-2 border-slate-300'
                   }`}
                 >
                   {isChecked && <Check size={14} strokeWidth={3} />}
@@ -773,8 +1085,8 @@ function SettingsContent() {
           <div className="space-y-6 py-2">
             <div className="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 space-y-4">
               <div className="flex items-center justify-between text-sm font-bold text-slate-900">
-                <span>Min yrs{minA}yrs</span>
-                <span>Max yrs{maxA}yrs</span>
+                <span>Min {minA} yrs</span>
+                <span>Max {maxA} yrs</span>
               </div>
               <DualRangeSlider
                 min={18}
@@ -782,15 +1094,14 @@ function SettingsContent() {
                 minVal={minA}
                 maxVal={maxA}
                 minGap={1}
-                onChange={(minVal, maxVal) => {
-                  setPrefData((prev: any) => ({ ...prev, minAge: minVal, maxAge: maxVal }));
-                }}
+                onChange={(minVal, maxVal) =>
+                  setPrefData((prev: any) => ({ ...prev, minAge: minVal, maxAge: maxVal }))
+                }
               />
             </div>
           </div>
         );
       }
-
       case 'height': {
         const minH = parseFloat(prefData.minHeight || '4.5') || 4.5;
         const maxH = parseFloat(prefData.maxHeight || '6.5') || 6.5;
@@ -798,8 +1109,8 @@ function SettingsContent() {
           <div className="space-y-6 py-2">
             <div className="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 space-y-4">
               <div className="flex items-center justify-between text-sm font-bold text-slate-900">
-                <span>Min height {minH.toFixed(1)} ft</span>
-                <span>Max height {maxH.toFixed(1)} ft</span>
+                <span>Min {minH.toFixed(1)} ft</span>
+                <span>Max {maxH.toFixed(1)} ft</span>
               </div>
               <DualRangeSlider
                 min={4.0}
@@ -808,22 +1119,20 @@ function SettingsContent() {
                 minVal={minH}
                 maxVal={maxH}
                 minGap={0.1}
-                onChange={(minVal, maxVal) => {
+                onChange={(minVal, maxVal) =>
                   setPrefData((prev: any) => ({
                     ...prev,
                     minHeight: minVal.toFixed(1),
                     maxHeight: maxVal.toFixed(1),
-                  }));
-                }}
+                  }))
+                }
               />
             </div>
           </div>
         );
       }
-
       case 'maritalStatus':
         return renderMultiSelectSheet('maritalStatusList', masterData.MARITAL_STATUS || [], false);
-
       case 'income': {
         const currentVal = prefData.incomeLabel || 'Any Income';
         return (
@@ -841,9 +1150,7 @@ function SettingsContent() {
                   </span>
                   <div
                     className={`w-5 h-5 rounded-md flex items-center justify-center transition ${
-                      isSelected
-                        ? 'bg-[#d91b5c] text-white shadow-xs'
-                        : 'border-2 border-slate-300'
+                      isSelected ? 'bg-[#d91b5c] text-white shadow-xs' : 'border-2 border-slate-300'
                     }`}
                   >
                     {isSelected && <Check size={14} strokeWidth={3} />}
@@ -854,22 +1161,16 @@ function SettingsContent() {
           </div>
         );
       }
-
       case 'education':
         return renderMultiSelectSheet('educationIds', masterData.EDUCATIONS || [], true);
-
       case 'occupation':
         return renderMultiSelectSheet('occupationIds', masterData.OCCUPATIONS || [], true);
-
       case 'motherTongue':
         return renderMultiSelectSheet('languageIds', masterData.MOTHER_TONGUES || [], true);
-
       case 'sect':
         return renderMultiSelectSheet('sectIds', masterData.SECTS || [], false);
-
       case 'caste':
         return renderMultiSelectSheet('casteIds', masterData.CASTES || [], true);
-
       case 'state': {
         const filteredStates = (masterData.STATES || []).filter((s) =>
           s.value.toLowerCase().includes(sheetSearch.toLowerCase().trim())
@@ -925,7 +1226,6 @@ function SettingsContent() {
           </div>
         );
       }
-
       case 'city': {
         const availableCities = (masterData.CITIES || []).filter((c) =>
           c.value.toLowerCase().includes(sheetSearch.toLowerCase().trim())
@@ -975,801 +1275,1176 @@ function SettingsContent() {
           </div>
         );
       }
-
       case 'namaz':
         return renderMultiSelectSheet('namazHabits', PREF_NAMAZ_OPTIONS, false);
-
       case 'hijab':
         return renderMultiSelectSheet('hijabOrBeard', PREF_HIJAB_BEARD_OPTIONS, false);
-
       default:
         return null;
     }
   };
 
-  const getSubTitle = () => {
+  const getSubTitle = (): string => {
     switch (activeTab) {
-      case 'notifications': return "Notification Preferences";
-      case 'preferences': return "Partner Preference";
-      case 'privacy': return "Privacy & Blocked Users";
-      case 'manage': return "Account Visibility & Security";
-      default: return "Account Settings";
+      case 'notifications':
+        return 'Alert & Reminder Controls';
+      case 'preferences':
+        return 'Ideal Partner Criteria';
+      case 'privacy':
+        return 'Privacy & Safety';
+      case 'privacy-photo':
+        return 'Photo Visibility Control';
+      case 'privacy-contact':
+        return 'Number Access Rules';
+      case 'privacy-shield':
+        return 'Discovery & Profile Shield';
+      case 'privacy-filters':
+        return 'Incoming Interest Filters';
+      case 'privacy-blocked':
+        return 'Restricted Members';
+      case 'change-phone':
+        return 'Update Mobile Number';
+      case 'manage':
+        return 'Account Status & Exit';
+      case 'manage-pause':
+        return 'Pause Profile Visibility';
+      case 'manage-delete':
+        return 'Close Account';
+      default:
+        return 'Account & Preferences';
     }
   };
 
+  const handleBackNavigation = () => {
+    setStatusNote('');
+    if (
+      activeTab === 'privacy-photo' ||
+      activeTab === 'privacy-contact' ||
+      activeTab === 'privacy-shield' ||
+      activeTab === 'privacy-filters' ||
+      activeTab === 'privacy-blocked'
+    ) {
+      setActiveTab('privacy');
+      return;
+    }
+    if (activeTab === 'manage-pause' || activeTab === 'manage-delete') {
+      setDeleteStep(1);
+      setActiveTab('manage');
+      return;
+    }
+    const urlTab = searchParams.get('tab');
+    if (activeTab !== 'menu' && !urlTab) {
+      setActiveTab('menu');
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      const last = sessionStorage.getItem('last_browse_page');
+      if (last && !last.startsWith('/dashboard/settings')) {
+        router.push(last);
+        return;
+      }
+      if (window.history.length > 1) {
+        router.back();
+        return;
+      }
+    }
+    router.push('/dashboard/my-profile');
+  };
+
+  const dynamicPhotoPrivacyOptions: Array<{ id: string; value: string; desc: string }> =
+    masterData.PHOTO_PRIVACY && masterData.PHOTO_PRIVACY.length > 0
+      ? masterData.PHOTO_PRIVACY.map((opt: any) => {
+          const val = String(opt.value || opt.id || '').trim();
+          const key = normalizePrivacyKey(val);
+          const desc =
+            key === 'premium'
+              ? 'Only verified VIP members can see your gallery clearly.'
+              : key === 'approved'
+                ? 'Keep photos blurred until you approve a member’s request.'
+                : 'Visible to all signed-in Nikah Qubool members.';
+          return { id: String(opt.id || val), value: val, desc };
+        })
+      : [
+          {
+            id: '1',
+            value: 'All Members',
+            desc: 'Visible to all signed-in Nikah Qubool members.',
+          },
+          {
+            id: '2',
+            value: 'Premium Members',
+            desc: 'Only verified VIP members can see your gallery clearly.',
+          },
+          {
+            id: '3',
+            value: 'Members I Approve',
+            desc: 'Keep photos blurred until you approve a member’s request.',
+          },
+        ];
+
+  const currentPhotoPrivacyKey = normalizePrivacyKey(photoPrivacy);
+  const displayPhotoPrivacyLabel =
+    dynamicPhotoPrivacyOptions.find((o) => normalizePrivacyKey(o.value) === currentPhotoPrivacyKey)
+      ?.value || photoPrivacy;
+
+  const activeFiltersCount = Object.values(incomingFilters).filter(Boolean).length;
+
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-3 sm:pt-5 selection:bg-[#d91b5c] selection:text-white">
-      {/* 🏷️ TOP NAVIGATION BAR (100% FIXED AT TOP) */}
-      <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-2.5 px-4 sm:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-        <div className="max-w-xl mx-auto flex items-center gap-2.5">
-          <button 
-            type="button" 
-            onClick={() => {
-              const urlTab = searchParams.get('tab');
-              if (activeTab !== 'menu' && !urlTab) {
-                setActiveTab('menu');
-              } else {
-                if (typeof window !== "undefined") {
-                  const last = sessionStorage.getItem('last_browse_page');
-                  if (last && !last.startsWith('/dashboard/settings')) {
-                    router.push(last);
-                    return;
-                  }
-                  if (window.history.length > 1) {
-                    router.back();
-                    return;
-                  }
-                }
-                router.push('/dashboard/my-profile');
-              }
-            }} 
-            className="w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-95 transition-all shadow-xs shrink-0 cursor-pointer"
-            aria-label="Back"
-            title="Go Back"
-          >
-            <ChevronLeft size={20} className="stroke-[2.5]" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+    <DesktopAccountShell
+      sectionTitle={getSubTitle()}
+      sectionSubtitle="Manage your ideal partner preferences, notifications, privacy locks, and account status"
+    >
+      <div className="min-h-screen lg:min-h-0 bg-white sm:bg-[#F7F5F8] lg:bg-transparent font-sans text-slate-900 pb-24 lg:pb-0 lg:pt-0 selection:bg-[#d91b5c] selection:text-white">
+        <div className="w-full max-w-[480px] lg:max-w-none mx-auto min-h-screen sm:min-h-[78vh] lg:min-h-0 bg-white sm:my-6 lg:my-0 sm:rounded-[26px] lg:rounded-2xl sm:border sm:border-slate-200/70 lg:border-slate-200/80 sm:shadow-[0_12px_40px_rgba(15,23,42,0.06)] lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col">
+          {/* TOP HEADER BAR (Mobile Only) */}
+          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-100 px-3.5 py-3 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleBackNavigation}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer shrink-0"
+              aria-label="Go Back"
+            >
+              <ChevronLeft size={22} className="stroke-[2.2]" />
+            </button>
+            <h1 className="text-[16px] font-bold tracking-tight text-slate-900 truncate">
               {getSubTitle()}
             </h1>
-          </div>
-        </div>
-      </div>
+          </header>
 
-      <div className="max-w-xl mx-auto px-4 sm:px-6 space-y-4 pt-14 lg:pt-20">
-
-        {/* 📱 1. MAIN MENU SCREEN */}
-        {activeTab === 'menu' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-1">
-            
-            {/* PAUSED WARNING BANNER IF PAUSED */}
-            {isAccountPaused && (
-              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200/80 space-y-2 shadow-xs">
-                <div className="flex items-center gap-2 text-amber-800">
-                  <PauseCircle size={18} className="text-amber-600 shrink-0" />
-                  <h3 className="font-bold text-xs uppercase tracking-wide">Your Profile is Currently Paused</h3>
-                </div>
-                <p className="text-[11px] text-amber-700 font-medium leading-relaxed">
-                  Your profile is hidden from searches and recommendations. You can reactivate anytime!
-                </p>
+          {/* BODY CONTAINER */}
+          <div className="p-4 sm:p-5 lg:p-6 flex-1 space-y-4">
+            {['notifications', 'privacy-blocked', 'change-phone', 'manage-pause', 'manage-delete'].includes(activeTab) && (
+              <div className="hidden lg:flex items-center pb-2 border-b border-slate-100">
                 <button
                   type="button"
-                  onClick={handleReactivateAccount}
-                  disabled={pausingLoading}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-xs cursor-pointer flex items-center gap-2"
+                  onClick={handleBackNavigation}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E21E5B] hover:underline cursor-pointer"
                 >
-                  {pausingLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                  <span>Reactivate Profile Now</span>
+                  <ChevronLeft size={15} />
+                  <span>
+                    Back to {activeTab === 'privacy-blocked' ? 'Privacy & Safety' : 'Account & Preferences'}
+                  </span>
                 </button>
               </div>
             )}
-
-            {/* VIP ELEGANT MENU OPTIONS LIST */}
-            <div className="bg-white rounded-3xl p-2 sm:p-3 border border-slate-100 shadow-sm space-y-1">
-              
-              {/* OPTION 1: NOTIFICATION SETTINGS */}
-              <div 
-                onClick={() => setActiveTab('notifications')}
-                className="p-3.5 hover:bg-rose-50/40 rounded-2xl flex items-center justify-between cursor-pointer transition-all group"
+          {/* Inline Green Confirmation Note */}
+          <AnimatePresence>
+            {statusNote && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="rounded-xl bg-[#EAF9F0] border border-[#CDEED9] px-4 py-2.5 text-[13px] font-medium text-[#157347] flex items-center gap-2"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 text-[#d91b5c] border border-rose-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Bell size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#d91b5c] transition-colors">
-                      Notification Preferences
+                <CheckCircle2 size={15} className="shrink-0" />
+                <span>{statusNote}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ============================================================ */}
+          {/* 1. MAIN ACCOUNT & PREFERENCES HUB                            */}
+          {/* ============================================================ */}
+          {activeTab === 'menu' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
+              {isAccountPaused && (
+                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200/80 space-y-2.5">
+                  <div className="flex items-center gap-2 text-amber-800">
+                    <PauseCircle size={18} className="text-amber-600 shrink-0" />
+                    <h3 className="font-bold text-xs uppercase tracking-wide">
+                      Profile Visibility Paused
                     </h3>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                      Configure instant push alerts and email updates
-                    </p>
                   </div>
-                </div>
-                <ChevronRight size={18} className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-1 transition-all shrink-0" />
-              </div>
-
-              {/* OPTION 2: PARTNER PREFERENCES */}
-              <div 
-                onClick={() => setActiveTab('preferences')}
-                className="p-3.5 hover:bg-rose-50/40 rounded-2xl flex items-center justify-between cursor-pointer transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 text-[#d91b5c] border border-rose-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Heart size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#d91b5c] transition-colors">
-                      Partner Preferences
-                    </h3>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                      Set criteria for your ideal life partner
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-1 transition-all shrink-0" />
-              </div>
-
-              {/* OPTION 3: PRIVACY & BLOCKED USERS */}
-              <div 
-                onClick={() => setActiveTab('privacy')}
-                className="p-3.5 hover:bg-rose-50/40 rounded-2xl flex items-center justify-between cursor-pointer transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 text-[#d91b5c] border border-rose-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Shield size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#d91b5c] transition-colors">
-                      Privacy & Blocked Users
-                    </h3>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                      Control photo visibility & unblock members
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-1 transition-all shrink-0" />
-              </div>
-
-              {/* OPTION 4: MANAGE ACCOUNT (PAUSE / DELETE) */}
-              <div 
-                onClick={() => setActiveTab('manage')}
-                className="p-3.5 hover:bg-rose-50/40 rounded-2xl flex items-center justify-between cursor-pointer transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Power size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#d91b5c] transition-colors">
-                      Account Visibility & Security
-                    </h3>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                      Temporarily pause visibility or delete account
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-1 transition-all shrink-0" />
-              </div>
-
-            </div>
-
-            {/* 🚪 BOTTOM CLEAN LOGOUT BUTTON */}
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full py-3 px-5 rounded-2xl bg-white hover:bg-rose-50 text-rose-700 font-bold text-xs uppercase tracking-wider border border-rose-200/80 shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                <LogOut size={16} className="text-rose-600" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-
-          </motion.div>
-        )}
-
-        {/* 🔔 2. NOTIFICATION SETTINGS SUB-SCREEN */}
-        {activeTab === 'notifications' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-1">
-            
-            <div className="space-y-2.5">
-              <LuxuryToggle 
-                label="Email Notifications" 
-                description="Receive interest alerts and proposal messages on your email"
-                checked={emailNotif} 
-                onChange={setEmailNotif} 
-              />
-
-              <LuxuryToggle 
-                label="App Push & Chat Alerts" 
-                description="Get instant alerts on real-time messages and profile views"
-                checked={appNotif} 
-                onChange={setAppNotif} 
-              />
-
-              <LuxuryToggle 
-                label="Daily Match Recommendations" 
-                description="Receive curated daily profiles matching your religious & lifestyle criteria"
-                checked={matchAlerts} 
-                onChange={setMatchAlerts} 
-              />
-            </div>
-
-            <button 
-              type="button" 
-              onClick={handleSaveNotifications}
-              disabled={loading}
-              className="w-full py-3 rounded-2xl bg-[#d91b5c] hover:bg-[#c21852] text-white font-bold text-xs uppercase tracking-wider shadow-sm cursor-pointer flex items-center justify-center gap-2 transition-colors"
-            >
-              {loading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-              <span>Save Preferences</span>
-            </button>
-          </motion.div>
-        )}
-
-        {/* 💖 3. PARTNER PREFERENCES SUB-SCREEN (Matching App Screenshots 1, 2, 3, 4, 5) */}
-        {activeTab === 'preferences' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-            
-            {/* Divided List Container (Screenshot 4) */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs divide-y divide-slate-100 overflow-hidden">
-              {PREFERENCE_ROWS.map((row) => {
-                const summary = getSummaryText(row.id);
-                return (
-                  <div
-                    key={row.id}
-                    onClick={() => {
-                      setSheetSearch('');
-                      setActiveSheet(row.id);
-                    }}
-                    className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-slate-50/70 transition-colors group"
+                  <p className="text-xs text-amber-700 leading-relaxed">
+                    Your profile is currently hidden from discovery. Tap below to appear in matches again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleReactivateAccount}
+                    disabled={pausingLoading}
+                    className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <span className="text-sm font-bold text-slate-800 group-hover:text-[#d91b5c] transition-colors">
-                      {row.label}
-                    </span>
-                    <div className="flex items-center gap-2 max-w-[55%]">
-                      <span className="text-xs font-semibold text-slate-400 group-hover:text-slate-600 truncate text-right">
-                        {summary}
-                      </span>
-                      <ChevronRight size={18} className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-0.5 transition-all shrink-0" />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                    {pausingLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                    <span>Resume Profile Now</span>
+                  </button>
+                </div>
+              )}
 
-            {/* Save Preferences Button */}
-            <button 
-              type="button" 
-              onClick={handleSavePartnerPreferences}
-              disabled={savingPref}
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 transition"
-            >
-              {savingPref ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              <span>Save Partner Preferences</span>
-            </button>
-          </motion.div>
-        )}
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                {[
+                  {
+                    icon: Bell,
+                    title: 'Alert & Reminder Controls',
+                    sub: 'Push, email & daily match notifications',
+                    action: () => setActiveTab('notifications'),
+                  },
+                  {
+                    icon: Shield,
+                    title: 'Privacy & Safety',
+                    sub: `Photo: ${displayPhotoPrivacyLabel}`,
+                    action: () => setActiveTab('privacy'),
+                  },
+                  {
+                    icon: SlidersHorizontal,
+                    title: 'Ideal Partner Criteria',
+                    sub: 'Age, sect, education & city preferences',
+                    action: () => setActiveTab('preferences'),
+                  },
+                  {
+                    icon: Phone,
+                    title: 'Update Mobile Number',
+                    sub: currentPhone ? `Registered: ${currentPhone}` : 'Change your login mobile via OTP',
+                    action: () => {
+                      setOtpSentStage(false);
+                      setNewMobileInput('');
+                      setMobileOtpInput('');
+                      setActiveTab('change-phone');
+                    },
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: 'Identity & Trust Badge',
+                    sub: 'Verify with selfie or Govt ID',
+                    action: () => router.push('/dashboard/verification'),
+                  },
+                  {
+                    icon: CreditCard,
+                    title: 'Billing & Receipts',
+                    sub: 'Active plan & GST tax receipts',
+                    action: () => router.push('/dashboard/payment-info'),
+                  },
+                  {
+                    icon: Power,
+                    title: 'Account Status & Exit',
+                    sub: 'Pause visibility or close account',
+                    action: () => setActiveTab('manage'),
+                  },
+                ].map((row) => {
+                  const Icon = row.icon;
+                  return (
+                    <button
+                      key={row.title}
+                      type="button"
+                      onClick={row.action}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors cursor-pointer group text-left"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-100 text-slate-700 group-hover:bg-rose-50 group-hover:text-[#d91b5c] group-hover:border-rose-100 flex items-center justify-center shrink-0 transition-colors">
+                          <Icon size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[14px] font-semibold text-slate-900 block truncate group-hover:text-[#d91b5c] transition-colors">
+                            {row.title}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-medium block truncate mt-0.5">
+                            {row.sub}
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        size={17}
+                        className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-0.5 transition-all shrink-0"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
 
-        {/* 🛡️ 4. PRIVACY & BLOCKED USERS SUB-SCREEN */}
-        {activeTab === 'privacy' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-1">
-            
-            {/* SUB-TABS PILLS: PHOTO PRIVACY / BLOCKED USERS */}
-            <div className="flex items-center bg-slate-200/70 p-1 rounded-2xl">
-              <button
-                type="button"
-                onClick={() => setPrivacySubTab('photo')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  privacySubTab === 'photo'
-                    ? 'bg-white text-[#d91b5c] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Eye size={15} />
-                <span>Photo Privacy</span>
-              </button>
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-[#d91b5c] hover:bg-rose-50 font-bold text-[13px] tracking-wide uppercase transition-colors cursor-pointer"
+                >
+                  <LogOut size={16} />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </motion.div>
+          )}
 
-              <button
-                type="button"
-                onClick={() => setPrivacySubTab('blocked')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  privacySubTab === 'blocked'
-                    ? 'bg-white text-[#d91b5c] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <UserX size={15} />
-                <span>Blocked ({blockedUsers.length})</span>
-              </button>
-            </div>
+          {/* ============================================================ */}
+          {/* 2. PRIVACY & SAFETY HUB (5 DEDICATED SUB-SCREENS)            */}
+          {/* ============================================================ */}
+          {activeTab === 'privacy' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                {[
+                  {
+                    icon: Camera,
+                    tint: 'bg-rose-50 text-[#d91b5c]',
+                    title: 'Photo Visibility Control',
+                    sub: `Active: ${displayPhotoPrivacyLabel}`,
+                    action: () => setActiveTab('privacy-photo'),
+                  },
+                  {
+                    icon: Phone,
+                    tint: 'bg-slate-100 text-slate-700',
+                    title: 'Number Access Rules',
+                    sub:
+                      NUMBER_ACCESS_RULES.find((r) => r.id === numberAccessRule)?.title ||
+                      'Control who can unlock your phone',
+                    action: () => setActiveTab('privacy-contact'),
+                  },
+                  {
+                    icon: EyeOff,
+                    tint: 'bg-slate-100 text-slate-700',
+                    title: 'Discovery & Profile Shield',
+                    sub: isAccountPaused ? 'Profile currently hidden' : 'Stealth browse & family guard',
+                    action: () => setActiveTab('privacy-shield'),
+                  },
+                  {
+                    icon: Filter,
+                    tint: 'bg-slate-100 text-slate-700',
+                    title: 'Incoming Interest Filters',
+                    sub:
+                      activeFiltersCount > 0
+                        ? `${activeFiltersCount} criteria filters active`
+                        : 'Screen incoming proposals by criteria',
+                    action: () => setActiveTab('privacy-filters'),
+                  },
+                  {
+                    icon: UserX,
+                    tint: 'bg-slate-100 text-slate-700',
+                    title: 'Restricted Members',
+                    sub:
+                      blockedUsers.length > 0
+                        ? `${blockedUsers.length} member${blockedUsers.length > 1 ? 's' : ''} restricted`
+                        : 'Manage members you have blocked',
+                    action: () => setActiveTab('privacy-blocked'),
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={item.action}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors cursor-pointer group text-left"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`w-9 h-9 rounded-full ${item.tint} flex items-center justify-center shrink-0`}>
+                          <Icon size={17} />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[14px] font-semibold text-slate-900 block truncate group-hover:text-[#d91b5c] transition-colors">
+                            {item.title}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-medium block truncate mt-0.5">
+                            {item.sub}
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        size={17}
+                        className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-0.5 transition-all shrink-0"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* 📸 SUB-TAB 1: PHOTO PRIVACY */}
-            {privacySubTab === 'photo' && (
-              !hasUserPhoto ? (
-                <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm text-center space-y-3">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                <Lock size={15} className="text-[#d91b5c] shrink-0 mt-0.5" />
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  All Nikah Qubool privacy controls take effect immediately across search, discovery cards, and member profiles.
+                </p>
+              </div>
+            </motion.div>
+          )}
+
+          {/* 2A. PHOTO VISIBILITY CONTROL (100% DYNAMIC MASTER OPTIONS) */}
+          {activeTab === 'privacy-photo' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              {!hasUserPhoto ? (
+                <div className="bg-white rounded-2xl p-6 border border-slate-200/80 text-center space-y-3">
                   <div className="w-12 h-12 rounded-full bg-rose-50 text-[#d91b5c] flex items-center justify-center mx-auto">
-                    <Eye size={22} />
+                    <Camera size={22} />
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900">No Profile Photos Uploaded</h4>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                    Photo privacy controls will automatically become active once you upload at least one profile photo.
+                  <h4 className="text-sm font-bold text-slate-900">Upload a Photo First</h4>
+                  <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                    Add at least one photo in your Gallery to customize who can see your pictures.
                   </p>
                   <button
                     type="button"
                     onClick={() => router.push('/dashboard/gallery')}
-                    className="py-2.5 px-6 rounded-full bg-[#d91b5c] hover:bg-[#c21852] text-white font-bold text-xs uppercase tracking-wider shadow-sm cursor-pointer transition-all"
+                    className="py-2.5 px-6 rounded-full bg-[#d91b5c] hover:bg-[#b8164d] text-white font-bold text-xs cursor-pointer transition"
                   >
-                    Upload Photo Now
+                    Open Photo Gallery
                   </button>
                 </div>
               ) : (
-                <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm space-y-3">
-                  <div className="space-y-2.5">
-                    {(masterData.PHOTO_PRIVACY && masterData.PHOTO_PRIVACY.length > 0 
-                      ? masterData.PHOTO_PRIVACY.map((opt: any) => {
-                          const label = String(opt.value || opt.id || '').trim();
-                          const optId = String(opt.id || label).trim();
-                          const lower = label.toLowerCase();
-                          const desc = opt.description || (
-                            lower.includes('premium') || lower.includes('vip') || lower.includes('connected') || lower.includes('accepted')
-                              ? 'Visible only to verified paid VIP / accepted connections.'
-                              : lower.includes('approved') || lower.includes('request') || lower.includes('parda')
-                                ? 'Photos stay blurred until you approve a photo request.'
-                                : 'Visible to all registered members (Recommended for fastest proposals).'
-                          );
-                          return { id: optId, value: label, title: label, desc };
-                        })
-                      : [
-                          { id: "1", value: "All Members", title: "All Members", desc: "Visible to all registered members (Recommended for fastest proposals)." },
-                          { id: "2", value: "Premium Only", title: "Premium Only", desc: "Visible only to verified paid VIP subscribers." },
-                          { id: "3", value: "Only Approved", title: "Only Approved", desc: "Photos stay blurred until you approve a photo request." }
-                        ]
-                    ).map((option) => {
-                      const curLower = String(photoPrivacy || '').trim().toLowerCase();
-                      const isSelected = curLower === option.value.toLowerCase() || curLower === option.id.toLowerCase();
+                <>
+                  <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                    {dynamicPhotoPrivacyOptions.map((opt) => {
+                      const isSelected = normalizePrivacyKey(opt.value) === currentPhotoPrivacyKey;
                       return (
-                      <div 
-                        key={option.id}
-                        onClick={() => setPhotoPrivacy(option.value)}
-                        className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-rose-50/50 border-[#d91b5c] ring-1 ring-[#d91b5c]' 
-                            : 'bg-white border-slate-200 hover:border-rose-200'
-                        }`}
-                      >
-                        <input 
-                          type="radio" 
-                          name="photoPrivacy" 
-                          value={option.value} 
-                          checked={isSelected}
-                          onChange={() => setPhotoPrivacy(option.value)}
-                          className="mt-0.5 w-4 h-4 accent-[#d91b5c] cursor-pointer shrink-0" 
-                        />
-                        <div>
-                          <h4 className="text-xs font-bold text-slate-900">{option.title}</h4>
-                          <p className="text-[11px] font-medium text-slate-500 mt-0.5 leading-relaxed">{option.desc}</p>
-                        </div>
-                      </div>
-                    );
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={savingPhotoPrivacy}
+                          onClick={() => handleSelectPhotoPrivacy(opt.value)}
+                          className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          <div className="space-y-0.5 pr-2">
+                            <span
+                              className={`text-[14px] block ${
+                                isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'
+                              }`}
+                            >
+                              {opt.value}
+                            </span>
+                            <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                              {opt.desc}
+                            </span>
+                          </div>
+                          {savingPhotoPrivacy && isSelected ? (
+                            <Loader2 size={18} className="animate-spin text-[#d91b5c] shrink-0" />
+                          ) : (
+                            <RadioCircle selected={isSelected} />
+                          )}
+                        </button>
+                      );
                     })}
                   </div>
 
-                  <button 
-                    type="button" 
-                    onClick={handleSavePhotoPrivacy}
-                    disabled={savingPhotoPrivacy}
-                    className="w-full py-3 rounded-2xl bg-[#d91b5c] hover:bg-[#c21852] text-white font-bold text-xs uppercase tracking-wider shadow-sm cursor-pointer flex items-center justify-center gap-2 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        sessionStorage.setItem('gallery_return_url', '/dashboard/settings?tab=privacy-photo');
+                      }
+                      router.push('/dashboard/gallery');
+                    }}
+                    className="w-full py-3 rounded-xl bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[#d91b5c] font-bold text-xs transition cursor-pointer"
                   >
-                    {savingPhotoPrivacy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                    <span>Save Photo Privacy</span>
+                    Manage Uploaded Photos in Gallery
                   </button>
-                </div>
-              )
-            )}
+                </>
+              )}
+            </motion.div>
+          )}
 
-            {/* 🚫 SUB-TAB 2: BLOCKED USERS */}
-            {privacySubTab === 'blocked' && (
-              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-100 shadow-sm space-y-3">
-                {loadingBlockedUsers ? (
-                  <div className="space-y-2">
-                    {[1, 2].map((i) => (
-                      <div key={i} className="p-3 bg-slate-50 rounded-2xl shimmer-luxury h-16" />
-                    ))}
+          {/* 2B. NUMBER ACCESS RULES */}
+          {activeTab === 'privacy-contact' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                {NUMBER_ACCESS_RULES.map((rule) => {
+                  const isSelected = numberAccessRule === rule.id;
+                  return (
+                    <button
+                      key={rule.id}
+                      type="button"
+                      onClick={() => handleSelectNumberRule(rule.id)}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    >
+                      <div className="space-y-0.5 pr-2">
+                        <span
+                          className={`text-[14px] block ${
+                            isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'
+                          }`}
+                        >
+                          {rule.title}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                          {rule.desc}
+                        </span>
+                      </div>
+                      <RadioCircle selected={isSelected} />
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+
+          {/* 2C. DISCOVERY & PROFILE SHIELD */}
+          {activeTab === 'privacy-shield' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                <div className="px-4 py-4 flex items-center justify-between gap-3">
+                  <div className="space-y-0.5 pr-2">
+                    <span className="text-[14px] font-semibold text-slate-900 block">
+                      Stealth Browse Mode
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                      Hide your online dot & recent active status while exploring profiles.
+                    </span>
                   </div>
-                ) : blockedUsers.length === 0 ? (
-                  <div className="p-6 text-center space-y-2">
-                    <div className="w-12 h-12 bg-rose-50 text-[#d91b5c] rounded-full flex items-center justify-center mx-auto border border-rose-100">
-                      <UserX size={22} />
+                  <CleanSwitch
+                    checked={shieldPrefs.stealthBrowse}
+                    onChange={(v) => handleToggleShield('stealthBrowse', v)}
+                  />
+                </div>
+
+                <div className="px-4 py-4 flex items-center justify-between gap-3">
+                  <div className="space-y-0.5 pr-2">
+                    <span className="text-[14px] font-semibold text-slate-900 block">
+                      Members-Only Profile View
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                      Only registered Nikah Qubool members can view your full biodata.
+                    </span>
+                  </div>
+                  <CleanSwitch
+                    checked={shieldPrefs.membersOnlyView}
+                    onChange={(v) => handleToggleShield('membersOnlyView', v)}
+                  />
+                </div>
+
+                <div className="px-4 py-4 flex items-center justify-between gap-3">
+                  <div className="space-y-0.5 pr-2">
+                    <span className="text-[14px] font-semibold text-slate-900 block">
+                      Family Names Guard
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                      Keep parent names masked until a proposal is mutually connected.
+                    </span>
+                  </div>
+                  <CleanSwitch
+                    checked={shieldPrefs.maskFamilyNames}
+                    onChange={(v) => handleToggleShield('maskFamilyNames', v)}
+                  />
+                </div>
+
+                <div className="px-4 py-4 flex items-center justify-between gap-3">
+                  <div className="space-y-0.5 pr-2">
+                    <span className="text-[14px] font-semibold text-slate-900 block">
+                      Temporarily Hide My Profile
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                      Pause your profile from all searches & match suggestions.
+                    </span>
+                  </div>
+                  <CleanSwitch
+                    checked={isAccountPaused}
+                    disabled={pausingLoading}
+                    onChange={(val) => {
+                      if (val) {
+                        setActiveTab('manage-pause');
+                      } else {
+                        handleReactivateAccount();
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* 2D. INCOMING INTEREST FILTERS */}
+          {activeTab === 'privacy-filters' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+                <div className="px-4 pt-4 pb-3 border-b border-slate-100 space-y-2">
+                  <p className="text-[12px] text-slate-500 leading-relaxed">
+                    Enable strict screening so only members matching your saved Ideal Partner Criteria can message or contact you directly.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterInfo((p) => !p)}
+                    className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#d91b5c] cursor-pointer hover:underline"
+                  >
+                    <Info size={14} />
+                    <span>How screening works</span>
+                  </button>
+                  {showFilterInfo && (
+                    <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-100 text-[11px] text-slate-600 leading-relaxed">
+                      Turn on any criteria below. Your saved values from <strong>Ideal Partner Criteria</strong> will be used to prioritize relevant proposals and filter out mismatches.
                     </div>
-                    <h4 className="font-bold text-xs text-slate-800">No Blocked Members</h4>
-                    <p className="text-[11px] font-medium text-slate-500 max-w-xs mx-auto">
-                      You haven't blocked any members. Users you block in chats or profiles appear here.
-                    </p>
+                  )}
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {INCOMING_FILTER_ITEMS.map((item) => (
+                    <div
+                      key={item.key}
+                      className="px-4 py-3.5 flex items-center justify-between gap-3"
+                    >
+                      <span className="text-[14px] font-medium text-slate-800">{item.label}</span>
+                      <CleanSwitch
+                        checked={Boolean(incomingFilters[item.key])}
+                        onChange={(v) => handleToggleIncomingFilter(item.key, v)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('preferences')}
+                className="w-full py-3 rounded-xl bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[#d91b5c] font-bold text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <SlidersHorizontal size={14} />
+                <span>Customize Ideal Partner Criteria Values</span>
+              </button>
+            </motion.div>
+          )}
+
+          {/* 2E. RESTRICTED (BLOCKED) MEMBERS — RICH PHOTO CARDS */}
+          {activeTab === 'privacy-blocked' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-3.5">
+              {loadingBlockedUsers ? (
+                <div className="space-y-3">
+                  {[1, 2].map((i) => (
+                    <div key={i} className="w-full aspect-[4/3.6] rounded-2xl shimmer-luxury border border-slate-100" />
+                  ))}
+                </div>
+              ) : blockedUsers.length === 0 ? (
+                <div className="bg-white rounded-2xl p-8 border border-slate-200/80 text-center space-y-2.5">
+                  <div className="w-12 h-12 bg-rose-50 text-[#d91b5c] rounded-full flex items-center justify-center mx-auto">
+                    <UserX size={22} />
                   </div>
-                ) : (
-                  <div className="space-y-2">
+                  <h4 className="font-bold text-sm text-slate-900">No Restricted Members</h4>
+                  <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                    Members you block from profiles or chats will appear here so you can manage or restore them anytime.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs font-bold text-slate-500 px-0.5">
+                    {blockedUsers.length} {blockedUsers.length === 1 ? 'Profile' : 'Profiles'}
+                  </p>
+
+                  <div className="space-y-3.5">
                     {blockedUsers.map((user) => {
-                      const uId = user.userId ?? user.UserId;
+                      const uId = Number(user.userId ?? user.UserId);
                       const uName = user.fullName ?? user.FullName ?? `Member #${uId}`;
-                      const uPhoto = user.photoUrl ?? user.PhotoUrl;
+                      const rawPhoto = user.photoUrl ?? user.PhotoUrl;
+                      const uPhoto = rawPhoto ? getOptimizedImageUrl(rawPhoto, uId, user.gender) : '';
+                      const age = calcAgeFromDob(user.dateOfBirth ?? user.DateOfBirth);
+                      const blockedOnRaw = user.blockedOn ?? user.BlockedOn;
+                      const blockedDate = blockedOnRaw ? formatISTDate(blockedOnRaw) : '';
                       const isUnblocking = unblockingUserId === uId;
 
                       return (
-                        <div 
-                          key={uId} 
-                          className="p-3 bg-slate-50/60 rounded-2xl border border-slate-200 flex items-center justify-between gap-3"
+                        <div
+                          key={uId}
+                          className="relative w-full aspect-[4/3.8] rounded-2xl overflow-hidden bg-slate-900 shadow-sm border border-slate-200/70"
                         >
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-full bg-slate-200 overflow-hidden shrink-0">
-                              {uPhoto ? (
-                                <img src={uPhoto} alt={uName} className="w-full h-full object-cover" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-600">
-                                  {uName.charAt(0)}
-                                </div>
-                              )}
+                          {uPhoto ? (
+                            <img
+                              src={uPhoto}
+                              alt={uName}
+                              className="w-full h-full object-cover object-top"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
+                              }}
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center text-white text-4xl font-bold">
+                              {uName.charAt(0).toUpperCase()}
                             </div>
-                            <div>
-                              <h4 className="text-xs font-bold text-slate-900">{uName}</h4>
-                              <span className="text-[10px] text-rose-600 font-semibold block">Blocked</span>
-                            </div>
-                          </div>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleUnblockUser(uId)}
-                            disabled={isUnblocking}
-                            className="px-3 py-1.5 bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold text-[11px] rounded-xl border border-slate-200 cursor-pointer flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
-                          >
-                            {isUnblocking ? <Loader2 size={12} className="animate-spin" /> : <Unlock size={12} />}
-                            <span>Unblock</span>
-                          </button>
+                          {/* Bottom dark gradient overlay with Name + Unblock Pill */}
+                          <div className="absolute inset-x-0 bottom-0 p-4 pt-16 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end justify-between gap-3">
+                            <div className="min-w-0 text-white">
+                              <h4 className="text-[16px] font-bold leading-tight truncate">
+                                {uName}
+                                {age ? `, ${age}` : ''}
+                              </h4>
+                              <p className="text-[11px] text-white/80 font-medium mt-0.5 truncate">
+                                {blockedDate ? `Restricted on ${blockedDate}` : 'Restricted Member'}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleUnblockUser(uId)}
+                              disabled={isUnblocking}
+                              className="px-4 py-2 rounded-full bg-white hover:bg-rose-50 text-slate-900 hover:text-[#d91b5c] text-xs font-bold shadow-md transition active:scale-95 cursor-pointer disabled:opacity-60 shrink-0 inline-flex items-center gap-1.5"
+                            >
+                              {isUnblocking && <Loader2 size={13} className="animate-spin text-[#d91b5c]" />}
+                              <span>Unblock</span>
+                            </button>
+                          </div>
                         </div>
                       );
                     })}
                   </div>
-                )}
-              </div>
-            )}
+                </>
+              )}
+            </motion.div>
+          )}
 
-          </motion.div>
-        )}
-
-        {/* ⚙️ 5. MANAGE ACCOUNT SUB-SCREEN (Clean App-Style Grouped Card) */}
-        {activeTab === 'manage' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 pt-1">
-            
-            {/* Informational Header Note */}
-            <p className="text-xs text-slate-500 font-medium px-1">
-              Control your account visibility or permanently remove your profile from Nikah Qubool.
-            </p>
-
-            {/* Divided App-Style List Container */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs divide-y divide-slate-100 overflow-hidden">
-              
-              {/* ROW 1: PAUSE / REACTIVATE PROFILE */}
-              <div
-                onClick={() => {
-                  if (isAccountPaused) {
-                    handleReactivateAccount();
-                  } else {
-                    setShowPauseModal(true);
-                  }
-                }}
-                className="p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-slate-50/70 cursor-pointer transition-colors group"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
-                    isAccountPaused
-                      ? 'bg-amber-500 text-white shadow-xs'
-                      : 'bg-amber-50 text-amber-600 border border-amber-200/80'
-                  }`}>
-                    <PauseCircle size={22} />
-                  </div>
-                  <div className="text-left">
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-900 group-hover:text-amber-700 transition-colors">
-                        Temporarily Pause Profile
-                      </h4>
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                        isAccountPaused 
-                          ? 'bg-amber-100 text-amber-800 border-amber-300' 
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      }`}>
-                        {isAccountPaused ? 'Paused' : 'Active'}
+          {/* ============================================================ */}
+          {/* 3. ALERT & REMINDER CONTROLS                                 */}
+          {/* ============================================================ */}
+          {activeTab === 'notifications' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                {[
+                  {
+                    title: 'Proposal & Interest Emails',
+                    desc: 'Receive email alerts for new interests and accepted proposals.',
+                    val: emailNotif,
+                    set: setEmailNotif,
+                  },
+                  {
+                    title: 'Instant Chat & Activity Push',
+                    desc: 'Real-time alerts when someone messages you or views your profile.',
+                    val: appNotif,
+                    set: setAppNotif,
+                  },
+                  {
+                    title: 'Curated Daily Matches',
+                    desc: 'Daily highlights tailored to your religious & family criteria.',
+                    val: matchAlerts,
+                    set: setMatchAlerts,
+                  },
+                  {
+                    title: 'In-App Notification Sound',
+                    desc: 'Play a subtle chime when new messages arrive.',
+                    val: soundAlerts,
+                    set: setSoundAlerts,
+                  },
+                ].map((row) => (
+                  <div key={row.title} className="px-4 py-4 flex items-center justify-between gap-3">
+                    <div className="space-y-0.5 pr-2">
+                      <span className="text-[14px] font-semibold text-slate-900 block">
+                        {row.title}
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                        {row.desc}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                      {isAccountPaused 
-                        ? 'Profile is currently hidden. Click to reactivate.' 
-                        : 'Temporarily hide from searches & daily recommendations'}
-                    </p>
+                    <CleanSwitch checked={row.val} onChange={row.set} />
                   </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {pausingLoading && <Loader2 size={16} className="animate-spin text-amber-600" />}
-                  <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 group-hover:text-amber-600 transition-all" />
-                </div>
-              </div>
-
-              {/* ROW 2: PERMANENTLY DELETE ACCOUNT */}
-              <div
-                onClick={() => {
-                  setDeleteStep(1);
-                  setDeleteConfirmedCheck(false);
-                  setDeleteKeyword("");
-                  setShowDeleteModal(true);
-                }}
-                className="p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-rose-50/40 cursor-pointer transition-colors group"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
-                    <Trash2 size={20} />
-                  </div>
-                  <div className="text-left">
-                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-rose-700 transition-colors">
-                      Permanently Delete Account
-                    </h4>
-                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                      Irreversible removal of matches, verified photos & profile data
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[11px] font-bold text-rose-600 hidden sm:inline">Delete</span>
-                  <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 group-hover:text-rose-600 transition-all" />
-                </div>
-              </div>
-
-            </div>
-
-          </motion.div>
-        )}
-
-      </div>
-
-      {/* ⏸️ VIP DEACTIVATE / PAUSE PROFILE MODAL */}
-      <AnimatePresence>
-        {showPauseModal && (
-          <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
-              exit={{ scale: 0.95, opacity: 0 }} 
-              className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 text-slate-800 space-y-4"
-            >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2 text-amber-700 font-bold text-sm">
-                  <PauseCircle size={18} />
-                  <span>Pause Profile Visibility</span>
-                </div>
-                <button onClick={() => setShowPauseModal(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer">✕</button>
-              </div>
-
-              <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                Your profile will be hidden from all candidate searches and daily recommendations. Your data and photos remain safe, and you can log back in anytime to reactivate instantly.
-              </p>
-
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Select Reason</label>
-                {[
-                  "Found my life partner on Nikah Qubool 💖",
-                  "Found partner through family / friends",
-                  "Taking a temporary break / busy",
-                  "Privacy or personal reasons",
-                  "Other reason"
-                ].map((reason) => (
-                  <label key={reason} className="flex items-center gap-2.5 p-2.5 bg-slate-50 hover:bg-rose-50/40 rounded-xl border border-slate-200 cursor-pointer transition-colors text-xs font-semibold text-slate-800">
-                    <input 
-                      type="radio" 
-                      name="pauseReason" 
-                      value={reason} 
-                      checked={pauseReason === reason} 
-                      onChange={(e) => setPauseReason(e.target.value)} 
-                      className="w-3.5 h-3.5 accent-[#d91b5c]"
-                    />
-                    <span>{reason}</span>
-                  </label>
                 ))}
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Remarks / Feedback (Optional)</label>
-                <textarea
-                  value={pauseRemark}
-                  onChange={(e) => setPauseRemark(e.target.value)}
-                  placeholder="Share a thought, blessing or suggestion..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#d91b5c]"
-                  rows={2}
-                />
+              <button
+                type="button"
+                onClick={handleSaveNotifications}
+                disabled={loading}
+                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm shadow-md hover:opacity-95 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 transition"
+              >
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                <span>Save Alert Controls</span>
+              </button>
+            </motion.div>
+          )}
+
+          {/* ============================================================ */}
+          {/* 4. IDEAL PARTNER CRITERIA (PURE-WHITE SINGLE-LAYER LIST)     */}
+          {/* ============================================================ */}
+          {activeTab === 'preferences' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                {PREFERENCE_ROWS.map((row) => {
+                  const summary = getSummaryText(row.id);
+                  return (
+                    <div
+                      key={row.id}
+                      onClick={() => {
+                        setSheetSearch('');
+                        setActiveSheet(row.id);
+                      }}
+                      className="flex items-center justify-between px-4 py-4 cursor-pointer hover:bg-slate-50/70 transition-colors group"
+                    >
+                      <span className="text-[14px] font-semibold text-slate-800 group-hover:text-[#d91b5c] transition-colors">
+                        {row.label}
+                      </span>
+                      <div className="flex items-center gap-2 max-w-[55%]">
+                        <span className="text-xs font-semibold text-slate-400 group-hover:text-slate-600 truncate text-right">
+                          {summary}
+                        </span>
+                        <ChevronRight
+                          size={17}
+                          className="text-slate-400 group-hover:text-[#d91b5c] group-hover:translate-x-0.5 transition-all shrink-0"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowPauseModal(false)}
-                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-                >
-                  Keep Profile Active
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmPauseAccount}
-                  disabled={pausingLoading}
-                  className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
-                >
-                  {pausingLoading ? <Loader2 size={14} className="animate-spin" /> : null}
-                  <span>Confirm Pause</span>
-                </button>
+              <button
+                type="button"
+                onClick={handleSavePartnerPreferences}
+                disabled={savingPref}
+                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 transition"
+              >
+                {savingPref ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                <span>Save Partner Criteria</span>
+              </button>
+            </motion.div>
+          )}
+
+          {/* ============================================================ */}
+          {/* 5. UPDATE MOBILE NUMBER (LIVE OTP + API FLOW)                */}
+          {/* ============================================================ */}
+          {activeTab === 'change-phone' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Current Registered Number
+                  </span>
+                  <p className="text-base font-bold text-slate-900">
+                    {currentPhone || 'Not available'}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 block">
+                    New Mobile Number (10 digits)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-600">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      value={newMobileInput}
+                      onChange={(e) => setNewMobileInput(e.target.value.replace(/\D/g, ''))}
+                      placeholder="Enter 10-digit number"
+                      disabled={otpSentStage}
+                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 outline-none focus:border-[#d91b5c] disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                {otpSentStage && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 block">
+                      Enter Verification OTP
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={mobileOtpInput}
+                      onChange={(e) => setMobileOtpInput(e.target.value.replace(/\D/g, ''))}
+                      placeholder="6-digit OTP"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tracking-widest text-center text-slate-900 outline-none focus:border-[#d91b5c]"
+                    />
+                  </div>
+                )}
+
+                {!otpSentStage ? (
+                  <button
+                    type="button"
+                    onClick={handleSendMobileOtp}
+                    disabled={sendingOtp || newMobileInput.length !== 10}
+                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm shadow-sm cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                  >
+                    {sendingOtp && <Loader2 size={15} className="animate-spin" />}
+                    <span>Send Verification OTP</span>
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleConfirmChangeMobile}
+                      disabled={updatingMobile || mobileOtpInput.length < 4}
+                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm shadow-sm cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                    >
+                      {updatingMobile && <Loader2 size={15} className="animate-spin" />}
+                      <span>Verify & Update Number</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpSentStage(false);
+                        setMobileOtpInput('');
+                      }}
+                      className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      Change entered number
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+          )}
 
-      {/* 🗑️ VIP MULTI-STEP ACCOUNT DELETION MODAL */}
-      <AnimatePresence>
-        {showDeleteModal && (
-          <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
-              exit={{ scale: 0.95, opacity: 0 }} 
-              className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-rose-100 text-slate-800 space-y-4"
-            >
-              {/* STEP 1: REASON & WARNING */}
-              {deleteStep === 1 && (
-                <>
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
-                      <AlertTriangle size={18} />
-                      <span>Permanent Account Deletion (Step 1/2)</span>
+          {/* ============================================================ */}
+          {/* 6. ACCOUNT STATUS & EXIT HUB                                 */}
+          {/* ============================================================ */}
+          {activeTab === 'manage' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('manage-pause')}
+                  className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors cursor-pointer text-left"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[14px] font-semibold text-slate-900">
+                        Take a Break (Pause Profile)
+                      </span>
+                      {isAccountPaused && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                          Paused
+                        </span>
+                      )}
                     </div>
-                    <button onClick={() => setShowDeleteModal(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer">✕</button>
+                    <span className="text-[11px] text-slate-400 font-medium block">
+                      Hide your profile temporarily without losing chats or matches
+                    </span>
+                  </div>
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteStep(1);
+                    setDeleteConfirmedCheck(false);
+                    setDeleteKeyword('');
+                    setActiveTab('manage-delete');
+                  }}
+                  className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-rose-50/40 transition-colors cursor-pointer text-left"
+                >
+                  <div className="space-y-0.5">
+                    <span className="text-[14px] font-semibold text-[#d91b5c] block">
+                      Close Account Permanently
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium block">
+                      Permanently erase your profile, gallery & messages
+                    </span>
+                  </div>
+                  <ChevronRight size={17} className="text-slate-400 shrink-0" />
+                </button>
+              </div>
+
+              {memberId && (
+                <div className="flex items-center justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={handleCopyMemberId}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs font-bold text-slate-700 cursor-pointer transition active:scale-95"
+                  >
+                    <span>
+                      Nikah Qubool ID: <strong className="text-slate-900">{memberId}</strong>
+                    </span>
+                    {copiedId ? (
+                      <Check size={14} className="text-emerald-600" />
+                    ) : (
+                      <Copy size={14} className="text-slate-500" />
+                    )}
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* 6A. PAUSE PROFILE VISIBILITY SUB-VIEW */}
+          {activeTab === 'manage-pause' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pt-2">
+              <div className="text-center space-y-2 px-2">
+                <div className="w-14 h-14 rounded-full bg-slate-100 text-slate-900 flex items-center justify-center mx-auto">
+                  <Power size={28} strokeWidth={2.2} />
+                </div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  {isAccountPaused ? 'Your Profile is Paused' : 'Take a Break from Discovery'}
+                </h2>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+                  {isAccountPaused
+                    ? 'Your profile is hidden from searches and daily matches. You can resume anytime with one tap.'
+                    : 'Your profile stays invisible to others while your photos, matches, and messages remain completely safe.'}
+                </p>
+              </div>
+
+              {isAccountPaused ? (
+                <button
+                  type="button"
+                  onClick={handleReactivateAccount}
+                  disabled={pausingLoading}
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center gap-2"
+                >
+                  {pausingLoading && <Loader2 size={16} className="animate-spin" />}
+                  <span>Resume My Profile</span>
+                </button>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 block">
+                      How long would you like to pause?
+                    </label>
+                    <div className="space-y-2">
+                      {PAUSE_DURATIONS.map((dur) => {
+                        const active = selectedPauseDuration === dur;
+                        return (
+                          <button
+                            key={dur}
+                            type="button"
+                            onClick={() => setSelectedPauseDuration(dur)}
+                            className={`w-full px-4 py-3 rounded-xl border text-left text-[13px] transition cursor-pointer flex items-center justify-between ${
+                              active
+                                ? 'border-[#d91b5c] bg-rose-50/30 text-[#d91b5c] font-bold'
+                                : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300'
+                            }`}
+                          >
+                            <span>{dur}</span>
+                            {active && <Check size={15} className="text-[#d91b5c]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-1">
-                    <h5 className="text-[11px] font-bold text-rose-900">What happens when you delete:</h5>
-                    <p className="text-[10px] text-rose-700 font-medium leading-relaxed">
-                      All your photos, matches, proposal interests, and chat records will be permanently erased. This cannot be undone.
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 block">
+                      Optional Note
+                    </label>
+                    <input
+                      type="text"
+                      value={pauseRemark}
+                      onChange={(e) => setPauseRemark(e.target.value)}
+                      placeholder="e.g., Busy with family events, Found a match..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[#d91b5c]"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleConfirmPauseAccount}
+                    disabled={pausingLoading}
+                    className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm shadow-md hover:opacity-95 active:scale-[0.99] cursor-pointer inline-flex items-center justify-center gap-2 transition"
+                  >
+                    {pausingLoading && <Loader2 size={16} className="animate-spin" />}
+                    <span>Confirm & Pause Profile</span>
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* 6B. CLOSE ACCOUNT PERMANENTLY SUB-VIEW */}
+          {activeTab === 'manage-delete' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pt-2">
+              {deleteStep === 1 ? (
+                <div className="text-center space-y-5 px-2">
+                  <div className="w-14 h-14 rounded-full bg-rose-50 text-slate-900 flex items-center justify-center mx-auto">
+                    <Trash2 size={26} strokeWidth={2.2} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="text-lg font-extrabold text-slate-900">
+                      Close your Nikah Qubool account?
+                    </h2>
+                    <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+                      Closing your account is permanent and removes all matches, chats, and photos. Consider taking a break to stay hidden instead.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('manage-pause')}
+                      className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm shadow-md hover:opacity-95 cursor-pointer transition"
+                    >
+                      Take a Break Instead
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteStep(2)}
+                      className="w-full py-3.5 rounded-full bg-white hover:bg-rose-50/60 border border-[#d91b5c] text-[#d91b5c] font-bold text-sm cursor-pointer transition"
+                    >
+                      Continue to Close Account
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5">
+                    <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-rose-800 leading-relaxed font-medium">
+                      This cannot be undone. Your profile, gallery photos, proposal history, and chats will be permanently erased.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Why are you leaving?</label>
+                    <label className="text-xs font-bold text-slate-700 block">
+                      Reason for leaving
+                    </label>
                     {[
-                      "Found my life partner on Nikah Qubool 💖",
-                      "Found partner through family / other sources",
-                      "Not getting relevant matches in my area",
-                      "Privacy or security concerns",
-                      "Other feedback"
+                      'Found my life partner on Nikah Qubool',
+                      'Found a match through family / friends',
+                      'Taking a long break from marriage search',
+                      'Privacy or personal preference',
+                      'Other reason',
                     ].map((reason) => (
-                      <label key={reason} className="flex items-center gap-2.5 p-2.5 bg-slate-50 hover:bg-rose-50/40 rounded-xl border border-slate-200 cursor-pointer transition-colors text-xs font-semibold text-slate-800">
-                        <input 
-                          type="radio" 
-                          name="deleteReason" 
-                          value={reason} 
-                          checked={deleteReason === reason} 
-                          onChange={(e) => setDeleteReason(e.target.value)} 
-                          className="w-3.5 h-3.5 accent-[#d91b5c]"
+                      <label
+                        key={reason}
+                        className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-semibold text-slate-800"
+                      >
+                        <input
+                          type="radio"
+                          name="deleteReason"
+                          value={reason}
+                          checked={deleteReason === reason}
+                          onChange={(e) => setDeleteReason(e.target.value)}
+                          className="accent-[#d91b5c]"
                         />
                         <span>{reason}</span>
                       </label>
                     ))}
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Remarks / Suggestions (Optional)</label>
-                    <textarea
-                      value={deleteRemark}
-                      onChange={(e) => setDeleteRemark(e.target.value)}
-                      placeholder="Tell us what we could improve..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#d91b5c]"
-                      rows={2}
-                    />
-                  </div>
+                  <textarea
+                    value={deleteRemark}
+                    onChange={(e) => setDeleteRemark(e.target.value)}
+                    placeholder="Optional feedback to help us improve..."
+                    rows={2}
+                    className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[#d91b5c]"
+                  />
 
-                  <label className="flex items-start gap-2.5 p-2 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={deleteConfirmedCheck}
                       onChange={(e) => setDeleteConfirmedCheck(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 accent-[#d91b5c] cursor-pointer"
+                      className="mt-0.5 w-4 h-4 accent-[#d91b5c]"
                     />
                     <span className="text-[11px] font-medium text-slate-600">
-                      I understand that this action is irreversible and all my matrimonial data will be permanently deleted.
+                      I understand this action is irreversible and all my data will be permanently deleted.
                     </span>
                   </label>
 
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowDeleteModal(false)}
-                      className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!deleteConfirmedCheck}
-                      onClick={() => setDeleteStep(2)}
-                      className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-40"
-                    >
-                      <span>Proceed to Confirm</span>
-                    </button>
-                  </div>
-                </>
-              )}
-
-              {/* STEP 2: SECURITY CONFIRMATION GUARD */}
-              {deleteStep === 2 && (
-                <>
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
-                      <AlertTriangle size={18} />
-                      <span>Final Security Confirmation (Step 2/2)</span>
-                    </div>
-                    <button onClick={() => setShowDeleteModal(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer">✕</button>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 block">
+                      Type <span className="text-rose-600">DELETE</span> to confirm
+                    </label>
+                    <input
+                      type="text"
+                      value={deleteKeyword}
+                      onChange={(e) => setDeleteKeyword(e.target.value)}
+                      placeholder="Type DELETE"
+                      className="w-full text-center tracking-widest font-bold uppercase p-3 bg-slate-50 border-2 border-rose-200 rounded-xl text-xs text-rose-700 focus:outline-none focus:border-rose-500"
+                    />
                   </div>
 
-                  <div className="text-center space-y-2 py-2">
-                    <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto border border-rose-200">
-                      <Trash2 size={22} />
-                    </div>
-                    <h4 className="text-xs font-bold text-slate-900">Are you absolutely sure?</h4>
-                    <p className="text-[11px] text-slate-500 font-medium">
-                      To permanently delete your Nikah Qubool account, please type <strong className="text-rose-600 font-bold">DELETE</strong> below:
-                    </p>
-                  </div>
-
-                  <input
-                    type="text"
-                    value={deleteKeyword}
-                    onChange={(e) => setDeleteKeyword(e.target.value)}
-                    placeholder="Type DELETE"
-                    className="w-full text-center tracking-widest font-bold uppercase p-2.5 bg-slate-50 border-2 border-rose-200 rounded-xl text-xs text-rose-700 focus:outline-none focus:border-rose-500"
-                  />
-
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setDeleteStep(1)}
-                      className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-                    >
-                      Back
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deleteKeyword.trim().toUpperCase() !== 'DELETE' || deletingLoading}
-                      onClick={handleConfirmDeleteAccount}
-                      className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-40"
-                    >
-                      {deletingLoading ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                      <span>Delete Account Forever</span>
-                    </button>
-                  </div>
-                </>
+                  <button
+                    type="button"
+                    disabled={
+                      !deleteConfirmedCheck ||
+                      deleteKeyword.trim().toUpperCase() !== 'DELETE' ||
+                      deletingLoading
+                    }
+                    onClick={handleConfirmDeleteAccount}
+                    className="w-full py-3.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer disabled:opacity-40 inline-flex items-center justify-center gap-2 transition"
+                  >
+                    {deletingLoading ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                    <span>Permanently Close Account</span>
+                  </button>
+                </div>
               )}
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+          )}
+        </div>
+      </div>
 
-      {/* 📋 PARTNER PREFERENCE BOTTOM SHEET DIALOG (Matching App Screenshots 1, 2, 3, 4, 5) */}
+      {/* PARTNER CRITERIA BOTTOM SHEET DIALOG */}
       <AnimatePresence>
         {activeSheet && (
           <div className="fixed inset-0 z-[10000] flex flex-col justify-end bg-black/60 backdrop-blur-xs">
-            {/* Backdrop click to close */}
-            <div 
-              className="absolute inset-0 -z-10" 
-              onClick={() => setActiveSheet(null)} 
-            />
+            <div className="absolute inset-0 -z-10" onClick={() => setActiveSheet(null)} />
 
-            {/* Floating Close Button Centered Directly Above Sheet (Screenshots 2, 3, 5) */}
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -1786,7 +2461,6 @@ function SettingsContent() {
               </button>
             </motion.div>
 
-            {/* Slide-Up Bottom Sheet */}
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
@@ -1795,17 +2469,10 @@ function SettingsContent() {
               className="bg-white rounded-t-[32px] w-full max-w-lg mx-auto p-5 sm:p-6 shadow-2xl max-h-[82vh] flex flex-col relative z-10"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Sheet Title */}
               <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-3 shrink-0">
                 {getSheetTitle(activeSheet)}
               </h3>
-
-              {/* Dynamic Content */}
-              <div className="flex-1 overflow-y-auto min-h-0 pr-1">
-                {renderSheetContent()}
-              </div>
-
-              {/* Full-width Done Button (Pink Pill - Screenshots 2, 3, 5) */}
+              <div className="flex-1 overflow-y-auto min-h-0 pr-1">{renderSheetContent()}</div>
               <div className="pt-3 shrink-0">
                 <button
                   type="button"
@@ -1819,18 +2486,20 @@ function SettingsContent() {
           </div>
         )}
       </AnimatePresence>
-
-    </div>
+      </div>
+    </DesktopAccountShell>
   );
 }
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <Loader2 size={28} className="animate-spin text-[#d91b5c]" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-white flex items-center justify-center">
+          <Loader2 size={28} className="animate-spin text-[#d91b5c]" />
+        </div>
+      }
+    >
       <SettingsContent />
     </Suspense>
   );

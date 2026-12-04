@@ -211,7 +211,13 @@ export default function DashboardHeader({
 
         <Link prefetch={false} href="/dashboard/my-profile" 
           className={`text-xs font-black uppercase tracking-wider transition-all px-3.5 py-1.5 rounded-full ${
-            pathname.startsWith('/dashboard/my-profile') 
+            pathname.startsWith('/dashboard/my-profile') ||
+            pathname.startsWith('/dashboard/edit-profile') ||
+            pathname.startsWith('/dashboard/gallery') ||
+            pathname.startsWith('/dashboard/settings') ||
+            pathname.startsWith('/dashboard/payment-info') ||
+            pathname.startsWith('/dashboard/support') ||
+            pathname.startsWith('/dashboard/verification')
               ? 'bg-rose-50 text-[#d91b5c] border border-rose-200/80 shadow-xs' 
               : 'text-slate-600 hover:text-[#d91b5c] hover:bg-rose-50/50'
           }`}
@@ -273,9 +279,9 @@ export default function DashboardHeader({
 
         {/* USER PROFILE AVATAR DP (DESKTOP ONLY) */}
         <div className="relative group hidden md:flex">
-          <Link prefetch={false} href="/dashboard/edit-profile" 
+          <Link prefetch={false} href="/dashboard/my-profile" 
             className="flex items-center gap-2.5 py-1 px-2.5 rounded-full bg-rose-50/60 hover:bg-rose-100/60 border border-rose-200/60 transition-all duration-200 shadow-xs cursor-pointer"
-            title="Edit Profile"
+            title="My Profile & Account"
           >
             <div className="relative w-9 h-9 rounded-full overflow-hidden border-2 border-[#d91b5c] shadow-xs bg-slate-100">
               <div className="w-full h-full relative flex items-center justify-center bg-slate-100">

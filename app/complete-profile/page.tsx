@@ -634,6 +634,7 @@ export default function CompleteProfilePage() {
   );
 
   const triggerSlotPicker = (slotIdx: number) => {
+    if (loading || validatingSlotIndex !== null) return;
     setActiveSlotIndex(slotIdx);
     const input = document.getElementById('final-photo-picker') as HTMLInputElement | null;
     if (input) {
@@ -643,6 +644,7 @@ export default function CompleteProfilePage() {
   };
 
   const handleRemoveSlotPhoto = (slotIdx: number) => {
+    if (loading || validatingSlotIndex !== null) return;
     setPhotoSlots((prev) => {
       const next = [...prev];
       next[slotIdx] = null;
@@ -654,7 +656,12 @@ export default function CompleteProfilePage() {
         ...f,
         photo: first ? first.file : null,
         photoUrl: first ? first.previewUrl : '',
+        // If all photos are removed, automatically reset Photo Privacy back to "All Members"
+        photoPrivacy: first ? f.photoPrivacy : 'All Members',
       }));
+      if (!first) {
+        setPrivacySheetOpen(false);
+      }
       return compacted;
     });
   };
@@ -735,10 +742,13 @@ export default function CompleteProfilePage() {
 
   // Final Profile Submit (Direct Save - Photo is 100% Optional)
   const handleFinalSubmit = async () => {
+    if (loading || validatingSlotIndex !== null) return;
     if (!legalDeclared) {
       toast.error("Please confirm the legal declaration & Terms before completing your profile.", { id: 'nq-toast' });
       return;
     }
+    setPrivacySheetOpen(false);
+    setGuidelinesOpen(false);
     await executeFinalProfileSave();
   };
 
@@ -801,57 +811,44 @@ export default function CompleteProfilePage() {
     }
     if (formData.namazHabit) fd.append("NamazHabit", formData.namazHabit);
     if (formData.hijabOrBeard) fd.append("HijabOrBeard", formData.hijabOrBeard);
-    if (formData.photoPrivacy) fd.append("PhotoPrivacy", formData.photoPrivacy);
     if (formData.aboutMe) fd.append("AboutMe", formData.aboutMe);
 
     const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
-    let uploadedMainPhotoUrl = "";
 
+    // Strictly enforce: if 0 photos are uploaded, PhotoPrivacy MUST default to "All Members"
+    const effectivePhotoPrivacy = selectedPhotos.length > 0 ? (formData.photoPrivacy || "All Members") : "All Members";
+    fd.append("PhotoPrivacy", effectivePhotoPrivacy);
+
+    // Send compressed main photo directly in the single update-profile request
+    // (.NET API uploads & optimizes to Cloudflare R2 natively and returns PhotoUrl)
     if (selectedPhotos.length > 0) {
-      setSubmitStatus("Uploading profile photo...");
-      try {
-        const file = selectedPhotos[0].file;
-        const ext = file.name.split('.').pop() || 'jpg';
-        const upRes = await fetch("/api/face-verification", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "upload-photo-r2",
-            photoBase64: selectedPhotos[0].dataUrl,
-            userId: Number(userData?.userId || userData?.UserId || 0),
-            ext,
-            mimeType: file.type || "image/jpeg",
-          }),
-        });
-        const upJson = await upRes.json();
-        if (upJson?.success && upJson?.photoUrl) {
-          uploadedMainPhotoUrl = upJson.photoUrl;
-          fd.append("PhotoUrl", upJson.photoUrl);
-        } else {
-          fd.append("Photo", selectedPhotos[0].file);
-        }
-      } catch (upErr) {
-        console.warn("Direct R2 upload fallback:", upErr);
-        fd.append("Photo", selectedPhotos[0].file);
-      }
+      fd.append("Photo", selectedPhotos[0].file);
     }
 
     try {
-      setSubmitStatus("Saving profile details...");
+      setSubmitStatus(selectedPhotos.length > 0 ? "Uploading photo & saving profile..." : "Saving profile details...");
       const res = await updateProfileApi(fd, token);
 
       if (res.success) {
-        // Upload any additional gallery photos (Slots 2, 3, 4)
-        for (let i = 1; i < selectedPhotos.length; i++) {
-          try {
-            setSubmitStatus(`Uploading gallery photo ${i + 1} of ${selectedPhotos.length}...`);
-            const gfd = new FormData();
-            gfd.append("Photo", selectedPhotos[i].file);
-            gfd.append("Privacy", formData.photoPrivacy || "All Members");
-            await uploadGalleryPhotoApi(gfd, token);
-          } catch (gErr) {
-            console.warn("Gallery photo upload skipped:", gErr);
-          }
+        const resAny = res as any;
+        const returnedMainPhotoUrl =
+          resAny?.photoUrl ||
+          resAny?.PhotoUrl ||
+          resAny?.data?.photoUrl ||
+          resAny?.data?.PhotoUrl ||
+          "";
+
+        // Upload any additional gallery photos (Slots 2, 3, 4) in PARALLEL for maximum speed
+        if (selectedPhotos.length > 1) {
+          setSubmitStatus(`Uploading ${selectedPhotos.length - 1} additional photo${selectedPhotos.length > 2 ? 's' : ''}...`);
+          await Promise.allSettled(
+            selectedPhotos.slice(1).map((slotPhoto) => {
+              const gfd = new FormData();
+              gfd.append("Photo", slotPhoto.file);
+              gfd.append("Privacy", effectivePhotoPrivacy);
+              return uploadGalleryPhotoApi(gfd, token);
+            })
+          );
         }
 
         let updatedSessionData: any = session ? JSON.parse(session) : {};
@@ -861,29 +858,11 @@ export default function CompleteProfilePage() {
         if (formData.gender) { updatedSessionData.gender = formData.gender; updatedSessionData.Gender = formData.gender; }
         if (formData.profileCreatedFor) { updatedSessionData.profileCreatedFor = formData.profileCreatedFor; }
 
-        // Fetch fresh profile details from API to get the canonical URL
-        try {
-          const freshProfile = await fetchProfileDetailsApi(Number(userData?.userId || 0), token);
-          if (freshProfile?.data) {
-            const freshPhoto = freshProfile.data.photoUrl || freshProfile.data.PhotoUrl;
-            if (freshPhoto) {
-              updatedSessionData.photoUrl = freshPhoto;
-              updatedSessionData.PhotoUrl = freshPhoto;
-              syncUserProfilePhoto(freshPhoto);
-            }
-          }
-        } catch (_) {
-          const mainPhoto = uploadedMainPhotoUrl || selectedPhotos[0]?.previewUrl;
-          if (mainPhoto) {
-            updatedSessionData.photoUrl = mainPhoto;
-            syncUserProfilePhoto(mainPhoto);
-          }
-        }
-
-        if (!updatedSessionData.photoUrl && uploadedMainPhotoUrl) {
-          updatedSessionData.photoUrl = uploadedMainPhotoUrl;
-          updatedSessionData.PhotoUrl = uploadedMainPhotoUrl;
-          syncUserProfilePhoto(uploadedMainPhotoUrl);
+        const canonicalMainPhoto = returnedMainPhotoUrl || selectedPhotos[0]?.previewUrl || "";
+        if (canonicalMainPhoto) {
+          updatedSessionData.photoUrl = canonicalMainPhoto;
+          updatedSessionData.PhotoUrl = canonicalMainPhoto;
+          syncUserProfilePhoto(canonicalMainPhoto);
         }
 
         if (typeof window !== "undefined") {
@@ -901,9 +880,7 @@ export default function CompleteProfilePage() {
         }
 
         toast.success("Profile completed successfully! Welcome to your Dashboard.", { id: 'nq-toast' });
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 300);
+        router.replace('/dashboard');
       } else {
         toast.error(res.message || "Unable to save profile. Please try again.", { id: 'nq-toast' });
       }
@@ -1958,7 +1935,7 @@ export default function CompleteProfilePage() {
                 />
 
                 {/* SLEEK 4-SLOT PHOTO UPLOAD CARD */}
-                <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5 text-center">
+                <div className={`bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5 text-center transition-opacity ${loading ? 'pointer-events-none select-none opacity-75' : ''}`}>
 
                   {/* 3-Column Grid: 4 Photo Slots + 1 Photo Guidelines Tile */}
                   <div className="grid grid-cols-3 gap-2.5">
@@ -1968,7 +1945,7 @@ export default function CompleteProfilePage() {
                       return (
                         <div
                           key={slotIdx}
-                          onClick={() => !isValidating && triggerSlotPicker(slotIdx)}
+                          onClick={() => !loading && !isValidating && triggerSlotPicker(slotIdx)}
                           className={`relative aspect-[3/4] rounded-2xl overflow-hidden cursor-pointer transition-all group flex flex-col items-center justify-center ${
                             slotItem
                               ? 'border-2 border-[#e21e5b] bg-slate-900 shadow-md'
@@ -1989,11 +1966,12 @@ export default function CompleteProfilePage() {
                               />
                               <button
                                 type="button"
+                                disabled={loading}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleRemoveSlotPhoto(slotIdx);
                                 }}
-                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white hover:bg-rose-600 flex items-center justify-center shadow cursor-pointer"
+                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white hover:bg-rose-600 disabled:opacity-40 flex items-center justify-center shadow cursor-pointer"
                                 title="Remove photo"
                               >
                                 <X size={13} />
@@ -2087,7 +2065,7 @@ export default function CompleteProfilePage() {
                   <button
                     type="button"
                     onClick={handleFinalSubmit}
-                    disabled={loading || !legalDeclared}
+                    disabled={loading || validatingSlotIndex !== null || !legalDeclared}
                     className="w-full py-3.5 bg-[#e21e5b] hover:bg-[#ce1b53] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
                   >
                     {loading ? (
@@ -2223,6 +2201,32 @@ export default function CompleteProfilePage() {
           setTimeout(() => triggerSlotPicker(slotToPick), 150);
         }}
       />
+
+      {/* 🔒 FULL-SCREEN SUBMIT LOCK OVERLAY (Prevents ANY edits/deletes while saving) */}
+      <AnimatePresence>
+        {loading && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] bg-white/85 backdrop-blur-xs flex items-center justify-center p-6 select-none"
+          >
+            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_16px_45px_rgba(15,23,42,0.12)] px-7 py-6 max-w-xs w-full text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#FFF1F5] text-[#e21e5b] flex items-center justify-center mx-auto">
+                <Loader2 size={24} className="animate-spin" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  {submitStatus || 'Saving your profile...'}
+                </h3>
+                <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                  Please wait a moment. Do not refresh or close this screen.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <footer className="h-4" />
     </div>

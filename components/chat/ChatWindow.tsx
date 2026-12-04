@@ -25,7 +25,7 @@ import {
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken } from '@/lib/auth';
 import { toast } from 'sonner';
-import { parseChatUtcDate } from '@/lib/dateUtils';
+import { parseChatUtcDate, formatIstTime, getIstDateKey, formatIstChatDateLabel } from '@/lib/dateUtils';
 
 // 🌟 MULTI-CATEGORY EXPANDED EMOJIS (Islamic Greetings, Love, Expressions, Gestures)
 const EMOJI_CATEGORIES = {
@@ -51,31 +51,7 @@ export default function ChatWindow({
   const { connection, onlineUsers, typingUsers, sendTyping, fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
 
   const [msg, setMsg] = useState("");
-  // ⚡ Synchronously initialize from in-memory cache or sessionStorage (Zero Blank Glitch)
-  const [messages, setMessages] = useState<any[]>(() => {
-    if (receiverId && globalChatHistoryCache[String(receiverId)]?.length) {
-      return globalChatHistoryCache[String(receiverId)];
-    }
-    if (typeof window !== "undefined" && receiverId) {
-      try {
-        const cached = sessionStorage.getItem(`cached_chat_history_${receiverId}`);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const initial = parsed.filter(m => m && typeof m === 'object').map((m: any, idx: number) => ({
-              ...m,
-              text: typeof m.text === 'string' ? m.text : (typeof m.messageText === 'string' ? m.messageText : (typeof m.message === 'string' ? m.message : String(m.text || ''))),
-              uniqueKey: m.uniqueKey || (m.messageId ? `m-${m.messageId}` : `msg-cache-${idx}`),
-              timestamp: parseChatUtcDate(m.timestamp)
-            }));
-            globalChatHistoryCache[String(receiverId)] = initial;
-            return initial;
-          }
-        }
-      } catch (e) {}
-    }
-    return [];
-  });
+  const [messages, setMessages] = useState<any[]>([]);
   const [showMenu, setShowMenu] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [selectedEmojiCategory, setSelectedEmojiCategory] = useState<keyof typeof EMOJI_CATEGORIES>("Nikah & Pure");
@@ -757,14 +733,7 @@ export default function ChatWindow({
   };
 
   const formatMsgTime = (val: any) => {
-    if (!val) return '';
-    try {
-      const d = parseUtcDate(val);
-      if (isNaN(d.getTime())) return '';
-      return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-    } catch {
-      return '';
-    }
+    return formatIstTime(val);
   };
 
   const groupedMessages = useMemo(() => {
@@ -775,7 +744,7 @@ export default function ChatWindow({
       if (!m || typeof m !== 'object') return;
       try {
         const dateObj = m.timestamp ? parseUtcDate(m.timestamp) : new Date();
-        const dateKey = !isNaN(dateObj.getTime()) ? dateObj.toDateString() : new Date().toDateString();
+        const dateKey = !isNaN(dateObj.getTime()) ? getIstDateKey(dateObj) : getIstDateKey(new Date());
         if (!groups[dateKey]) groups[dateKey] = [];
         const safeText = typeof m.text === 'string' 
           ? m.text 
@@ -790,7 +759,7 @@ export default function ChatWindow({
           uniqueKey: m.uniqueKey || (m.messageId ? `m-${m.messageId}` : `msg-${idx}-${dateKey}`)
         });
       } catch {
-        const fallbackKey = new Date().toDateString();
+        const fallbackKey = getIstDateKey(new Date());
         if (!groups[fallbackKey]) groups[fallbackKey] = [];
         groups[fallbackKey].push({
           ...m,
@@ -803,19 +772,7 @@ export default function ChatWindow({
   }, [messages]);
 
   const formatDateLabel = (dateStr: string) => {
-    if (!dateStr || dateStr === 'Invalid Date') return "Today";
-    try {
-      const date = new Date(dateStr);
-      if (isNaN(date.getTime())) return "Today";
-      const today = new Date();
-      const yesterday = new Date();
-      yesterday.setDate(today.getDate() - 1);
-      if (date.toDateString() === today.toDateString()) return "Today";
-      if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-      return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    } catch {
-      return "Today";
-    }
+    return formatIstChatDateLabel(dateStr);
   };
 
   const handleProposalAction = async (status: string) => {
@@ -930,7 +887,17 @@ export default function ChatWindow({
           </div>
         </div>
 
-        <div className="relative shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          {!isDeletedUser && !isDeactiveUser && !isAdminBlockedUser && (
+            <button
+              type="button"
+              onClick={handleViewProfile}
+              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 hover:border-rose-200 bg-white hover:bg-rose-50/50 text-xs font-semibold text-slate-700 hover:text-[#E21E5B] transition cursor-pointer"
+            >
+              <span>View Biodata</span>
+            </button>
+          )}
+          <div className="relative shrink-0">
           <button 
             type="button"
             onClick={() => setShowMenu(!showMenu)} 
@@ -967,6 +934,7 @@ export default function ChatWindow({
               </button>
             </div>
           )}
+          </div>
         </div>
       </div>
 

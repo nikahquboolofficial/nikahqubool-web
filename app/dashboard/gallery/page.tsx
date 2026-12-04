@@ -1,10 +1,21 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ChevronLeft, Plus, Lock, Trash2, Loader2, Sparkles, Star, RefreshCw, X, Info, CheckCircle2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  Loader2,
+  Check,
+  Info,
+  Trash2,
+  AlertTriangle,
+  Camera,
+  Lock,
+  Sparkles,
+  CheckCircle2,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast, Toaster } from 'sonner';
+import { toast } from 'sonner';
 import {
   fetchProfileDetailsApi,
   uploadGalleryPhotoApi,
@@ -15,47 +26,111 @@ import {
   fetchMasterDataApi,
   MasterOption,
 } from '@/lib/api';
-import { CompactSelect } from '@/components/profile/CompactSelect';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
-import { syncUserProfilePhoto } from '@/lib/auth';
+import { syncUserProfilePhoto, getAuthToken } from '@/lib/auth';
 import {
   fileToDataUrl,
   PhotoGuidelinesModal,
   PhotoRejectedModal,
 } from '@/components/profile/PhotoVerificationModals';
-import {
-  clientValidateSingleFace,
-  compareFaceDescriptors,
-  loadFaceApiModels,
-} from '@/lib/faceDetectionClient';
+import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
+import { clientValidateSingleFace } from '@/lib/faceDetectionClient';
+
+/** Custom crisp camera-with-plus icon matching the gallery empty slots */
+function CameraPlusIcon({ className = "w-6 h-6" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6.5" />
+      <circle cx="12" cy="13" r="3.5" />
+      <path d="M19 3v6" />
+      <path d="M16 6h6" />
+    </svg>
+  );
+}
+
+/** Normalize privacy strings between DB master values and legacy aliases */
+function normalizePrivacyKey(val: string): 'all' | 'premium' | 'approved' {
+  const lower = (val || '').toLowerCase().trim();
+  if (
+    lower === '3' ||
+    lower.includes('approve') ||
+    lower.includes('ask') ||
+    lower.includes('request') ||
+    lower.includes('private') ||
+    lower.includes('protect') ||
+    lower.includes('hidden') ||
+    lower.includes('parda')
+  ) {
+    return 'approved';
+  }
+  if (
+    lower === '2' ||
+    lower.includes('premium') ||
+    lower.includes('vip') ||
+    lower.includes('paid')
+  ) {
+    return 'premium';
+  }
+  return 'all';
+}
 
 export default function GalleryManagementPage() {
   const router = useRouter();
-  const [photos, setPhotos] = useState<any[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem("cached_profile_details") || localStorage.getItem("user_details");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          const p = parsed.profile || parsed.Profile || parsed;
-          const g = parsed.gallery || parsed.Gallery || p?.userPhotos || p?.UserPhotos || [];
-          if (Array.isArray(g) && g.length > 0) return g.slice(0, 4);
-          if (p?.mainPhotoUrl || p?.photoUrl) return [{ photoId: 1, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }];
-        }
-      } catch (e) {}
-    }
-    return [];
-  });
+  const [photos, setPhotos] = useState<any[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [privacy, setPrivacy] = useState<string>('All Members');
-  const [loading, setLoading] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !(localStorage.getItem("cached_profile_details") || localStorage.getItem("user_details"));
-    }
-    return false;
-  });
+  const [loading, setLoading] = useState<boolean>(true);
   const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
-  const uploading = uploadingSlot !== null || actionLoading;
+  const [replacingActive, setReplacingActive] = useState<boolean>(false);
+  const [actionLoading, setActionLoading] = useState<'primary' | 'delete' | 'privacy' | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState<boolean>(false);
+  const [statusBanner, setStatusBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [guidelinesOpen, setGuidelinesOpen] = useState(false);
+  const [rejectedModal, setRejectedModal] = useState<{
+    open: boolean;
+    previewUrl: string;
+    errorCode: string;
+    message: string;
+  }>({
+    open: false,
+    previewUrl: '',
+    errorCode: '',
+    message: '',
+  });
+
+  const [privacyOptions, setPrivacyOptions] = useState<MasterOption[]>([
+    { id: 1, value: 'All Members' },
+    { id: 2, value: 'Premium Members' },
+    { id: 3, value: 'Members I Approve' },
+  ]);
+
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showStatus = useCallback((text: string, type: 'success' | 'error' = 'success') => {
+    setStatusBanner({ text, type });
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = setTimeout(() => {
+      setStatusBanner(null);
+    }, 6000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    };
+  }, []);
+
+  const isBusy = uploadingSlot !== null || replacingActive || actionLoading !== null;
 
   // Client-side image compression supporting all image types safely
   const compressPhoto = async (file: File): Promise<File> => {
@@ -67,7 +142,7 @@ export default function GalleryManagementPage() {
             const img = new Image();
             img.onload = () => {
               try {
-                const canvas = document.createElement("canvas");
+                const canvas = document.createElement('canvas');
                 const MAX_WIDTH = 1200;
                 const MAX_HEIGHT = 1200;
                 let width = img.width;
@@ -85,55 +160,46 @@ export default function GalleryManagementPage() {
                 }
                 canvas.width = width;
                 canvas.height = height;
-                const ctx = canvas.getContext("2d");
+                const ctx = canvas.getContext('2d');
                 ctx?.drawImage(img, 0, 0, width, height);
                 canvas.toBlob(
                   (blob) => {
                     if (blob) {
-                      const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), {
-                        type: "image/jpeg",
-                        lastModified: Date.now()
-                      });
+                      const compressedFile = new File(
+                        [blob],
+                        file.name.replace(/\.[^/.]+$/, '.jpg'),
+                        {
+                          type: 'image/jpeg',
+                          lastModified: Date.now(),
+                        }
+                      );
                       resolve(compressedFile);
                     } else {
                       resolve(file);
                     }
                   },
-                  "image/jpeg",
-                  0.82
+                  'image/jpeg',
+                  0.84
                 );
-              } catch (e) {
+              } catch {
                 resolve(file);
               }
             };
             img.onerror = () => resolve(file);
             img.src = event.target?.result as string;
-          } catch (e) {
+          } catch {
             resolve(file);
           }
         };
         reader.onerror = () => resolve(file);
         reader.readAsDataURL(file);
-      } catch (e) {
+      } catch {
         resolve(file);
       }
     });
   };
 
-  // Photo action & validation state
-  const [selectedPhoto, setSelectedPhoto] = useState<any | null>(null);
-  const [guidelinesOpen, setGuidelinesOpen] = useState(false);
-  const [rejectedModal, setRejectedModal] = useState<{ open: boolean; previewUrl: string; errorCode: string; message: string }>({
-    open: false,
-    previewUrl: '',
-    errorCode: '',
-    message: '',
-  });
-  const [verifiedSelfieUrl, setVerifiedSelfieUrl] = useState<string>('');
-  const [pendingUpload, setPendingUpload] = useState<any>(null);
-  const [privacyOptions, setPrivacyOptions] = useState<MasterOption[]>([]);
-
-  // ⚡ Load Master Photo Privacy Options Dynamically
+  // Load Master Photo Privacy Options Dynamically
   useEffect(() => {
     fetchMasterDataApi('PHOTO_PRIVACY').then((opts) => {
       if (opts && opts.length > 0) {
@@ -142,140 +208,164 @@ export default function GalleryManagementPage() {
     });
   }, []);
 
-  // ⚡ 0ms INSTANT HYDRATION FROM LOCAL CACHE
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const cached = localStorage.getItem("cached_profile_details") || localStorage.getItem("user_details");
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          const p = parsed.profile || parsed.Profile || parsed;
-          const g = parsed.gallery || parsed.Gallery || p.userPhotos || p.UserPhotos || [];
-          if (Array.isArray(g) && g.length > 0) {
-            setPhotos(g.slice(0, 4));
-            setLoading(false);
-          } else if (p.mainPhotoUrl || p.photoUrl) {
-            setPhotos([{ photoId: 0, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }]);
-            setLoading(false);
-          }
-        } catch (e) {}
-      }
-    }
-  }, []);
-
-  const getCookie = (name: string) => {
-    if (typeof document === "undefined") return null;
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    return parts.length === 2 ? parts.pop()?.split(';').shift() : null;
-  };
-
-  const getToken = useCallback(() => getCookie("user_token"), []);
+  const getToken = useCallback(() => getAuthToken(), []);
 
   const getCurrentUserId = (): number => {
-    if (typeof window === "undefined") return 0;
-    const storedUser = localStorage.getItem("user_details") || localStorage.getItem("user_session");
+    if (typeof window === 'undefined') return 0;
+    const storedUser = localStorage.getItem('user_details') || localStorage.getItem('user_session');
     if (storedUser) {
       try {
         const parsed = JSON.parse(storedUser);
-        return Number(parsed.userId || parsed.UserId || parsed.id || parsed.user?.userId || parsed.user?.id || 0);
+        return Number(
+          parsed.userId || parsed.UserId || parsed.id || parsed.user?.userId || parsed.user?.id || 0
+        );
       } catch {}
     }
     return 0;
   };
 
   const updateSessionPhoto = (mainPhotoUrl: string) => {
-    if (!mainPhotoUrl) return;
-    syncUserProfilePhoto(mainPhotoUrl);
+    syncUserProfilePhoto(mainPhotoUrl || '');
   };
 
-  const loadGalleryData = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      router.push('/');
-      return;
+  const sortPhotosMainFirst = (rawList: any[]) => {
+    const list = [...rawList].slice(0, 4);
+    list.sort((a: any, b: any) => {
+      const aMain = Boolean(a.isMain ?? a.IsMain);
+      const bMain = Boolean(b.isMain ?? b.IsMain);
+      if (aMain && !bMain) return -1;
+      if (!aMain && bMain) return 1;
+      return Number(a.photoId ?? a.PhotoId ?? 0) - Number(b.photoId ?? b.PhotoId ?? 0);
+    });
+    return list;
+  };
+
+  // Instant hydration from local cache (strictly inside useEffect for SSR hydration safety)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const cached = localStorage.getItem('cached_profile_details') || localStorage.getItem('user_details');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        const p = parsed.profile || parsed.Profile || parsed;
+        const g = parsed.gallery || parsed.Gallery || p.userPhotos || p.UserPhotos || [];
+        if (p.photoPrivacy || p.PhotoPrivacy) {
+          setPrivacy(p.photoPrivacy || p.PhotoPrivacy);
+        }
+        if (Array.isArray(g) && g.length > 0) {
+          setPhotos(sortPhotosMainFirst(g));
+          setLoading(false);
+        } else if (p.mainPhotoUrl || p.photoUrl) {
+          setPhotos([{ photoId: 0, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }]);
+          setLoading(false);
+        }
+      } catch {}
     }
+  }, []);
 
-    const userId = getCurrentUserId();
+  const loadGalleryData = useCallback(
+    async (preferSelectPhotoId?: number | null, preferSelectIndex?: number | null) => {
+      const token = getToken();
+      if (!token) {
+        router.push('/');
+        return;
+      }
 
-    if (photos.length === 0 && !localStorage.getItem("cached_profile_details")) {
-      setLoading(true);
-    }
-    const res = await fetchProfileDetailsApi(userId, token);
-    if (res.success && res.data) {
-      const p = res.data.profile || res.data.Profile || res.data;
-      const g = res.data.gallery || res.data.Gallery || [];
-      setPrivacy(p.photoPrivacy || p.PhotoPrivacy || 'All Members');
+      const userId = getCurrentUserId();
+      const res = await fetchProfileDetailsApi(userId, token);
 
-      const dbSelfie = p.verifiedSelfieUrl || p.VerifiedSelfieUrl || (userId ? localStorage.getItem(`verified_selfie_url_${userId}`) : '') || '';
-      if (dbSelfie) {
-        setVerifiedSelfieUrl(dbSelfie);
-        if (typeof window !== "undefined" && userId > 0) {
+      if (res.success && res.data) {
+        const p = res.data.profile || res.data.Profile || res.data;
+        const g = res.data.gallery || res.data.Gallery || [];
+        const fetchedPrivacy = p.photoPrivacy || p.PhotoPrivacy || 'All Members';
+        setPrivacy(fetchedPrivacy);
+
+        const dbSelfie =
+          p.verifiedSelfieUrl ||
+          p.VerifiedSelfieUrl ||
+          (userId ? localStorage.getItem(`verified_selfie_url_${userId}`) : '') ||
+          '';
+        if (dbSelfie && typeof window !== 'undefined' && userId > 0) {
           localStorage.setItem(`verified_selfie_url_${userId}`, dbSelfie);
         }
+
+        let list = Array.isArray(g) ? g.slice(0, 4) : [];
+        if (list.length === 0 && (p.mainPhotoUrl || p.photoUrl)) {
+          list = [{ photoId: 0, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }];
+        }
+        list = sortPhotosMainFirst(list);
+        setPhotos(list);
+
+        if (list.length === 0) {
+          setSelectedIndex(0);
+        } else if (preferSelectPhotoId && preferSelectPhotoId > 0) {
+          const foundIdx = list.findIndex(
+            (item: any) => Number(item.photoId ?? item.PhotoId ?? 0) === Number(preferSelectPhotoId)
+          );
+          setSelectedIndex(foundIdx >= 0 ? foundIdx : 0);
+        } else if (typeof preferSelectIndex === 'number') {
+          setSelectedIndex(Math.max(0, Math.min(preferSelectIndex, list.length - 1)));
+        } else {
+          setSelectedIndex((prev) => Math.max(0, Math.min(prev, list.length - 1)));
+        }
+
+        const mainPhoto = list.find((item: any) => Boolean(item.isMain ?? item.IsMain)) || list[0];
+        if (mainPhoto?.photoUrl || mainPhoto?.PhotoUrl) {
+          updateSessionPhoto(mainPhoto.photoUrl || mainPhoto.PhotoUrl);
+        } else {
+          updateSessionPhoto('');
+        }
+
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem('cached_profile_details', JSON.stringify(res.data));
+          } catch {}
+        }
       }
-
-      let list = Array.isArray(g) ? g.slice(0, 4) : [];
-      if (list.length === 0 && (p.mainPhotoUrl || p.photoUrl)) {
-        list = [{ photoId: 0, photoUrl: p.mainPhotoUrl || p.photoUrl, isMain: true }];
-      }
-
-      list.sort((a: any, b: any) => {
-        const aMain = Boolean(a.isMain ?? a.IsMain);
-        const bMain = Boolean(b.isMain ?? b.IsMain);
-        if (aMain && !bMain) return -1;
-        if (!aMain && bMain) return 1;
-        return 0;
-      });
-
-      setPhotos(list);
-
-      const mainPhoto = list.find((item: any) => Boolean(item.isMain ?? item.IsMain));
-      if (mainPhoto?.photoUrl) {
-        updateSessionPhoto(mainPhoto.photoUrl);
-      }
-
-      if (typeof window !== "undefined") {
-        try { localStorage.setItem("cached_profile_details", JSON.stringify(res.data)); } catch (e) {}
-      }
-    }
-    setLoading(false);
-  }, [getToken, router]);
+      setLoading(false);
+    },
+    [getToken, router]
+  );
 
   useEffect(() => {
     loadGalleryData();
   }, [loadGalleryData]);
 
-  // Upload a validated photo to backend
+  // Execute actual upload (add new photo OR replace currently selected photo)
   const executeGalleryUpload = async (
     file: File,
     replacePhotoId: number | null,
     isMainReplace: boolean,
-    slotIdx: number = 0
+    slotIdx: number,
+    isReplaceMode: boolean
   ) => {
     const token = getToken();
-    setUploadingSlot(slotIdx);
+    if (isReplaceMode) {
+      setReplacingActive(true);
+    } else {
+      setUploadingSlot(slotIdx);
+    }
 
     try {
       let res: any;
-      if (photos.length === 0 || (isMainReplace && (!replacePhotoId || replacePhotoId <= 1))) {
-        let uploadedUrl = "";
+      // Only fall back to updateProfileApi when replacing a legacy photo with photoId === 0
+      if (isReplaceMode && isMainReplace && (!replacePhotoId || replacePhotoId <= 0)) {
+        let uploadedUrl = '';
         try {
-          const ext = "jpg";
           const base64Data: string = await new Promise((resolve) => {
             const r = new FileReader();
-            r.onload = () => resolve(String(r.result || ""));
+            r.onload = () => resolve(String(r.result || ''));
             r.readAsDataURL(file);
           });
-          const upRes = await fetch("/api/face-verification", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+          const upRes = await fetch('/api/face-verification', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              action: "upload-photo-r2",
+              action: 'upload-photo-r2',
               photoBase64: base64Data,
               userId: getCurrentUserId(),
-              ext,
-              mimeType: "image/jpeg",
+              ext: 'jpg',
+              mimeType: 'image/jpeg',
             }),
           });
           const upJson = await upRes.json();
@@ -283,17 +373,17 @@ export default function GalleryManagementPage() {
             uploadedUrl = upJson.photoUrl;
           }
         } catch (e) {
-          console.warn("Direct R2 upload fallback:", e);
+          console.warn('Direct R2 upload fallback:', e);
         }
 
         const fd = new FormData();
-        fd.append("UserId", String(getCurrentUserId()));
+        fd.append('UserId', String(getCurrentUserId()));
         if (uploadedUrl) {
-          fd.append("PhotoUrl", uploadedUrl);
+          fd.append('PhotoUrl', uploadedUrl);
         } else {
-          fd.append("Photo", file);
+          fd.append('Photo', file);
         }
-        fd.append("PhotoPrivacy", privacy);
+        fd.append('PhotoPrivacy', privacy);
         res = await updateProfileApi(fd, token);
         if (res.success && uploadedUrl && !res.photoUrl && !res.data?.photoUrl) {
           if (!res.data) res.data = {};
@@ -301,15 +391,17 @@ export default function GalleryManagementPage() {
         }
       } else {
         const formData = new FormData();
-        formData.append("Photo", file);
-        formData.append("PhotoPrivacy", privacy);
-        if (replacePhotoId && replacePhotoId > 0) {
-          formData.append("ReplacePhotoId", String(replacePhotoId));
+        formData.append('Photo', file);
+        formData.append('Privacy', privacy);
+        formData.append('PhotoPrivacy', privacy);
+        if (isReplaceMode && replacePhotoId && replacePhotoId > 0) {
+          formData.append('ReplacePhotoId', String(replacePhotoId));
         }
         res = await uploadGalleryPhotoApi(formData, token);
       }
 
       if (res.success) {
+        const returnedPhotoId = Number(res.photoId || res.data?.photoId || replacePhotoId || 0);
         const returnedPhotoUrl = res.data?.photoUrl || res.photoUrl;
         const isMain = Boolean(res.isMain ?? res.data?.isMain ?? isMainReplace ?? photos.length === 0);
 
@@ -317,144 +409,166 @@ export default function GalleryManagementPage() {
           updateSessionPhoto(returnedPhotoUrl);
         }
 
-        toast.success(replacePhotoId ? "Photo replaced successfully!" : "Photo uploaded successfully!", { id: 'nq-toast' });
-        setSelectedPhoto(null);
-        setPendingUpload(null);
-        await loadGalleryData();
+        const msg = isReplaceMode ? 'Photo updated.' : 'Photo uploaded successfully.';
+        showStatus(msg, 'success');
+        toast.success(msg, { id: 'nq-toast' });
+        await loadGalleryData(
+          returnedPhotoId > 0 ? returnedPhotoId : null,
+          isReplaceMode ? selectedIndex : photos.length
+        );
       } else {
-        toast.error(res.message || "Failed to upload photo.", { id: 'nq-toast' });
+        const errMsg = res.message || 'Failed to upload photo.';
+        showStatus(errMsg, 'error');
+        toast.error(errMsg, { id: 'nq-toast' });
       }
     } finally {
       setUploadingSlot(null);
+      setReplacingActive(false);
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, slotIdx: number = 0) => {
+  const handleFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    slotIdx: number,
+    mode: 'add' | 'replace'
+  ) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     const file = files[0];
     e.target.value = '';
 
-    // Block non-image documents, archives, and executables
     const fileName = (file.name || '').toLowerCase();
     const forbiddenExts = [
       '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt',
       '.zip', '.rar', '.7z', '.tar', '.gz', '.iso', '.exe', '.apk', '.bat',
-      '.cmd', '.bin', '.msi', '.dmg'
+      '.cmd', '.bin', '.msi', '.dmg',
     ];
-    if (forbiddenExts.some(ext => fileName.endsWith(ext))) {
-      toast.error("Documents (PDF, Word, etc.) and archive files are not allowed. Please upload a photo.", { id: 'nq-toast' });
+    if (forbiddenExts.some((ext) => fileName.endsWith(ext))) {
+      toast.error('Documents and archive files are not allowed. Please upload a photo.', {
+        id: 'nq-toast',
+      });
       return;
     }
 
     const isImageMime = file.type ? file.type.startsWith('image/') : false;
-    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic', '.heif', '.jfif', '.bmp', '.gif', '.tiff'];
-    const isImageExt = allowedExts.some(ext => fileName.endsWith(ext));
+    const allowedExts = [
+      '.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic', '.heif', '.jfif', '.bmp', '.gif', '.tiff',
+    ];
+    const isImageExt = allowedExts.some((ext) => fileName.endsWith(ext));
 
     if (!isImageMime && !isImageExt) {
-      toast.error("Please choose a valid photo file (JPG, PNG, WEBP, etc.)", { id: 'nq-toast' });
+      toast.error('Please choose a valid photo file (JPG, PNG, WEBP, etc.)', { id: 'nq-toast' });
       return;
     }
 
     if (file.size > 25 * 1024 * 1024) {
-      toast.error("File size is too large. Maximum allowed photo size is 25MB.", { id: 'nq-toast' });
+      toast.error('File size is too large. Maximum allowed photo size is 25MB.', { id: 'nq-toast' });
       return;
     }
 
-    const oldPhotoId = selectedPhoto ? Number(selectedPhoto.photoId || selectedPhoto.PhotoId || 0) : null;
-    const isReplacing = Boolean(selectedPhoto && oldPhotoId);
-    const isMainReplace = Boolean(selectedPhoto && (selectedPhoto.isMain ?? selectedPhoto.IsMain));
+    const targetPhoto = mode === 'replace' ? photos[selectedIndex] : null;
+    const oldPhotoId = targetPhoto ? Number(targetPhoto.photoId ?? targetPhoto.PhotoId ?? 0) : null;
+    const isMainReplace = Boolean(targetPhoto && (targetPhoto.isMain ?? targetPhoto.IsMain));
 
-    if (photos.length >= 4 && !isReplacing) {
-      toast.error("You can upload a maximum of 4 photos (1 Main Photo + 3 Additional Photos).", { id: 'nq-toast' });
+    if (mode === 'add' && photos.length >= 4) {
+      toast.error('You can upload a maximum of 4 photos.', { id: 'nq-toast' });
       return;
     }
 
-    setUploadingSlot(slotIdx);
+    if (mode === 'replace') {
+      setReplacingActive(true);
+    } else {
+      setUploadingSlot(slotIdx);
+    }
 
     try {
-      // ⚡ Fast client-side image compression downscales large phone photos in 50ms
       const compressedFile = await compressPhoto(file);
       const previewUrl = URL.createObjectURL(compressedFile);
       const dataUrl = await fileToDataUrl(compressedFile);
 
-      // 1. Run In-Browser Client Face Check on compressed lightweight image
+      // Run client-side single face validation
       const faceResult = await clientValidateSingleFace(dataUrl, file.name);
-
       if (!faceResult.isValid) {
         setUploadingSlot(null);
-        setSelectedPhoto(null);
+        setReplacingActive(false);
         setRejectedModal({
           open: true,
           previewUrl,
           errorCode: faceResult.errorCode || 'NO_FACE',
-          message: faceResult.message || 'No human face detected! Screenshots, animals, objects, and scenery photos are strictly not allowed.',
+          message:
+            faceResult.message ||
+            'No human face detected! Screenshots, animals, objects, and scenery photos are strictly not allowed.',
         });
         return;
       }
 
-      // Valid solo face confirmed! Upload immediately.
-      await executeGalleryUpload(compressedFile, isReplacing ? oldPhotoId : null, isMainReplace, slotIdx);
-    } catch (err) {
-      toast.error("Unable to upload photo. Please try again.", { id: 'nq-toast' });
-    } finally {
+      await executeGalleryUpload(
+        compressedFile,
+        mode === 'replace' ? oldPhotoId : null,
+        isMainReplace,
+        slotIdx,
+        mode === 'replace'
+      );
+    } catch {
+      toast.error('Unable to upload photo. Please try again.', { id: 'nq-toast' });
       setUploadingSlot(null);
+      setReplacingActive(false);
     }
   };
 
-  const handlePrivacyChange = async (newPrivacy: string) => {
-    const matched = privacyOptions.find(
-      (o) => String(o.id) === String(newPrivacy) || String(o.value).toLowerCase() === String(newPrivacy).toLowerCase()
-    );
-    const canonicalVal = matched ? String(matched.value) : String(newPrivacy);
-    setPrivacy(canonicalVal);
-    const token = getToken();
-    const res = await updatePhotoPrivacyApi(canonicalVal, token);
-    if (res.success) {
-      toast.success("Photo privacy updated!", { id: 'nq-toast' });
-    } else {
-      toast.error(res.message || "Failed to update privacy.", { id: 'nq-toast' });
-    }
-  };
+  // Set currently selected photo as Profile Photo
+  const handleSetPrimary = async () => {
+    const activePhoto = photos[selectedIndex];
+    if (!activePhoto) return;
 
-  const handleSetPrimary = async (photo: any) => {
     const token = getToken();
-    const photoId = photo.photoId || photo.PhotoId;
+    const photoId = Number(activePhoto.photoId ?? activePhoto.PhotoId ?? 0);
     if (!photoId) return;
 
-    setActionLoading(true);
-    const res = await setMainPhotoApi(photoId, token);
-    setActionLoading(false);
-
-    if (res.success) {
-      toast.success("Selected as Main Profile Photo!", { id: 'nq-toast' });
-      updateSessionPhoto(photo.photoUrl);
-      setSelectedPhoto(null);
-      await loadGalleryData();
-    } else {
-      toast.error(res.message || "Failed to set main photo.", { id: 'nq-toast' });
+    setActionLoading('primary');
+    try {
+      const res = await setMainPhotoApi(photoId, token);
+      if (res.success) {
+        const photoUrl = res.photoUrl || activePhoto.photoUrl || activePhoto.PhotoUrl;
+        if (photoUrl) updateSessionPhoto(photoUrl);
+        showStatus('Profile photo updated.', 'success');
+        toast.success('Profile photo updated.', { id: 'nq-toast' });
+        await loadGalleryData(photoId, 0);
+      } else {
+        const errMsg = res.message || 'Failed to update profile photo.';
+        showStatus(errMsg, 'error');
+        toast.error(errMsg, { id: 'nq-toast' });
+      }
+    } finally {
+      setActionLoading(null);
     }
   };
 
-  const handleDeletePhoto = async (photo: any) => {
-    if (!photo) return;
-    
+  // Delete currently selected photo
+  const handleConfirmDelete = async () => {
+    const activePhoto = photos[selectedIndex];
+    if (!activePhoto) {
+      setConfirmDeleteOpen(false);
+      return;
+    }
+
+    setConfirmDeleteOpen(false);
     const token = getToken();
-    const photoId = Number(photo.photoId ?? photo.PhotoId ?? 0);
-    const photoUrl = String(photo.photoUrl ?? photo.PhotoUrl ?? '');
-    const isMain = Boolean(photo.isMain ?? photo.IsMain);
-    const remaining = photos.filter((p: any) => {
+    const photoId = Number(activePhoto.photoId ?? activePhoto.PhotoId ?? 0);
+    const photoUrl = String(activePhoto.photoUrl ?? activePhoto.PhotoUrl ?? '');
+    const isMain = Boolean(activePhoto.isMain ?? activePhoto.IsMain);
+
+    const remaining = photos.filter((p: any, idx: number) => {
+      if (idx === selectedIndex) return false;
       const pid = Number(p.photoId ?? p.PhotoId ?? 0);
-      const purl = String(p.photoUrl ?? p.PhotoUrl ?? '');
       if (photoId > 0 && pid > 0) return pid !== photoId;
-      return purl !== photoUrl;
+      return true;
     });
 
-    setActionLoading(true);
-
+    setActionLoading('delete');
     try {
-      // If photo to delete is main and other photos exist, promote next photo first
+      // If deleting main photo and another photo exists, promote the next photo first for consistency
       if (isMain && remaining.length > 0) {
         const nextId = Number(remaining[0].photoId ?? remaining[0].PhotoId ?? 0);
         if (nextId > 0) {
@@ -463,394 +577,567 @@ export default function GalleryManagementPage() {
       }
 
       const res = await deleteGalleryPhotoApi(photoId, token, photoUrl);
-
       if (res.success || (res as any).Success === 1) {
-        toast.success("Photo deleted successfully.", { id: 'nq-toast' });
-      } else {
-        toast.error(res.message || "Failed to delete photo.", { id: 'nq-toast' });
-      }
+        showStatus('Photo deleted.', 'success');
+        toast.success('Photo deleted.', { id: 'nq-toast' });
 
-      setSelectedPhoto(null);
-
-      if (remaining.length > 0) {
-        const nextMain = remaining.find((p: any) => Boolean(p.isMain ?? p.IsMain)) || remaining[0];
-        if (nextMain?.photoUrl) {
-          updateSessionPhoto(nextMain.photoUrl);
+        if (remaining.length > 0) {
+          const nextMain =
+            remaining.find((p: any) => Boolean(p.isMain ?? p.IsMain)) || remaining[0];
+          if (nextMain?.photoUrl || nextMain?.PhotoUrl) {
+            updateSessionPhoto(nextMain.photoUrl || nextMain.PhotoUrl);
+          }
+        } else {
+          updateSessionPhoto('');
+          if (typeof window !== 'undefined') {
+            try {
+              const cached = localStorage.getItem('cached_profile_details');
+              if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed && typeof parsed === 'object') {
+                  parsed.mainPhotoUrl = '';
+                  parsed.photoUrl = '';
+                  parsed.PhotoUrl = '';
+                  parsed.gallery = [];
+                  if (parsed.profile) {
+                    parsed.profile.mainPhotoUrl = '';
+                    parsed.profile.photoUrl = '';
+                  }
+                  localStorage.setItem('cached_profile_details', JSON.stringify(parsed));
+                }
+              }
+            } catch {}
+          }
         }
+
+        const nextSelectIdx = Math.max(0, Math.min(selectedIndex, remaining.length - 1));
+        await loadGalleryData(null, nextSelectIdx);
       } else {
-        syncUserProfilePhoto("");
-        if (typeof window !== "undefined") {
+        const errMsg = res.message || 'Failed to delete photo.';
+        showStatus(errMsg, 'error');
+        toast.error(errMsg, { id: 'nq-toast' });
+      }
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Inline Picture Privacy Update
+  const handlePrivacyChange = async (newPrivacy: string) => {
+    const matched = privacyOptions.find(
+      (o) =>
+        String(o.id) === String(newPrivacy) ||
+        String(o.value).toLowerCase() === String(newPrivacy).toLowerCase()
+    );
+    const canonicalVal = matched ? String(matched.value) : String(newPrivacy);
+
+    // Avoid redundant API calls when clicking already selected option
+    if (normalizePrivacyKey(canonicalVal) === normalizePrivacyKey(privacy)) {
+      return;
+    }
+
+    const prevPrivacy = privacy;
+    setPrivacy(canonicalVal);
+    setActionLoading('privacy');
+
+    try {
+      const token = getToken();
+      const res = await updatePhotoPrivacyApi(canonicalVal, token);
+      if (res.success) {
+        const savedText = res.data?.photoPrivacy || canonicalVal;
+        const savedId = res.data?.photoPrivacyId;
+        setPrivacy(savedText);
+        if (typeof window !== 'undefined') {
           try {
-            const cached = localStorage.getItem("cached_profile_details");
+            const cached = localStorage.getItem('cached_profile_details');
             if (cached) {
               const parsed = JSON.parse(cached);
-              if (parsed && typeof parsed === "object") {
-                parsed.mainPhotoUrl = "";
-                parsed.photoUrl = "";
-                parsed.PhotoUrl = "";
-                if (parsed.profile) {
-                  parsed.profile.mainPhotoUrl = "";
-                  parsed.profile.photoUrl = "";
-                }
-                localStorage.setItem("cached_profile_details", JSON.stringify(parsed));
+              const target = parsed.profile || parsed.Profile || parsed;
+              if (target && typeof target === 'object') {
+                target.photoPrivacy = savedText;
+                target.photoPrivacyDisplayName = savedText;
+                if (savedId) target.photoPrivacyId = savedId;
+                localStorage.setItem('cached_profile_details', JSON.stringify(parsed));
               }
             }
           } catch {}
         }
+        showStatus('Picture privacy updated.', 'success');
+        toast.success('Picture privacy updated.', { id: 'nq-toast' });
+      } else {
+        setPrivacy(prevPrivacy);
+        const errMsg = res.message || 'Failed to update privacy.';
+        showStatus(errMsg, 'error');
+        toast.error(errMsg, { id: 'nq-toast' });
       }
-
-      await loadGalleryData();
     } finally {
-      setActionLoading(false);
+      setActionLoading(null);
     }
   };
 
-  const isMainSelected = selectedPhoto ? Boolean(selectedPhoto.isMain ?? selectedPhoto.IsMain) : false;
+  const handleGoBack = () => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const returnUrl = params.get('returnUrl') || sessionStorage.getItem('gallery_return_url');
+      if (returnUrl) {
+        sessionStorage.removeItem('gallery_return_url');
+        router.push(returnUrl);
+        return;
+      }
+      const last = sessionStorage.getItem('last_browse_page');
+      if (last && last !== '/dashboard/gallery') {
+        router.push(last);
+        return;
+      }
+      if (window.history.length > 1) {
+        router.back();
+        return;
+      }
+    }
+    router.push('/dashboard/my-profile');
+  };
+
+  const activePhoto = photos[selectedIndex] || photos[0] || null;
+  const activeImageUrl = activePhoto
+    ? getOptimizedImageUrl(activePhoto.photoUrl || activePhoto.PhotoUrl)
+    : '';
+  const isActiveMain = activePhoto ? Boolean(activePhoto.isMain ?? activePhoto.IsMain) : false;
+
+  const currentPrivacyKey = normalizePrivacyKey(privacy);
+  const displayPrivacyLabel =
+    privacyOptions.find((o) => normalizePrivacyKey(String(o.value)) === currentPrivacyKey)?.value ||
+    privacy;
+
+  const getPrivacyHelper = (val: string) => {
+    const key = normalizePrivacyKey(val);
+    if (key.includes('premium') || key.includes('vip')) {
+      return 'Only paid VIP members can view your clear photos';
+    }
+    if (key.includes('approve') || key.includes('request') || key.includes('private') || key.includes('protect')) {
+      return 'Blurred until you approve a photo access request';
+    }
+    return 'Visible clearly to all registered Nikah Qubool members';
+  };
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-4 selection:bg-[#d91b5c] selection:text-white">
-
-      {/* HEADER (100% FIXED AT TOP) */}
-      <div className="fixed top-0 lg:top-20 inset-x-0 z-40 bg-white py-2.5 px-4 sm:px-6 lg:px-8 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button 
-              type="button" 
-              onClick={() => {
-                if (typeof window !== "undefined") {
-                  const params = new URLSearchParams(window.location.search);
-                  const returnUrl = params.get('returnUrl') || sessionStorage.getItem('gallery_return_url');
-                  if (returnUrl) {
-                    sessionStorage.removeItem('gallery_return_url');
-                    router.push(returnUrl);
-                    return;
-                  }
-                  const last = sessionStorage.getItem('last_browse_page');
-                  if (last && last !== '/dashboard/gallery') {
-                    router.push(last);
-                    return;
-                  }
-                  if (window.history.length > 1) {
-                    router.back();
-                    return;
-                  }
-                }
-                router.push('/dashboard/my-profile');
-              }} 
-              className="w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-95 transition-all shadow-xs shrink-0 cursor-pointer"
-              aria-label="Back"
-              title="Go Back"
-            >
-              <ChevronLeft size={20} className="stroke-[2.5]" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
-                Photo Gallery
+    <DesktopAccountShell
+      sectionTitle="Photo Album"
+      sectionSubtitle="Upload up to 4 clear photos, choose your primary photo, and manage visibility"
+    >
+      <div className="min-h-screen lg:min-h-0 bg-white lg:bg-transparent font-sans text-slate-900 pb-20 lg:pb-0 lg:pt-0 selection:bg-[#d91b5c] selection:text-white">
+        {/* Centered Pure-White Framed Shell on Mobile -> Full Width Workspace Card on Desktop */}
+        <div className="w-full max-w-[480px] lg:max-w-none mx-auto min-h-screen sm:min-h-0 bg-white sm:my-5 lg:my-0 sm:rounded-[26px] lg:rounded-2xl sm:border sm:border-rose-100/90 lg:border-slate-200/80 sm:shadow-[0_10px_36px_rgba(226,30,91,0.07)] lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+          {/* TOP HEADER BAR (Mobile Only) */}
+          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleGoBack}
+                className="w-9 h-9 rounded-full border border-slate-200/80 flex items-center justify-center text-slate-800 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+                aria-label="Go Back"
+                title="Go Back"
+              >
+                <ChevronLeft size={20} className="stroke-[2.3]" />
+              </button>
+              <h1 className="text-[16px] font-extrabold tracking-tight text-slate-900">
+                Photo Album
               </h1>
             </div>
+
+            <span className="px-2.5 py-1 rounded-full bg-[#FFF1F5] text-[#d91b5c] text-[11px] font-extrabold tabular-nums">
+              {photos.length} / 4 Photos
+            </span>
+          </header>
+
+          {/* VISIBILITY & GUIDELINES TOP STRIP */}
+          <div className="px-4 lg:px-6 pt-3.5 lg:pt-4 pb-2.5 lg:pb-3.5 lg:border-b lg:border-slate-100 flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 min-w-0">
+              <Lock size={13} className="text-[#d91b5c] shrink-0" />
+              <span className="text-xs font-medium text-slate-500 shrink-0">Visibility:</span>
+              <span className="text-xs font-bold text-slate-900 truncate">{displayPrivacyLabel}</span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden lg:inline-flex px-2.5 py-1 rounded-full bg-[#FFF1F5] text-[#d91b5c] text-[11px] font-extrabold tabular-nums">
+                {photos.length} / 4 Photos
+              </span>
+              <button
+                type="button"
+                onClick={() => setGuidelinesOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-50 hover:bg-rose-50 border border-slate-200/80 hover:border-rose-200 text-[11px] font-bold text-slate-600 hover:text-[#d91b5c] active:scale-95 transition cursor-pointer shrink-0"
+                aria-label="Photo Guidelines and Privacy Info"
+              >
+                <Info size={12} />
+                <span>Guidelines</span>
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setGuidelinesOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-bold shadow-2xs hover:bg-slate-50 transition cursor-pointer shrink-0"
-          >
-            <Info size={14} className="text-[#d91b5c]" />
-            <span>Guidelines</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pt-14 lg:pt-20">
-
-        {/* TITLE BANNER */}
-        <div className="bg-white p-6 rounded-3xl border border-rose-100/80 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[#d91b5c] text-[10px] font-black uppercase tracking-wider">
-                <Sparkles size={12} />
-                <span>AI Biometric Face Lock</span>
+          <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:p-6">
+            {/* MAIN GALLERY CONTENT */}
+            <div className="px-4 lg:px-0 lg:col-span-6">
+          {loading ? (
+            <div className="space-y-3">
+              <div className="w-full aspect-[4/4.3] rounded-[24px] shimmer-luxury border border-slate-100" />
+              <div className="grid grid-cols-4 gap-2.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="aspect-square rounded-2xl shimmer-luxury border border-slate-100"
+                  />
+                ))}
               </div>
             </div>
-            <h2 className="text-lg sm:text-xl font-serif font-black text-slate-900">
-              Manage Profile Photos
-            </h2>
-            <p className="text-xs font-semibold text-slate-500 max-w-md">
-              Upload up to 4 solo photos (1 Main Profile Picture + 3 Additional Gallery Photos). Every new or replaced photo is automatically matched against your verified face.
-            </p>
-          </div>
-          <div className="px-4 py-2 bg-[#FAF8F5] rounded-2xl border border-rose-100 text-center shrink-0">
-            <span className="text-xs font-bold text-slate-500 block">Photos Added</span>
-            <span className="text-xl font-black text-[#d91b5c]">{photos.length} / 4</span>
-          </div>
-        </div>
+          ) : (
+            <>
+              {/* LARGE SELECTED PHOTO HERO STAGE */}
+              {activePhoto ? (
+                <div className="relative w-full aspect-[4/4.3] rounded-[24px] overflow-hidden bg-slate-100 shadow-[0_8px_28px_rgba(226,30,91,0.10)] border-2 border-rose-200/80">
+                  <img
+                    key={activeImageUrl}
+                    src={activeImageUrl}
+                    alt="Selected profile photo"
+                    className="w-full h-full object-cover object-top"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
+                    }}
+                  />
 
-        {/* 📸 4-SLOT DYNAMIC GALLERY GRID (EXACT USER SPEC: 3 IN TOP ROW, 1 IN BOTTOM ROW) */}
-        {loading ? (
-          <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="aspect-[4/5] rounded-2xl shimmer-luxury shadow-xs border border-rose-100/60" />
-              ))}
-            </div>
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-              <div className="aspect-[4/5] rounded-2xl shimmer-luxury shadow-xs border border-rose-100/60" />
-              <div className="col-span-2 rounded-2xl shimmer-luxury shadow-xs border border-rose-100/60" />
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3 pt-1">
-            {/* ROW 1: EXACT 3 PHOTOS */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-              {[0, 1, 2].map((slotIdx) => {
-                const photo = photos[slotIdx];
-                if (photo) {
-                  const isMain = Boolean(photo.isMain ?? photo.IsMain);
-                  const imageUrl = getOptimizedImageUrl(photo.photoUrl || photo.PhotoUrl);
-                  return (
-                    <div 
-                      key={`slot-${slotIdx}`} 
-                      onClick={() => setSelectedPhoto({ ...photo, resolvedUrl: imageUrl })}
-                      className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-900 shadow-xs border border-rose-200/80 cursor-pointer group hover:border-[#d91b5c] hover:shadow-md transition-all"
+                  {/* Top-left Verified / Primary Status Pill */}
+                  <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full shadow-sm border border-white/60 inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                    <span className="text-[11px] font-bold text-slate-800 leading-none">
+                      {isActiveMain ? 'Primary Photo • Approved' : 'Approved'}
+                    </span>
+                  </div>
+
+                  {/* Bottom Frosted Gradient Caption + Replace Photo Pill */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent pt-10 pb-3.5 px-3.5 flex items-end justify-between gap-2">
+                    <div className="text-white">
+                      <span className="text-[11px] font-bold text-white/90 block leading-tight">
+                        Photo {selectedIndex + 1} of {photos.length}
+                      </span>
+                      <span className="text-[10px] text-white/70 font-medium block">
+                        {isActiveMain ? 'Shown as your main display picture' : 'Visible in your photo album'}
+                      </span>
+                    </div>
+
+                    <label
+                      className={`bg-white hover:bg-rose-50 text-slate-900 hover:text-[#d91b5c] text-xs font-bold px-3.5 py-2 rounded-full shadow-md transition-all inline-flex items-center gap-1.5 active:scale-95 shrink-0 ${
+                        isBusy ? 'opacity-70 pointer-events-none' : 'cursor-pointer'
+                      }`}
                     >
-                      <img 
-                        src={imageUrl} 
-                        alt={`Photo ${slotIdx + 1}`} 
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
-                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }} 
+                      <input
+                        type="file"
+                        accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
+                        onChange={(e) => handleFileUpload(e, selectedIndex, 'replace')}
+                        disabled={isBusy}
+                        className="hidden"
                       />
-                      {isMain ? (
-                        <div className="absolute top-2 left-2 bg-[#d91b5c] text-white text-[8px] sm:text-[9px] font-bold uppercase px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1 border border-white/20">
-                          <Star size={9} className="fill-amber-300 text-amber-300" />
-                          <span>Main</span>
-                        </div>
+                      {replacingActive ? (
+                        <>
+                          <Loader2 size={13} className="animate-spin text-[#d91b5c]" />
+                          <span>Updating...</span>
+                        </>
                       ) : (
-                        <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-xs text-white text-[8px] sm:text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full shadow-xs">
-                          #{slotIdx + 1}
-                        </div>
+                        <>
+                          <Camera size={13} className="text-[#d91b5c]" />
+                          <span>Replace</span>
+                        </>
                       )}
-                      <div className="absolute inset-x-0 bottom-0 p-1.5 sm:p-2 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="text-white text-[9px] sm:text-[10px] font-bold uppercase bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-white/30">
-                          Manage
+                    </label>
+                  </div>
+
+                  {/* Full-card Busy Overlay while Setting Main / Deleting / Replacing */}
+                  {(replacingActive || actionLoading === 'primary' || actionLoading === 'delete') && (
+                    <div className="absolute inset-0 bg-black/30 backdrop-blur-[1px] flex items-center justify-center">
+                      <div className="bg-white/95 px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold text-slate-800">
+                        <Loader2 size={15} className="animate-spin text-[#d91b5c]" />
+                        <span>
+                          {actionLoading === 'delete'
+                            ? 'Removing photo...'
+                            : actionLoading === 'primary'
+                              ? 'Updating primary photo...'
+                              : 'Validating & uploading...'}
                         </span>
                       </div>
                     </div>
-                  );
-                }
-
-                // Empty upload slot for Row 1
-                return (
-                  <label 
-                    key={`empty-slot-${slotIdx}`} 
-                    onClick={() => setSelectedPhoto(null)}
-                    className="relative aspect-[4/5] rounded-2xl border border-dashed border-rose-300 bg-rose-50/30 hover:bg-rose-50/70 flex flex-col items-center justify-center cursor-pointer transition-all shadow-xs group p-2 text-center"
-                  >
-                    <input 
-                      type="file" 
-                      accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff" 
-                      onChange={(e) => handleFileUpload(e, slotIdx)} 
-                      disabled={uploadingSlot !== null || actionLoading} 
-                      className="hidden" 
-                    />
-                    {uploadingSlot === slotIdx ? (
-                      <div className="flex flex-col items-center gap-1">
-                        <Loader2 size={18} className="animate-spin text-[#d91b5c]" />
-                        <span className="text-[9px] font-bold text-[#d91b5c]">Scanning...</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#d91b5c] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                          <Plus size={16} className="stroke-[3]" />
-                        </div>
-                        <span className="text-[9px] sm:text-[10px] font-bold text-[#d91b5c] uppercase block">
-                          {slotIdx === 0 ? "Main Photo" : `Photo #${slotIdx + 1}`}
-                        </span>
-                        <span className="text-[8px] text-slate-400 block -mt-0.5">AI Checked</span>
-                      </div>
-                    )}
-                  </label>
-                );
-              })}
-            </div>
-
-            {/* ROW 2: EXACT 1 PHOTO (LEFT) + PRIVACY / QUALITY TIP BANNER (RIGHT) */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 items-stretch">
-              {(() => {
-                const slotIdx = 3;
-                const photo = photos[slotIdx];
-                if (photo) {
-                  const isMain = Boolean(photo.isMain ?? photo.IsMain);
-                  const imageUrl = getOptimizedImageUrl(photo.photoUrl || photo.PhotoUrl);
-                  return (
-                    <div 
-                      key={`slot-${slotIdx}`} 
-                      onClick={() => setSelectedPhoto({ ...photo, resolvedUrl: imageUrl })}
-                      className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-900 shadow-xs border border-rose-200/80 cursor-pointer group hover:border-[#d91b5c] hover:shadow-md transition-all"
-                    >
-                      <img 
-                        src={imageUrl} 
-                        alt={`Photo 4`} 
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
-                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }} 
-                      />
-                      {isMain ? (
-                        <div className="absolute top-2 left-2 bg-[#d91b5c] text-white text-[8px] sm:text-[9px] font-bold uppercase px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1 border border-white/20">
-                          <Star size={9} className="fill-amber-300 text-amber-300" />
-                          <span>Main</span>
-                        </div>
-                      ) : (
-                        <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-xs text-white text-[8px] sm:text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full shadow-xs">
-                          #4
-                        </div>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 p-1.5 sm:p-2 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="text-white text-[9px] sm:text-[10px] font-bold uppercase bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-white/30">
-                          Manage
-                        </span>
-                      </div>
-                    </div>
-                  );
-                }
-
-                // Empty upload slot for Photo 4
-                return (
-                  <label 
-                    key={`empty-slot-${slotIdx}`} 
-                    onClick={() => setSelectedPhoto(null)}
-                    className="relative aspect-[4/5] rounded-2xl border border-dashed border-rose-300 bg-rose-50/30 hover:bg-rose-50/70 flex flex-col items-center justify-center cursor-pointer transition-all shadow-xs group p-2 text-center"
-                  >
-                    <input 
-                      type="file" 
-                      accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff" 
-                      onChange={(e) => handleFileUpload(e, slotIdx)} 
-                      disabled={uploadingSlot !== null || actionLoading} 
-                      className="hidden" 
-                    />
-                    {uploadingSlot === slotIdx ? (
-                      <div className="flex flex-col items-center gap-1">
-                        <Loader2 size={18} className="animate-spin text-[#d91b5c]" />
-                        <span className="text-[9px] font-bold text-[#d91b5c]">Scanning...</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#d91b5c] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-                          <Plus size={16} className="stroke-[3]" />
-                        </div>
-                        <span className="text-[9px] sm:text-[10px] font-bold text-[#d91b5c] uppercase block">
-                          Photo #4
-                        </span>
-                        <span className="text-[8px] text-slate-400 block -mt-0.5">AI Checked</span>
-                      </div>
-                    )}
-                  </label>
-                );
-              })()}
-
-              {/* Informative Quality & Privacy Card Next to Slot 4 */}
-              <div className="col-span-2 rounded-2xl bg-white border border-rose-100 p-3 sm:p-4 flex flex-col justify-center space-y-1 shadow-xs">
-                <div className="flex items-center gap-1.5 text-[#d91b5c]">
-                  <Sparkles size={13} />
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider">Photo Guidelines</h4>
+                  )}
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-slate-500 leading-relaxed font-medium">
-                  Upload up to 4 solo photos (1 Main + 3 Gallery). Clear, solo photos with good lighting receive up to <strong>300% more proposals</strong>. Group photos or side angles are automatically rejected.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+              ) : (
+                /* Empty Hero Upload Card when 0 photos exist */
+                <label className="relative w-full aspect-[4/4.3] rounded-[24px] border-2 border-dashed border-rose-200 bg-rose-50/25 hover:bg-rose-50/50 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all group">
+                  <input
+                    type="file"
+                    accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
+                    onChange={(e) => handleFileUpload(e, 0, 'add')}
+                    disabled={isBusy}
+                    className="hidden"
+                  />
+                  {uploadingSlot === 0 ? (
+                    <div className="flex flex-col items-center gap-2.5">
+                      <Loader2 size={32} className="animate-spin text-[#d91b5c]" />
+                      <span className="text-sm font-bold text-[#d91b5c]">
+                        Scanning & uploading...
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-3 max-w-[240px]">
+                      <div className="w-16 h-16 rounded-2xl bg-rose-100/80 text-[#d91b5c] flex items-center justify-center group-hover:scale-105 transition-transform">
+                        <CameraPlusIcon className="w-8 h-8" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[15px] font-bold text-slate-900">
+                          Add your profile photo
+                        </p>
+                        <p className="text-xs text-slate-500 leading-relaxed">
+                          Upload up to 4 clear solo photos to receive better family responses.
+                        </p>
+                      </div>
+                      <span className="mt-1 px-5 py-2.5 rounded-full bg-[#d91b5c] text-white text-xs font-bold shadow-sm">
+                        Choose Photo
+                      </span>
+                    </div>
+                  )}
+                </label>
+              )}
 
-        {/* 🔒 PRIVACY DROPDOWN SELECTION - Only visible when at least 1 photo is uploaded */}
-        {photos.length > 0 && (
-          <div className="bg-white p-6 rounded-3xl border border-rose-100/80 shadow-md space-y-2">
-            <CompactSelect 
-              label="Photo Privacy Controls" 
-              options={privacyOptions} 
-              value={privacy} 
-              onChange={(val: any) => handlePrivacyChange(String(val))} 
-            />
-            <p className="text-[11px] text-slate-500 font-medium pl-1">
-              Choose who is permitted to view your uploaded profile and gallery photos.
-            </p>
-          </div>
-        )}
+              {/* 4-SLOT HORIZONTAL FILMSTRIP */}
+              <div className="grid grid-cols-4 gap-2.5 mt-3.5">
+                {[0, 1, 2, 3].map((slotIdx) => {
+                  const photo = photos[slotIdx];
+                  if (photo) {
+                    const isMain = Boolean(photo.isMain ?? photo.IsMain);
+                    const isSelected = slotIdx === selectedIndex;
+                    const thumbUrl = getOptimizedImageUrl(photo.photoUrl || photo.PhotoUrl);
 
-      </div>
+                    return (
+                      <button
+                        key={`thumb-${photo.photoId ?? slotIdx}-${slotIdx}`}
+                        type="button"
+                        onClick={() => setSelectedIndex(slotIdx)}
+                        className={`relative aspect-square rounded-2xl overflow-hidden bg-slate-100 cursor-pointer transition-all focus:outline-none ${
+                          isSelected
+                            ? 'ring-2 ring-[#d91b5c] ring-offset-2 shadow-sm'
+                            : 'border border-slate-200/90 opacity-85 hover:opacity-100'
+                        }`}
+                        aria-label={`Select photo ${slotIdx + 1}${isMain ? ' (Primary DP)' : ''}`}
+                      >
+                        <img
+                          src={thumbUrl}
+                          alt={`Gallery photo ${slotIdx + 1}`}
+                          className="w-full h-full object-cover object-top"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
+                          }}
+                        />
+                        {isMain && (
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-[#d91b5c] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
+                            DP
+                          </span>
+                        )}
+                      </button>
+                    );
+                  }
 
-      {/* 🖼️ PHOTO ACTION MODAL (VIEW / MAKE PROFILE PICTURE / REPLACE / DELETE) */}
-      <AnimatePresence>
-        {selectedPhoto && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-rose-100 text-slate-800 space-y-4">
-              <div className="flex justify-between items-center border-b pb-3">
-                <h3 className="font-serif font-black text-sm uppercase text-slate-900 flex items-center gap-2">
-                  Photo Actions {isMainSelected && <span className="text-[10px] bg-rose-100 text-[#d91b5c] px-2 py-0.5 rounded-full font-sans font-bold">Main Profile</span>}
-                </h3>
-                <button type="button" onClick={() => setSelectedPhoto(null)} className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200">
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-slate-950">
-                <img 
-                  src={selectedPhoto.resolvedUrl || getOptimizedImageUrl(selectedPhoto.photoUrl)} 
-                  alt="Preview" 
-                  className="w-full h-full object-cover object-top" 
-                  onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-                />
-              </div>
-
-              <div className="space-y-2 pt-1">
-                <div className={`grid ${!isMainSelected ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
-                  {!isMainSelected && (
-                    <button 
-                      type="button" 
-                      onClick={() => handleSetPrimary(selectedPhoto)} 
-                      disabled={uploading}
-                      className="p-3 bg-rose-50 hover:bg-rose-100 text-[#d91b5c] font-black text-xs rounded-2xl flex items-center justify-center gap-1.5 border border-rose-200 cursor-pointer transition-all"
+                  // Empty Slot: Crisp Rose-Dashed Add Slot
+                  return (
+                    <label
+                      key={`empty-slot-${slotIdx}`}
+                      className={`relative aspect-square rounded-2xl border-[1.5px] border-dashed border-rose-300 hover:border-[#d91b5c] bg-[#FFF8FA] hover:bg-[#FFF0F5] flex flex-col items-center justify-center gap-1 transition-all group ${
+                        isBusy ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                      }`}
+                      title="Upload photo"
                     >
-                      {uploading ? <Loader2 size={15} className="animate-spin" /> : <Star size={15} />} 
-                      Make Main
+                      <input
+                        type="file"
+                        accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
+                        onChange={(e) => handleFileUpload(e, slotIdx, 'add')}
+                        disabled={isBusy}
+                        className="hidden"
+                      />
+                      {uploadingSlot === slotIdx ? (
+                        <Loader2 size={18} className="animate-spin text-[#d91b5c]" />
+                      ) : (
+                        <>
+                          <CameraPlusIcon className="w-[21px] h-[21px] text-[#d91b5c] group-hover:scale-110 transition-transform" />
+                          <span className="text-[10px] font-bold text-[#d91b5c]/80 group-hover:text-[#d91b5c]">
+                            Add
+                          </span>
+                        </>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* CONTEXTUAL ACTION BAR FOR CURRENTLY SELECTED PHOTO */}
+              {activePhoto && (
+                <div className="mt-4 flex items-center justify-between gap-2.5">
+                  {!isActiveMain ? (
+                    <button
+                      type="button"
+                      onClick={handleSetPrimary}
+                      disabled={isBusy}
+                      className="flex-1 py-2.5 px-4 rounded-full bg-[#d91b5c] hover:bg-[#b8164d] text-white text-xs font-bold transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-xs"
+                    >
+                      {actionLoading === 'primary' ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Sparkles size={13} />
+                      )}
+                      <span>Make Profile Photo</span>
                     </button>
+                  ) : (
+                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5">
+                      <Check size={13} className="text-emerald-600 stroke-[3]" />
+                      <span>Active Display Picture</span>
+                    </span>
                   )}
 
-                  <label className="p-3 bg-[#d91b5c] hover:bg-[#b01449] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-sm">
-                    <input 
-                      type="file" 
-                      accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff" 
-                      onChange={(e) => {
-                        const idx = photos.findIndex((p: any) => p.photoId === selectedPhoto?.photoId);
-                        handleFileUpload(e, idx >= 0 ? idx : 0);
-                      }} 
-                      disabled={uploading} 
-                      className="hidden" 
-                    />
-                    {uploading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} 
-                    Replace Photo
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    disabled={isBusy}
+                    className="py-2 px-4 rounded-full border border-rose-200 bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[#d91b5c] text-xs font-bold transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    {actionLoading === 'delete' ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Trash2 size={13} />
+                    )}
+                    <span>Remove</span>
+                  </button>
                 </div>
+              )}
+            </>
+          )}
+        </div>
 
-                <button 
-                  type="button" 
-                  onClick={() => handleDeletePhoto(selectedPhoto)} 
-                  disabled={uploading}
-                  className="w-full p-3 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 hover:border-rose-300 font-black text-xs rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-xs"
+        {/* SOFT ROSE-TINTED SECTION DIVIDER (Mobile Only) */}
+        <div className="lg:hidden h-[6px] bg-rose-50/80 border-y border-rose-100/70 my-5" />
+
+        {/* INLINE PHOTO VISIBILITY CONTROL (CLEAN RADIO LIST) */}
+        <section className="px-4 pb-8 lg:px-0 lg:pb-0 lg:col-span-6 lg:border-l lg:border-slate-100 lg:pl-7">
+          <div className="mb-3">
+            <h2 className="text-[15px] font-extrabold text-slate-900 tracking-tight">
+              Who Can View Your Photos
+            </h2>
+            <p className="text-xs text-slate-400 font-medium mt-0.5">
+              Applies instantly across search, matches &amp; profile views
+            </p>
+          </div>
+
+          <div className="divide-y divide-slate-100 border-t border-b border-slate-100">
+            {privacyOptions.map((opt) => {
+              const optKey = normalizePrivacyKey(String(opt.value));
+              const isChecked = optKey === currentPrivacyKey;
+
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handlePrivacyChange(String(opt.value))}
+                  disabled={actionLoading === 'privacy'}
+                  className="w-full py-3.5 px-1 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  {uploading ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} 
-                  Delete Photo
+                  <div className="min-w-0">
+                    <span
+                      className={`text-[13.5px] block truncate ${
+                        isChecked ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'
+                      }`}
+                    >
+                      {opt.value}
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium block mt-0.5 leading-snug">
+                      {getPrivacyHelper(String(opt.value))}
+                    </span>
+                  </div>
+
+                  {/* Clean Circular Rose Radio Selector */}
+                  <span
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                      isChecked
+                        ? 'border-[#d91b5c] bg-[#d91b5c]'
+                        : 'border-slate-300 bg-white'
+                    }`}
+                  >
+                    {isChecked && <span className="w-2 h-2 rounded-full bg-white" />}
+                  </span>
                 </button>
+              );
+            })}
+          </div>
+
+          {/* INLINE STATUS BANNER */}
+          <AnimatePresence>
+            {statusBanner && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4 }}
+                className={`mt-4 rounded-xl px-4 py-3 text-xs font-semibold border ${
+                  statusBanner.type === 'success'
+                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-700'
+                }`}
+              >
+                {statusBanner.text}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+          </div>
+      </div>
+
+      {/* CLEAN DELETE CONFIRMATION MODAL */}
+      <AnimatePresence>
+        {confirmDeleteOpen && activePhoto && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-100 space-y-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-rose-50 text-[#d91b5c] flex items-center justify-center shrink-0">
+                  <AlertTriangle size={19} />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-[15px] font-bold text-slate-900">Delete this photo?</h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    {isActiveMain && photos.length > 1
+                      ? 'This is your current profile photo. Deleting it will automatically set your next photo as your profile photo.'
+                      : 'This photo will be permanently removed from your gallery.'}
+                  </p>
+                </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(false)}
+                  className="py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  className="py-2.5 px-4 rounded-xl bg-[#d91b5c] hover:bg-[#b8164d] text-white text-xs font-bold cursor-pointer transition inline-flex items-center justify-center gap-1.5"
+                >
+                  <Trash2 size={14} />
+                  <span>Delete</span>
+                </button>
+              </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* 🌟 AI PHOTO GUIDELINES & REJECTION MODALS */}
-      <PhotoGuidelinesModal
-        open={guidelinesOpen}
-        onClose={() => setGuidelinesOpen(false)}
-      />
+      {/* AI PHOTO GUIDELINES & REJECTION MODALS */}
+      <PhotoGuidelinesModal open={guidelinesOpen} onClose={() => setGuidelinesOpen(false)} />
 
       <PhotoRejectedModal
         open={rejectedModal.open}
@@ -860,7 +1147,7 @@ export default function GalleryManagementPage() {
         onClose={() => setRejectedModal((p) => ({ ...p, open: false }))}
         onChangePhoto={() => setRejectedModal((p) => ({ ...p, open: false }))}
       />
-
-    </div>
+      </div>
+    </DesktopAccountShell>
   );
 }

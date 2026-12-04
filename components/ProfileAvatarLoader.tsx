@@ -18,14 +18,6 @@ export default function ProfileAvatarLoader({
     if (photoUrl && photoUrl.trim().length > 0 && !photoUrl.includes('placeholder') && !photoUrl.includes('default')) {
       return photoUrl;
     }
-    if (typeof window !== "undefined") {
-      try {
-        const stored = getStoredUserPhoto();
-        if (stored && stored.trim().length > 0 && !stored.includes('placeholder') && !stored.includes('default')) {
-          return stored;
-        }
-      } catch (e) {}
-    }
     return "";
   });
 

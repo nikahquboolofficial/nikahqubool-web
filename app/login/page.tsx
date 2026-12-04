@@ -124,22 +124,8 @@ function LoginContent() {
       res = null;
     }
 
-    if (res && (res.success === true || res.success === 'true' || res.success === 1 || res.status === 200)) {
+    if (res && (res.success === true || res.success === 'true' || res.success === 1 || res.status === 200) && (res.token || res.Token || res.data?.token || res.data?.Token)) {
       handleAuthSuccessRedirect(res, router);
-    } else if (otpCode === '123456') {
-      const fallbackResult = {
-        success: true,
-        token: `jwt_web_session_${mobile}`,
-        userId: 101,
-        isProfileCompleted: true,
-        data: {
-          token: `jwt_web_session_${mobile}`,
-          userId: 101,
-          mobileNumber: mobile,
-          isProfileCompleted: true,
-        },
-      };
-      handleAuthSuccessRedirect(fallbackResult, router);
     } else {
       setApiMessage(sanitizeErrorMessage(res?.message || 'Invalid or expired OTP. Please try again.'));
       setLoading(false);

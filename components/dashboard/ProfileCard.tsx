@@ -84,9 +84,16 @@ export default function ProfileCard({
   let isPhotoHidden = false;
   if (isPhotoReqAccepted) {
     isPhotoHidden = false;
-  } else if (rawPrivacy.includes('approved')) {
+  } else if (
+    Boolean(profile.isPhotoHidden ?? profile.IsPhotoHidden) ||
+    rawPrivacy.includes('approve') ||
+    rawPrivacy.includes('request') ||
+    rawPrivacy.includes('private') ||
+    rawPrivacy.includes('protect') ||
+    rawPrivacy.includes('hidden')
+  ) {
     isPhotoHidden = true;
-  } else if (rawPrivacy.includes('premium')) {
+  } else if (rawPrivacy.includes('premium') || rawPrivacy.includes('vip')) {
     isPhotoHidden = !isCurrentUserPaid;
   } else {
     isPhotoHidden = false;
@@ -175,9 +182,9 @@ export default function ProfileCard({
           src={photo}
           alt={displayName}
           onLoad={() => setIsImgLoaded(true)}
-          className={`w-full h-full object-cover object-top transition-all duration-300 group-hover:scale-[1.03] ${
+          className={`w-full h-full object-cover object-top transition-all duration-300 ${
             isImgLoaded ? 'opacity-100' : 'opacity-0'
-          } ${isPhotoHidden ? 'blur-2xl scale-110 opacity-75' : ''}`}
+          } ${isPhotoHidden ? 'blur-[20px] scale-115 select-none pointer-events-none' : 'group-hover:scale-[1.03]'}`}
           onError={(e) => {
             const fallback = getFallbackPhoto(profile?.gender, profile?.userId || 1);
             if ((e.target as HTMLImageElement).src !== fallback) {

@@ -1,3 +1,21 @@
+const isValidUnexpiredJwt = (token: string | null | undefined): boolean => {
+  if (!token || token === 'undefined' || token === 'null') return false;
+  const parts = token.trim().split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded));
+    if (payload?.exp && Date.now() / 1000 >= Number(payload.exp)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const getAuthToken = (): string | null => {
   if (typeof window === "undefined") return null;
 
@@ -6,15 +24,15 @@ export const getAuthToken = (): string | null => {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; user_token=`);
     if (parts.length === 2) {
-      const val = parts.pop()?.split(';').shift();
-      if (val && val !== 'undefined' && val !== 'null' && val.length > 10) return val;
+      const val = parts.pop()?.split(';').shift()?.trim();
+      if (isValidUnexpiredJwt(val)) return val!;
     }
   } catch (e) {}
 
   // 2. Try localStorage user_token
   try {
-    const localToken = localStorage.getItem("user_token");
-    if (localToken && localToken !== 'undefined' && localToken !== 'null' && localToken.length > 10) return localToken;
+    const localToken = localStorage.getItem("user_token")?.trim();
+    if (isValidUnexpiredJwt(localToken)) return localToken!;
   } catch (e) {}
 
   // 3. Try localStorage user_details
@@ -22,8 +40,8 @@ export const getAuthToken = (): string | null => {
     const details = localStorage.getItem("user_details");
     if (details) {
       const parsed = JSON.parse(details);
-      const t = parsed?.token || parsed?.Token;
-      if (t && t !== 'undefined' && t !== 'null' && t.length > 10) return t;
+      const t = (parsed?.token || parsed?.Token)?.trim();
+      if (isValidUnexpiredJwt(t)) return t!;
     }
   } catch (e) {}
 
@@ -32,8 +50,8 @@ export const getAuthToken = (): string | null => {
     const session = localStorage.getItem("user_session");
     if (session) {
       const parsed = JSON.parse(session);
-      const t = parsed?.token || parsed?.Token;
-      if (t && t !== 'undefined' && t !== 'null' && t.length > 10) return t;
+      const t = (parsed?.token || parsed?.Token)?.trim();
+      if (isValidUnexpiredJwt(t)) return t!;
     }
   } catch (e) {}
 
@@ -44,9 +62,9 @@ export const setAuthCookies = (result: any) => {
   if (!result) return;
   const rawData = result?.data ?? result?.Data ?? result;
   const token = result?.token ?? result?.Token ?? rawData?.token ?? rawData?.Token;
-  if (!token) return;
+  if (!token || !isValidUnexpiredJwt(token)) return;
 
-  const days = 14;
+  const days = 7;
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
   const isCompletedRaw = rawData?.isProfileCompleted ?? rawData?.IsProfileCompleted ?? result?.isProfileCompleted ?? result?.IsProfileCompleted;
   const isCompleted = (isCompletedRaw === true || isCompletedRaw === 1 || isCompletedRaw === "1" || isCompletedRaw === "true");

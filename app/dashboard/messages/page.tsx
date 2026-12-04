@@ -148,10 +148,11 @@ function MessagesContainer() {
   }, [selectedChat]);
 
   return (
-    <div className="flex h-[100dvh] md:h-[calc(100vh-80px)] w-full max-w-7xl mx-auto bg-white md:shadow-xl md:rounded-3xl overflow-hidden my-0 md:my-3 border-0 md:border border-slate-200/90 selection:bg-[#E21E5B] selection:text-white fixed inset-0 md:static z-[99]">
-      
-      {/* SIDEBAR INBOX */}
-      <div className={`w-full md:w-[360px] lg:w-[420px] h-full flex-shrink-0 border-r border-slate-100 bg-white ${selectedChat ? 'hidden md:block' : 'block'}`}>
+    <div className="md:bg-[#F5F4F8] md:min-h-screen md:pt-[76px] md:px-6 md:pb-5 selection:bg-[#E21E5B] selection:text-white">
+      <div className="flex h-[100dvh] md:h-[calc(100vh-98px)] w-full max-w-[1400px] mx-auto bg-white md:shadow-[0_6px_30px_rgba(15,23,42,0.06)] md:rounded-2xl overflow-hidden border-0 md:border border-slate-200/90 fixed inset-0 md:static z-[99]">
+        
+        {/* SIDEBAR INBOX */}
+        <div className={`w-full md:w-[340px] lg:w-[380px] h-full flex-shrink-0 border-r border-slate-100 bg-white ${selectedChat ? 'hidden md:block' : 'block'}`}>
         <InboxList 
           selectedId={selectedChat?.userId ?? selectedChat?.UserId} 
           onSelectUser={(chat: any) => setSelectedChat(chat)} 
@@ -206,6 +207,7 @@ function MessagesContainer() {
         )}
       </div>
 
+      </div>
     </div>
   );
 }

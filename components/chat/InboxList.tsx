@@ -9,7 +9,7 @@ import { fetchChatInboxApi, markChatReadApi, blockUserApiCall, fetchDashboardApi
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken } from '@/lib/auth';
 import { toast } from 'sonner';
-import { parseChatUtcDate } from '@/lib/dateUtils';
+import { parseChatUtcDate, formatIstChatInboxTime } from '@/lib/dateUtils';
 
 // ⚡ Module-level memory cache to eliminate blank flickers and protect inbox data
 let memoryInboxCache: any[] | null = null;
@@ -18,27 +18,8 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   const router = useRouter();
   const { connection, onlineUsers, typingUsers, fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
 
-  // ⚡ Synchronously initialize from memory cache or session storage (0ms instant display, no blank state)
-  const [chats, setChats] = useState<any[]>(() => {
-    if (memoryInboxCache && memoryInboxCache.length > 0) return memoryInboxCache;
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem("cached_chat_inbox");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            memoryInboxCache = parsed;
-            return parsed;
-          }
-        }
-      } catch (e) {}
-    }
-    return [];
-  });
-
-  const [loading, setLoading] = useState<boolean>(() => {
-    return !(memoryInboxCache?.length || (typeof window !== 'undefined' && sessionStorage.getItem("cached_chat_inbox")));
-  });
+  const [chats, setChats] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'online'>('all');
   const [connectedMatches, setConnectedMatches] = useState<any[]>([]);
@@ -96,20 +77,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   const parseUtcDate = parseChatUtcDate;
 
   const formatChatTime = (dateString: string) => {
-    if (!dateString) return "";
-    const messageDate = parseUtcDate(dateString);
-    const now = new Date();
-    const isToday = messageDate.toDateString() === now.toDateString();
-    if (isToday) return messageDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
-    const yesterday = new Date();
-    yesterday.setDate(now.getDate() - 1);
-    if (messageDate.toDateString() === yesterday.toDateString()) return "Yesterday";
-
-    if (messageDate.getFullYear() === now.getFullYear()) {
-      return messageDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    }
-    return messageDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return formatIstChatInboxTime(dateString);
   };
 
   const fetchInbox = async (pageNum: number = 1, append: boolean = false) => {
@@ -639,7 +607,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
                       <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">{fName}</h4>
                       {!isDeleted && !isDeactive && !isAdminBlocked && <ProfileStatusIcons profile={chat} size={15} />}
                     </div>
-                    <span className="text-[10px] font-semibold text-slate-400">
+                    <span className="text-[10px] font-semibold text-slate-400 shrink-0 whitespace-nowrap ml-2">
                       {formatChatTime(lastTime)}
                     </span>
                   </div>

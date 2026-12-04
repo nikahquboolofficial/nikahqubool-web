@@ -8,6 +8,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchBoostStatusApi, applyProfileBoostApi, fetchBoostPlansApi } from '@/lib/api';
 import { getAuthToken } from '@/lib/auth';
+import { IST_TIME_ZONE } from '@/lib/dateUtils';
 import { toast } from 'sonner';
 
 interface BoostModalProps {
@@ -33,21 +34,34 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
   const selectedPlan = plans.find(p => p.id === selectedPlanId) || plans[0] || { hours: 24, cost: 99 };
   const [mounted, setMounted] = useState(false);
 
+  const loadPlans = async () => {
+    const data = await fetchBoostPlansApi();
+    if (Array.isArray(data) && data.length > 0) {
+      const normalized = data.map((p: any, idx: number) => ({
+        id: String(p.id ?? p.Id ?? p.planKey ?? p.PlanKey ?? `boost-${idx + 1}`),
+        boostPlanId: Number(p.boostPlanId ?? p.BoostPlanId ?? idx + 1),
+        title: String(p.title ?? p.Title ?? `Add ${idx + 1} Boost`),
+        subtext: String(p.subtext ?? p.Subtext ?? ''),
+        hours: Number(p.hours ?? p.Hours ?? 24),
+        cost: Number(p.cost ?? p.Cost ?? 99),
+        badge: p.badge ?? p.Badge ?? null,
+      }));
+      setPlans(normalized);
+      setSelectedPlanId((prev) => {
+        if (normalized.some((p: any) => p.id === prev)) return prev;
+        const bestSeller = normalized.find((p: any) =>
+          String(p.badge || '').toLowerCase().includes('best') ||
+          String(p.badge || '').toLowerCase().includes('popular')
+        );
+        if (bestSeller) return bestSeller.id;
+        return normalized.length > 1 ? normalized[1].id : normalized[0].id;
+      });
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
-    fetchBoostPlansApi().then((data) => {
-      if (Array.isArray(data) && data.length > 0) {
-        setPlans(data);
-        const bestSeller = data.find((p: any) => p.badge?.toLowerCase().includes('best') || p.badge?.toLowerCase().includes('popular'));
-        if (bestSeller) {
-          setSelectedPlanId(bestSeller.id);
-        } else if (data.length > 1) {
-          setSelectedPlanId(data[1].id);
-        } else {
-          setSelectedPlanId(data[0].id);
-        }
-      }
-    });
+    loadPlans();
   }, []);
 
   const loadStatus = async () => {
@@ -68,6 +82,7 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
 
   useEffect(() => {
     if (isOpen) {
+      loadPlans();
       loadStatus();
     }
   }, [isOpen]);
@@ -170,7 +185,7 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
                 </div>
                 {boostStatus.expiresAt && (
                   <p className="text-[11px] text-emerald-700 font-medium">
-                    Valid till: {new Date(boostStatus.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    Valid till: {new Date(boostStatus.expiresAt).toLocaleString('en-IN', { timeZone: IST_TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
                   </p>
                 )}
               </div>

@@ -1,29 +1,32 @@
 import { saveShortlistState, saveInterestSentState, savePhotoRequestState } from '@/lib/interactionStore';
+import { formatIstLastSeen } from '@/lib/dateUtils';
+import { clearAuthCookies, getAuthToken } from '@/lib/auth';
 
 export const API_BASE_URL = 
   (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"))
-    ? (process.env.NEXT_PUBLIC_API_URL || "https://api.nikahqubool.in/api")
-    : (process.env.NEXT_PUBLIC_API_URL || "https://api.nikahqubool.in/api");
+    ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5027/api")
+    : (process.env.NEXT_PUBLIC_API_URL || "https://api.nikahquool.in/api");
 // ⚡ Dynamic SignalR Hub URL
 export const SIGNALR_HUB_URL = API_BASE_URL.replace(/\/api\/?$/, '') + "/chatHub";
 
 let isRedirectingToLogin = false;
-export const handleSilentSessionExpiry = () => {
+export const handleSilentSessionExpiry = (failedToken?: string | null) => {
   if (typeof window === "undefined") return;
   if (isRedirectingToLogin) return;
+
+  // 🛡️ Guard: If a newer valid token is now active (e.g. fresh login or account switch), ignore stale 401!
+  if (failedToken) {
+    const activeToken = getAuthToken();
+    if (activeToken && activeToken !== failedToken) {
+      return;
+    }
+  }
+
   isRedirectingToLogin = true;
 
   try {
     localStorage.removeItem("auth_token");
-    localStorage.removeItem("user_details");
-    localStorage.removeItem("user_session");
-    sessionStorage.clear();
-    // Clear cookies
-    document.cookie.split(";").forEach((c) => {
-      document.cookie = c
-        .replace(/^ +/, "")
-        .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-    });
+    clearAuthCookies();
   } catch (e) {
     console.warn("Session clear error:", e);
   }
@@ -40,50 +43,9 @@ export interface MasterOption {
 let masterOptionsCache: MasterOption[] | null = null;
 const masterCategoryCache: { [key: string]: MasterOption[] } = {};
 
-// 🕒 Last Seen Formatter Helper (Accurate UTC to Local IST)
+// 🕒 Last Seen Formatter Helper (Accurate UTC to Indian Standard Time / IST)
 export const formatLastSeen = (lastSeenDate?: string | Date | null) => {
-  if (!lastSeenDate) return "Active recently";
-  let d: Date;
-  if (typeof lastSeenDate === 'object' && lastSeenDate instanceof Date) {
-    d = isNaN(lastSeenDate.getTime()) ? new Date() : lastSeenDate;
-  } else {
-    try {
-      let str = String(lastSeenDate).trim();
-      if (!str) return "Active recently";
-      if (/^\d{10,13}$/.test(str)) {
-        const num = Number(str);
-        d = new Date(num < 10000000000 ? num * 1000 : num);
-      } else {
-        if (!str.endsWith('Z') && !str.includes('+') && str.includes('T')) {
-          str = `${str}Z`;
-        }
-        d = new Date(str);
-      }
-      if (isNaN(d.getTime())) return "Active recently";
-    } catch {
-      return "Active recently";
-    }
-  }
-  
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffMins = Math.floor(diffMs / (1000 * 60));
-
-  if (diffMins < 2) return "Active just now";
-  if (diffMins < 60) return `Last seen ${diffMins}m ago`;
-  
-  const isToday = d.toDateString() === now.toDateString();
-  if (isToday) {
-    return `Last seen today at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
-  }
-
-  const yesterday = new Date();
-  yesterday.setDate(now.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) {
-    return `Last seen yesterday at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
-  }
-
-  return `Last seen ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  return formatIstLastSeen(lastSeenDate);
 };
 
 // 🧼 Professional Error Message Sanitizer
@@ -388,7 +350,7 @@ export const updateProfileApi = async (formDataPayload: FormData, token: string 
     });
 
     if (response.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
 
@@ -438,7 +400,7 @@ export const savePartnerPreferencesApi = async (payload: any, token: string | nu
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     
@@ -471,7 +433,7 @@ export const fetchDashboardApi = async (activeTab: string, pageNumber: number, t
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     if (!res.ok) return { success: false, message: `Server error (${res.status})` };
@@ -497,7 +459,7 @@ export const fetchNotificationCountsApi = async (token: string | null | undefine
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     if (!res.ok) return { success: false, message: `Server error (${res.status})` };
@@ -590,7 +552,7 @@ export const handleInteractionApiCall = async (receiverUserId: number, interacti
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -674,7 +636,7 @@ export const fetchProfileDetailsApi = async (targetUserId: number, token: string
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     if (!res.ok) return { success: false, message: `Server error (${res.status})` };
@@ -701,7 +663,7 @@ export const viewContactDetailsApi = async (targetUserId: number, token: string 
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -726,7 +688,7 @@ export const blockUserApiCall = async (targetUserId: number, token: string | nul
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -753,7 +715,7 @@ export const unblockUserApiCall = async (targetUserId: number, token: string | n
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -780,7 +742,7 @@ export const reportUserApiCall = async (targetUserId: number, token: string | nu
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -810,7 +772,7 @@ export const fetchChatInboxApi = async (page: number = 1, size: number = 20, tok
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "", data: [] };
     }
     if (!res.ok) return { success: false, message: `Server error (${res.status})`, data: [] };
@@ -836,7 +798,7 @@ export const fetchChatHistoryApi = async (receiverId: number, page: number = 1, 
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "", data: [] };
     }
     if (!res.ok) return { success: false, message: `Server error (${res.status})`, data: [] };
@@ -863,7 +825,7 @@ export const sendChatMessageApi = async (receiverId: number, messageText: string
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -886,7 +848,7 @@ export const markChatReadApi = async (senderId: number, token: string | null | u
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -909,7 +871,7 @@ export const fetchBlockStatusApi = async (targetUserId: number, token: string | 
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -945,7 +907,7 @@ export const validatePromoCodeApi = async (code: string, planId: number, token: 
       body: JSON.stringify({ code, planId })
     });
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     
@@ -976,7 +938,7 @@ export const purchaseSubscriptionApi = async (planId: number, promoCode: string 
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
@@ -999,7 +961,7 @@ export const fetchActiveSubscriptionApi = async (token: string | null | undefine
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const json = await res.json();
@@ -1023,7 +985,7 @@ export const fetchSubscriptionHistoryApi = async (token: string | null | undefin
     });
 
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     const json = await res.json();
@@ -1046,7 +1008,7 @@ export const searchMatchesApi = async (searchPayload: any, token: string | null 
       body: JSON.stringify(searchPayload)
     });
     if (res.status === 401) {
-      handleSilentSessionExpiry();
+      handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
     
@@ -1167,6 +1129,60 @@ export const updatePhotoPrivacyApi = async (privacy: string, token: string | nul
     };
   } catch (e) {
     return { success: false, message: "Failed to update privacy." };
+  }
+};
+
+// 🛡️ Real Persistent User Privacy & Notification Settings APIs (PostgreSQL user_privacy_settings)
+export const fetchPrivacySettingsApi = async (token: string | null | undefined) => {
+  if (!token) return { success: false, data: null };
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/privacy-settings`, {
+      method: "GET",
+      headers: { "Authorization": `Bearer ${token}` },
+      cache: "no-store"
+    });
+    if (!res.ok) return { success: false, data: null };
+    const data = await res.json();
+    return {
+      success: Boolean(data.success === true || data.success === 1 || data.Success === true),
+      data: data.data || data.Data || null
+    };
+  } catch {
+    return { success: false, data: null };
+  }
+};
+
+export const savePrivacySettingsApi = async (
+  payload: {
+    numberAccessRule?: string;
+    stealthBrowse?: boolean;
+    membersOnlyView?: boolean;
+    maskFamilyNames?: boolean;
+    incomingFilters?: string;
+    emailNotif?: boolean;
+    appNotif?: boolean;
+    matchAlerts?: boolean;
+    soundAlerts?: boolean;
+  },
+  token: string | null | undefined
+) => {
+  if (!token) return { success: false, message: "Unauthorized token." };
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/privacy-settings`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    return {
+      success: Boolean(data.success === 1 || data.success === true || data.Success === 1 || data.Success === true),
+      message: data.message || data.Message || "Settings saved."
+    };
+  } catch {
+    return { success: false, message: "Failed to save settings." };
   }
 };
 

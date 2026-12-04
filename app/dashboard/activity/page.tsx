@@ -22,6 +22,11 @@ import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
 import { useSignalR } from '@/context/SignalRContext';
+import {
+  parseUtcDateNullable,
+  formatIstActivityTime,
+  getIstDateBucketLabel,
+} from '@/lib/dateUtils';
 
 type MainTab = 'recent' | 'interests' | 'visitors' | 'contacts' | 'gallery' | 'shortlist';
 
@@ -38,7 +43,6 @@ const SUBTABS_CONFIG: Record<MainTab, SubTabItem[]> = {
     { id: 'accepted', label: 'Connected' },
     { id: 'declined', label: 'Declined' },
     { id: 'withdrawn', label: 'Withdrawn' },
-    { id: 'blocked', label: 'Blocked' },
   ],
   visitors: [
     { id: 'visitors', label: 'Viewed You' },
@@ -120,59 +124,15 @@ function persistSeenCounts(counts: Record<MainTab, number>) {
 }
 
 function parseDateSafe(dateInput: any): Date | null {
-  if (!dateInput) return null;
-  if (dateInput instanceof Date) return isNaN(dateInput.getTime()) ? null : dateInput;
-  let str = String(dateInput).trim();
-  if (!str) return null;
-  if (/^\d{10,13}$/.test(str)) {
-    const num = Number(str);
-    const d = new Date(num < 10000000000 ? num * 1000 : num);
-    return isNaN(d.getTime()) ? null : d;
-  }
-  if (!str.includes('T') && str.includes(' ')) str = str.replace(' ', 'T');
-  if (!str.endsWith('Z') && !str.includes('+') && !/[+-]\d{2}:\d{2}$/.test(str)) str = `${str}Z`;
-  const d = new Date(str);
-  return isNaN(d.getTime()) ? null : d;
+  return parseUtcDateNullable(dateInput);
 }
 
 function formatRelativeTime(dateInput: any): string {
-  const d = parseDateSafe(dateInput);
-  if (!d) return "Just now";
-
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  if (diffMs < 90 * 1000) return "Just now";
-
-  const diffSec = Math.floor(diffMs / 1000);
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHours = Math.floor(diffMin / 60);
-
-  if (diffMin < 60) return `${diffMin}m ago`;
-  if (diffHours < 24 && d.toDateString() === now.toDateString()) {
-    return `${diffHours} ${diffHours === 1 ? 'hr' : 'hrs'} ago`;
-  }
-
-  const yesterday = new Date();
-  yesterday.setDate(now.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
-
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return formatIstActivityTime(dateInput);
 }
 
 function getDateBucketLabel(dateInput: any): 'Today' | 'Yesterday' | 'Last 7 Days' | 'Earlier' {
-  const d = parseDateSafe(dateInput);
-  if (!d) return 'Today';
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return 'Today';
-  const yesterday = new Date();
-  yesterday.setDate(now.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  const diffDays = (now.getTime() - d.getTime()) / (1000 * 60 * 60 * 24);
-  if (diffDays <= 7) return 'Last 7 Days';
-  return 'Earlier';
+  return getIstDateBucketLabel(dateInput);
 }
 
 function getActivityTimestamp(item: any): number {
@@ -270,7 +230,18 @@ function ActivityContent() {
     gallery: 0,
     shortlist: 0,
   });
-  const [seenCounts, setSeenCounts] = useState<Record<MainTab, number>>(() => loadSeenCounts());
+  const [seenCounts, setSeenCounts] = useState<Record<MainTab, number>>({
+    recent: 0,
+    interests: 0,
+    visitors: 0,
+    contacts: 0,
+    gallery: 0,
+    shortlist: 0,
+  });
+
+  useEffect(() => {
+    setSeenCounts(loadSeenCounts());
+  }, []);
   const [countsLoaded, setCountsLoaded] = useState(false);
 
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -899,11 +870,11 @@ function ActivityContent() {
   let shownGalleryShortcut = false;
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-24 selection:bg-[#E21E5B] selection:text-white">
+    <div className="min-h-screen bg-white lg:bg-[#F9F8FA] font-sans text-slate-900 pb-24 lg:pb-12 selection:bg-[#E21E5B] selection:text-white">
 
       {/* FIXED CLEAN WHITE HEADER: TEXT MAIN TABS WITH UNDERLINE + PILL SUB-TABS */}
-      <div className="fixed top-0 lg:top-15 inset-x-0 z-40 bg-white pt-3 pb-2.5 px-4 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="max-w-md mx-auto space-y-3">
+      <div className="fixed top-0 lg:top-[60px] inset-x-0 z-40 bg-white pt-3 lg:pt-3.5 pb-2.5 lg:pb-3 px-4 lg:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+        <div className="max-w-md lg:max-w-[1260px] mx-auto space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-6">
           {/* MAIN TAB STRIP */}
           <div className="flex items-center gap-5 overflow-x-auto pb-1.5 border-b border-slate-100 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {MAIN_TABS_LIST.map((tab) => {
@@ -972,10 +943,10 @@ function ActivityContent() {
       </div>
 
       <div
-        className={`max-w-md mx-auto px-4 pb-28 space-y-6 ${
+        className={`max-w-md lg:max-w-[1260px] mx-auto px-4 lg:px-6 pb-28 lg:pb-12 space-y-6 ${
           SUBTABS_CONFIG[activeMainTab].length > 0
-            ? 'pt-[118px] lg:pt-[172px]'
-            : 'pt-[68px] lg:pt-[124px]'
+            ? 'pt-[118px] lg:pt-[134px]'
+            : 'pt-[68px] lg:pt-[134px]'
         }`}
       >
         {/* TOP INTERESTS CAROUSEL (Proposals -> Incoming) */}
@@ -1003,6 +974,13 @@ function ActivityContent() {
                 const age = topUser.age || topUser.Age || 24;
                 const city = topUser.cityName || topUser.CityName || 'India';
                 const photo = getOptimizedImageUrl(topUser.photoUrl || topUser.PhotoUrl);
+                const topPriv = String(topUser.photoPrivacy || topUser.PhotoPrivacy || 'All Members').toLowerCase().replace(/\s+/g, '');
+                const topPhotoReq = String(topUser.photoRequestStatus || topUser.PhotoRequestStatus || '').trim().toUpperCase();
+                const topHidden = !(topPhotoReq === 'ACCEPTED' || topPhotoReq === 'APPROVED') && (
+                  Boolean(topUser.isPhotoHidden ?? topUser.IsPhotoHidden) ||
+                  topPriv.includes('approve') || topPriv.includes('request') || topPriv.includes('private') || topPriv.includes('protect') ||
+                  ((topPriv.includes('premium') || topPriv.includes('vip')) && !getClientSubscriptionStatus().isPaid)
+                );
 
                 return (
                   <motion.div
@@ -1012,12 +990,14 @@ function ActivityContent() {
                     className="relative shrink-0 w-20 flex flex-col items-center gap-1.5 cursor-pointer group"
                   >
                     <div className="p-0.5 rounded-full bg-gradient-to-tr from-[#E21E5B] via-rose-400 to-amber-300 shadow-xs">
-                      <img
-                        src={photo}
-                        alt={name}
-                        className="w-16 h-16 rounded-full object-cover object-top border-2 border-white group-hover:scale-[1.04] transition-transform"
-                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-                      />
+                      <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-white">
+                        <img
+                          src={photo}
+                          alt={name}
+                          className={`w-full h-full object-cover object-top transition-transform ${topHidden ? 'blur-[10px] scale-125' : 'group-hover:scale-[1.04]'}`}
+                          onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                        />
+                      </div>
                     </div>
                     <div className="text-center w-full">
                       <div className="text-[11px] font-bold text-slate-900 truncate">{name.split(' ')[0]}, {age}</div>
@@ -1032,8 +1012,8 @@ function ActivityContent() {
 
         {/* FULL-PHOTO DARK-GRADIENT CARD FEED */}
         {loading ? (
-          <div className="space-y-6 pt-1">
-            {[1, 2].map((i) => (
+          <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-6 pt-1">
+            {[1, 2, 3].map((i) => (
               <div key={i} className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2.5">
@@ -1050,7 +1030,7 @@ function ActivityContent() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-slate-50/70 rounded-3xl p-9 border border-slate-200/80 text-center space-y-3 mt-4"
+            className="bg-slate-50/70 rounded-3xl p-9 border border-slate-200/80 text-center space-y-3 mt-4 lg:max-w-lg lg:mx-auto lg:bg-white lg:shadow-sm"
           >
             <div className="w-14 h-14 rounded-full bg-rose-50 text-[#E21E5B] flex items-center justify-center mx-auto border border-rose-100">
               <Sparkles size={24} />
@@ -1067,7 +1047,7 @@ function ActivityContent() {
             </button>
           </motion.div>
         ) : (
-          <div className="space-y-6 pt-1">
+          <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-6 pt-1">
             <AnimatePresence mode="popLayout">
               {profiles.map((user, idx) => {
                 const uId = Number(user.userId || user.UserId);
@@ -1079,6 +1059,19 @@ function ActivityContent() {
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` • ${user.caste || user.Caste}` : ''}`;
                 const profession = user.profession || user.Profession || user.education || user.Education || 'Professional';
                 const photoUrl = getOptimizedImageUrl(user.photoUrl || user.PhotoUrl);
+                const rawPrivacy = String(user.photoPrivacy || user.PhotoPrivacy || 'All Members').toLowerCase().replace(/\s+/g, '');
+                const rawPhotoReqStatus = String(user.photoRequestStatus || user.PhotoRequestStatus || '').trim().toUpperCase();
+                const isPhotoApproved = rawPhotoReqStatus === 'ACCEPTED' || rawPhotoReqStatus === 'SENTACCEPTED' || rawPhotoReqStatus === 'APPROVED';
+                const isViewerPaid = getClientSubscriptionStatus().isPaid || Boolean(user.isCurrentUserPaid ?? user.IsCurrentUserPaid);
+                const isPhotoHidden = !isPhotoApproved && (
+                  Boolean(user.isPhotoHidden ?? user.IsPhotoHidden) ||
+                  rawPrivacy.includes('approve') ||
+                  rawPrivacy.includes('request') ||
+                  rawPrivacy.includes('private') ||
+                  rawPrivacy.includes('protect') ||
+                  rawPrivacy.includes('hidden') ||
+                  ((rawPrivacy.includes('premium') || rawPrivacy.includes('vip')) && !isViewerPaid)
+                );
                 const isShortlisted = Boolean(user.isShortlisted || user.IsShortlisted);
 
                 const rawIntStatus = String(user.interestStatus || user.InterestStatus || 'None');
@@ -1139,7 +1132,7 @@ function ActivityContent() {
                     className="space-y-2.5"
                   >
                     {showDateHeader && (
-                      <div className="pt-1 pb-0.5 flex items-center gap-2.5">
+                      <div className="lg:hidden pt-1 pb-0.5 flex items-center gap-2.5">
                         <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">{showDateHeader}</span>
                         <div className="h-px flex-1 bg-slate-200/80" />
                       </div>
@@ -1151,19 +1144,23 @@ function ActivityContent() {
                         onClick={() => openProfileView(user)}
                         className="flex items-center gap-2.5 min-w-0 cursor-pointer"
                       >
-                        <img
-                          src={photoUrl}
-                          alt={name}
-                          className="w-8 h-8 rounded-full object-cover object-top border border-slate-200 shrink-0"
-                          onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-                        />
+                        <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0">
+                          <img
+                            src={photoUrl}
+                            alt={name}
+                            className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[6px] scale-125' : ''}`}
+                            onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                          />
+                        </div>
                         <div className="text-xs sm:text-[13px] font-bold text-slate-900 truncate hover:text-[#E21E5B] transition-colors">
                           {headlineText}
                         </div>
                       </div>
-                      <span className="shrink-0 text-[11px] font-semibold text-slate-400">
-                        {relativeTime}
-                      </span>
+                      {relativeTime && (
+                        <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-400">
+                          {relativeTime}
+                        </span>
+                      )}
                     </div>
 
                     {/* FULL-PHOTO 4:5 DARK-GRADIENT CARD WITH SPACIOUS CIRCULAR ACTION BUTTONS */}
@@ -1172,7 +1169,9 @@ function ActivityContent() {
                         src={photoUrl}
                         alt={name}
                         onClick={() => openProfileView(user)}
-                        className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-[1.03] transition-transform duration-500"
+                        className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${
+                          isPhotoHidden ? 'blur-[20px] scale-115 select-none' : 'group-hover:scale-[1.03]'
+                        }`}
                         onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
                       />
 

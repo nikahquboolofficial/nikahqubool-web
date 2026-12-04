@@ -533,6 +533,26 @@ export default function FindMatchPage() {
     }
   }, [getToken, filters, isUserPaid, targetMinAge]);
 
+  // Desktop Split Workspace: auto-open live results alongside sticky sidebar on laptop/desktop
+  const desktopAutoLoadedRef = useRef(false);
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024 && !desktopAutoLoadedRef.current) {
+      desktopAutoLoadedRef.current = true;
+      setViewMode('results');
+      let initialFilters = createDefaultFilters(targetMinAge);
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            initialFilters = { ...initialFilters, ...parsed };
+          }
+        }
+      } catch {}
+      loadMatches(1, false, initialFilters);
+    }
+  }, [loadMatches, targetMinAge]);
+
   // Complete Filter Reset Helper (Clears State + localStorage + Cities + Reloads Open All if in results view)
   const handleClearAllFilters = useCallback((reloadResults: boolean = false) => {
     const clean = createDefaultFilters(targetMinAge);
@@ -793,16 +813,76 @@ export default function FindMatchPage() {
     };
   }, []);
 
+  const renderQuickFilterChips = () => (
+    <>
+      <button
+        onClick={() => setShowFiltersModal(true)}
+        className="shrink-0 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-slate-800 text-xs font-bold flex items-center gap-1.5 shadow-xs hover:border-[#E21E5B] active:scale-95 transition-all cursor-pointer"
+      >
+        <SlidersHorizontal size={13} className="text-[#E21E5B]" />
+        <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+      </button>
+
+      {activeFilterCount > 0 && (
+        <button
+          type="button"
+          onClick={() => handleClearAllFilters(true)}
+          className="shrink-0 px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 text-[#E21E5B] text-xs font-bold flex items-center gap-1 cursor-pointer"
+        >
+          <X size={12} />
+          <span>Clear</span>
+        </button>
+      )}
+
+      {[
+        { key: 'verifiedOnly' as const, label: 'Verified' },
+        { key: 'withPhotoOnly' as const, label: 'With Photo' },
+        { key: 'onlineOnly' as const, label: 'Online Now' },
+        { key: 'premiumOnly' as const, label: 'VIP Members', crown: true },
+      ].map((chip) => (
+        <button
+          key={chip.key}
+          type="button"
+          disabled={!isUserPaid}
+          onClick={() => toggleQuickChip(chip.key)}
+          className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
+            !isUserPaid
+              ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
+              : filters[chip.key]
+                ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
+                : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
+          }`}
+        >
+          {!isUserPaid ? <Lock size={10} className="text-amber-600" /> : chip.crown ? <Crown size={11} className="text-amber-500" /> : null}
+          <span>{chip.label}</span>
+        </button>
+      ))}
+    </>
+  );
+
+  const desktopSidebarRows = [
+    { key: 'maritalStatus', label: 'Marital Status', value: getSummary(filters.maritalStatus), vip: false },
+    { key: 'sect', label: 'Sect', value: getSummary(filters.sect), vip: false },
+    { key: 'states', label: 'State', value: getSummary(filters.states), vip: false },
+    { key: 'height', label: 'Height Range', value: `${formatHeightFeet(filters.heightMin)} – ${formatHeightFeet(filters.heightMax)}`, vip: true },
+    { key: 'caste', label: 'Caste / Biradari', value: getSummary(filters.caste), vip: true },
+    { key: 'motherTongue', label: 'Mother Tongue', value: getSummary(filters.motherTongue), vip: true },
+    { key: 'cities', label: 'City', value: filters.states.length === 0 ? 'Select State first' : getSummary(filters.cities), vip: true },
+    { key: 'education', label: 'Education', value: getSummary(filters.education), vip: true },
+    { key: 'income', label: 'Annual Income', value: `${INCOME_OPTIONS[filters.incomeIndexMin]?.label} – ${INCOME_OPTIONS[filters.incomeIndexMax]?.label}`, vip: true },
+    { key: 'employedIn', label: 'Employed In', value: getSummary(filters.employedIn), vip: true },
+  ];
+
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 pb-24 selection:bg-[#E21E5B] selection:text-white">
+    <div className="min-h-screen bg-white lg:bg-[#F9F8FA] font-sans text-slate-900 pb-24 lg:pb-12 selection:bg-[#E21E5B] selection:text-white">
 
       {/* ========================================================================= */}
-      {/* 🧭 VIEW 1: SEARCH PROFILES (SCREENSHOTS 1, 3, 4)                           */}
+      {/* 🧭 VIEW 1: MOBILE-ONLY SEARCH FORM (100% Preserved for <1024px)            */}
       {/* ========================================================================= */}
       {viewMode === 'form' && (
-        <>
+        <div className="lg:hidden">
           {/* Top Bar (Fixed) */}
-          <div className="fixed top-0 lg:top-15 inset-x-0 z-40 bg-white py-3 px-4 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          <div className="fixed top-0 inset-x-0 z-40 bg-white py-3 px-4 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
             <div className="max-w-md mx-auto flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button 
@@ -1203,16 +1283,16 @@ export default function FindMatchPage() {
               </button>
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* ========================================================================= */}
-      {/* 📸 VIEW 2: SEARCH RESULTS (SCREENSHOT 5)                                  */}
+      {/* 📸 VIEW 2: SEARCH RESULTS (Mobile Feed + Desktop Split Workspace)          */}
       {/* ========================================================================= */}
       {viewMode === 'results' && (
         <>
-          {/* 🌟 100% FIXED RESULTS TOP BAR & QUICK-FILTERS */}
-          <div className="fixed top-0 lg:top-15 inset-x-0 z-40 bg-white pt-2.5 pb-2 px-4 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          {/* 🌟 100% MOBILE-ONLY FIXED RESULTS TOP BAR & QUICK-FILTERS */}
+          <div className="lg:hidden fixed top-0 inset-x-0 z-40 bg-white pt-2.5 pb-2 px-4 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
             <div className="max-w-md mx-auto space-y-2">
               {/* Results Top Header */}
               <div className="flex items-center justify-between">
@@ -1234,124 +1314,146 @@ export default function FindMatchPage() {
 
               {/* ⚡ HORIZONTAL QUICK-FILTER CHIPS BAR (VIP CHIPS LOCKED FOR FREE USERS) */}
               <div className="flex items-center gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
-            {/* 1. All Filters Drawer Button */}
-            <button
-              onClick={() => setShowFiltersModal(true)}
-              className="shrink-0 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-slate-800 text-xs font-bold flex items-center gap-1.5 shadow-xs hover:border-[#E21E5B] active:scale-95 transition-all cursor-pointer"
-            >
-              <SlidersHorizontal size={13} className="text-[#E21E5B]" />
-              <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
-            </button>
-
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                onClick={() => handleClearAllFilters(true)}
-                className="shrink-0 px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 text-[#E21E5B] text-xs font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <X size={12} />
-                <span>Clear</span>
-              </button>
-            )}
-
-            {/* 2. Verified Chip (VIP — Disabled for Free, No Popup) */}
-            <button
-              type="button"
-              disabled={!isUserPaid}
-              onClick={() => toggleQuickChip('verifiedOnly')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
-                !isUserPaid
-                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
-                  : filters.verifiedOnly
-                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
-                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
-              }`}
-            >
-              {!isUserPaid && <Lock size={10} className="text-amber-600" />}
-              <span>Verified</span>
-            </button>
-
-            {/* 3. Photos Only Chip (VIP — Disabled for Free, No Popup) */}
-            <button
-              type="button"
-              disabled={!isUserPaid}
-              onClick={() => toggleQuickChip('withPhotoOnly')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
-                !isUserPaid
-                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
-                  : filters.withPhotoOnly
-                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
-                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
-              }`}
-            >
-              {!isUserPaid && <Lock size={10} className="text-amber-600" />}
-              <span>With Photo</span>
-            </button>
-
-            {/* 4. Online Profiles Chip (VIP — Disabled for Free, No Popup) */}
-            <button
-              type="button"
-              disabled={!isUserPaid}
-              onClick={() => toggleQuickChip('onlineOnly')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
-                !isUserPaid
-                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
-                  : filters.onlineOnly
-                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
-                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
-              }`}
-            >
-              {!isUserPaid && <Lock size={10} className="text-amber-600" />}
-              <span>Online Now</span>
-            </button>
-
-            {/* 5. VIP Members Only Chip (VIP — Disabled for Free, No Popup) */}
-            <button
-              type="button"
-              disabled={!isUserPaid}
-              onClick={() => toggleQuickChip('premiumOnly')}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
-                !isUserPaid
-                  ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
-                  : filters.premiumOnly
-                    ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
-                    : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
-              }`}
-            >
-              {!isUserPaid ? <Lock size={10} className="text-amber-600" /> : <Crown size={11} className="text-amber-500" />}
-              <span>VIP Members</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-md mx-auto px-4 pt-20 lg:pt-30 pb-28 space-y-4">
-        {/* 🌟 PROFILES CARD FEED (SCREENSHOT 5) */}
-          {loading ? (
-            <div className="space-y-4 pt-2">
-              {[1, 2].map((i) => (
-                <div key={i} className="aspect-[4/5] rounded-3xl shimmer-luxury shadow-sm border border-slate-100" />
-              ))}
-            </div>
-          ) : profiles.length === 0 ? (
-            <div className="bg-white rounded-3xl p-8 border border-slate-200/80 text-center space-y-3 mt-4 shadow-xs">
-              <div className="w-14 h-14 rounded-full bg-rose-50 text-[#E21E5B] flex items-center justify-center mx-auto">
-                <Search size={24} />
+                {renderQuickFilterChips()}
               </div>
-              <h3 className="text-base font-bold text-slate-900">No Matching Profiles</h3>
-              <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                No profiles matched your exact search filters. Clear filters to view all open matches.
-              </p>
-              <button
-                type="button"
-                onClick={() => handleClearAllFilters(true)}
-                className="mt-2 px-5 py-2.5 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
-              >
-                Clear All Filters
-              </button>
             </div>
-          ) : (
-            <div className="space-y-4 pt-1">
+          </div>
+
+          <div className="max-w-md lg:max-w-[1280px] mx-auto px-4 lg:px-6 pt-20 lg:pt-[84px] pb-28 lg:pb-12">
+            <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start">
+              {/* LEFT STICKY DESKTOP FILTER SIDEBAR */}
+              <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-[80px] bg-white border border-slate-200/80 rounded-2xl shadow-[0_4px_24px_rgba(15,23,42,0.04)] overflow-hidden">
+                <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                      <SlidersHorizontal size={15} className="text-[#E21E5B]" />
+                      Search Filters
+                    </h2>
+                    <p className="text-[11px] text-slate-500">Refine matches dynamically</p>
+                  </div>
+                  {activeFilterCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleClearAllFilters(true)}
+                      className="text-xs font-bold text-[#E21E5B] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+
+                <div className="p-4 space-y-4 max-h-[calc(100vh-220px)] overflow-y-auto">
+                  {/* Age Range Slider */}
+                  <div className="pb-3 border-b border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">Age Range</span>
+                      <span className="text-xs font-bold text-[#E21E5B]">
+                        {filters.ageMin} – {filters.ageMax} yrs
+                      </span>
+                    </div>
+                    <DualRangeSlider
+                      min={targetMinAge}
+                      max={70}
+                      minVal={filters.ageMin}
+                      maxVal={filters.ageMax}
+                      onChange={(min, max) => setFilters((prev) => ({ ...prev, ageMin: min, ageMax: max }))}
+                    />
+                  </div>
+
+                  {/* Filter Criteria Rows */}
+                  <div className="divide-y divide-slate-100">
+                    {desktopSidebarRows.map((row) => (
+                      <button
+                        key={row.key}
+                        type="button"
+                        onClick={() => {
+                          if (row.vip && !isUserPaid) {
+                            handleVipLockClick(row.label);
+                            return;
+                          }
+                          if (row.key === 'height' || row.key === 'income') {
+                            setShowFiltersModal(true);
+                            setModalActiveTab(row.key === 'height' ? 'Height' : 'Annual Income');
+                            return;
+                          }
+                          setSheetSearch('');
+                          setActiveSheet(row.key);
+                        }}
+                        className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50/80 px-1.5 -mx-1.5 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-900">{row.label}</span>
+                            {row.vip && !isUserPaid && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold flex items-center gap-0.5">
+                                <Lock size={9} /> VIP
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {row.vip && !isUserPaid ? 'VIP members only' : row.value}
+                          </p>
+                        </div>
+                        {row.vip && !isUserPaid ? (
+                          <Lock size={14} className="text-amber-600 shrink-0" />
+                        ) : (
+                          <ChevronDown size={15} className="text-slate-400 shrink-0" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3.5 border-t border-slate-100 bg-slate-50/60">
+                  <button
+                    type="button"
+                    onClick={handleExecuteSearch}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-xs shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Search size={14} />
+                    <span>Apply Search Filters</span>
+                  </button>
+                </div>
+              </aside>
+
+              {/* RIGHT RESULTS AREA (Desktop Bar + Cards Grid) */}
+              <div className="lg:col-span-8 xl:col-span-9 space-y-4">
+                <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/80 rounded-2xl px-5 py-3.5 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
+                  <div>
+                    <h1 className="text-lg font-bold tracking-tight text-slate-900">Find Your Match</h1>
+                    <p className="text-xs text-slate-500">Showing {profiles.length} matching profiles</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {renderQuickFilterChips()}
+                  </div>
+                </div>
+
+                {/* 🌟 PROFILES CARD FEED */}
+                {loading ? (
+                  <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-5 pt-2 lg:pt-0">
+                    {[1, 2, 3, 4, 5, 6].map((i) => (
+                      <div key={i} className="aspect-[4/5] rounded-3xl shimmer-luxury shadow-sm border border-slate-100" />
+                    ))}
+                  </div>
+                ) : profiles.length === 0 ? (
+                  <div className="bg-white rounded-3xl p-8 border border-slate-200/80 text-center space-y-3 mt-4 lg:mt-0 shadow-xs">
+                    <div className="w-14 h-14 rounded-full bg-rose-50 text-[#E21E5B] flex items-center justify-center mx-auto">
+                      <Search size={24} />
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900">No Matching Profiles</h3>
+                    <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                      No profiles matched your exact search filters. Clear filters to view all open matches.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleClearAllFilters(true)}
+                      className="mt-2 px-5 py-2.5 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
+                    >
+                      Clear All Filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-5 pt-1 lg:pt-0">
               {profiles.map((user, idx) => {
                 const uId = Number(user.userId || user.UserId);
                 const name = user.fullName || user.FullName || 'Member';
@@ -1548,7 +1650,9 @@ export default function FindMatchPage() {
               <span>Loading more matches...</span>
             </div>
           )}
-        </div>
+              </div>
+            </div>
+          </div>
       </>
       )}
 

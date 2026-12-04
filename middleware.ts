@@ -51,16 +51,30 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/refund-policy') ||
     pathname.startsWith('/pricing-policy');
 
-  // 2. CASE 1: Agar Token nahi hai (User Unauthenticated hai)
-  if (!token) {
+  // 2. Decode Token Claims & Validate JWT Expiry (Zero API Hit, prevents expired/fake-token redirect loops)
+  const payload = token ? decodeJwtPayload(token) : null;
+  const isTokenExpired = Boolean(payload?.exp && Date.now() / 1000 >= Number(payload.exp));
+  const hasValidToken = Boolean(token && payload && !isTokenExpired);
+
+  // CASE 1: Agar Token nahi hai ya expire/invalid ho gaya hai (User Unauthenticated hai)
+  if (!hasValidToken) {
     if (!isPublicRoute) {
-      return NextResponse.redirect(new URL('/', request.url));
+      const res = NextResponse.redirect(new URL('/', request.url));
+      if (token) {
+        res.cookies.delete('user_token');
+        res.cookies.delete('is_profile_completed');
+      }
+      return res;
+    }
+    if (token) {
+      const res = NextResponse.next();
+      res.cookies.delete('user_token');
+      res.cookies.delete('is_profile_completed');
+      return res;
     }
     return NextResponse.next();
   }
 
-  // 3. Decode Token Claims (Zero API Hit, Zero Network Overhead)
-  const payload = decodeJwtPayload(token);
   const tokenProfileStatus = payload?.IsProfileCompleted ?? payload?.isProfileCompleted;
 
   // 🛡️ CRITICAL AUTH LOGIC:
