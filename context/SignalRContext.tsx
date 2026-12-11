@@ -40,8 +40,12 @@ const SignalRContext = createContext<SignalRContextType>({
 
 export const useSignalR = () => useContext(SignalRContext);
 
-// 🎵 PURE WHATSAPP-STYLE SOFT AUDIO CHIME (Zero external MP3 dependency, 0ms latency)
+// Message send/receive chime disabled per product preference (silent chat UX)
 export const playMessageChime = () => {
+  // Intentionally silent
+};
+
+const _unusedLegacyChimeDisabled = () => {
   try {
     if (typeof window === "undefined") return;
     // Honor user's Alert & Reminder Controls (Sound & App Push toggles)

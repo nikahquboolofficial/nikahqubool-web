@@ -4,7 +4,23 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Crown, Clock, Heart, Sparkles } from 'lucide-react';
-import { getRemainingTimeUntilMidnight, formatTimeRemaining } from '@/lib/limitUtils';
+import { formatTimeRemaining } from '@/lib/limitUtils';
+
+const ROLLING_24H_MS = 24 * 60 * 60 * 1000;
+const INTEREST_LOCK_KEY = 'nq_interest_24h_unlock_ms';
+
+const getRollingInterestRemainingMs = (setIfMissing = false): number => {
+  if (typeof window === 'undefined') return ROLLING_24H_MS;
+  const now = Date.now();
+  const stored = Number(localStorage.getItem(INTEREST_LOCK_KEY) || '0');
+  if (stored > now) return stored - now;
+  if (setIfMissing) {
+    const unlockAt = now + ROLLING_24H_MS;
+    try { localStorage.setItem(INTEREST_LOCK_KEY, String(unlockAt)); } catch {}
+    return ROLLING_24H_MS;
+  }
+  return 0;
+};
 
 interface InterestLimitModalProps {
   isOpen?: boolean;
@@ -16,12 +32,12 @@ export default function InterestLimitModal({
   onClose: propOnClose 
 }: InterestLimitModalProps) {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [remainingMs, setRemainingMs] = useState<number>(() => getRemainingTimeUntilMidnight());
+  const [remainingMs, setRemainingMs] = useState<number>(() => getRollingInterestRemainingMs(false) || ROLLING_24H_MS);
 
   // Listen for global custom event 'interest_limit_reached'
   useEffect(() => {
     const handleGlobalLimit = () => {
-      setRemainingMs(getRemainingTimeUntilMidnight());
+      setRemainingMs(getRollingInterestRemainingMs(true));
       setInternalOpen(true);
     };
 
@@ -40,13 +56,13 @@ export default function InterestLimitModal({
     setInternalOpen(false);
   };
 
-  // Live countdown timer ticking every 1 second
+  // Live rolling 24h countdown timer ticking every 1 second
   useEffect(() => {
     if (!isOpen) return;
 
-    setRemainingMs(getRemainingTimeUntilMidnight());
+    setRemainingMs(getRollingInterestRemainingMs(true));
     const interval = setInterval(() => {
-      setRemainingMs(getRemainingTimeUntilMidnight());
+      setRemainingMs(getRollingInterestRemainingMs(false));
     }, 1000);
 
     return () => clearInterval(interval);
