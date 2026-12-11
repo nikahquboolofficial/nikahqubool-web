@@ -549,6 +549,29 @@ export const formatRelativeTime = (dateInput: any): string => {
 export const handleInteractionApiCall = async (receiverUserId: number, interactionType: string, actionStatus: string, token: string | null | undefined) => {
   if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token" };
 
+  // 0ms Instant 24h Interest Limit Guard (works identically across Dashboard, Find Match, Activity, Profile!)
+  const upperIntType = interactionType.toUpperCase();
+  const upperActStat = (actionStatus || '').toUpperCase();
+  if (
+    typeof window !== "undefined" &&
+    upperIntType === 'INTEREST' &&
+    (upperActStat === 'PENDING' || upperActStat === 'SENT' || upperActStat === '')
+  ) {
+    try {
+      let isPaidUser = false;
+      const subRaw = localStorage.getItem('active_subscription');
+      if (subRaw) {
+        const sub = JSON.parse(subRaw);
+        isPaidUser = Boolean(sub?.isPaid && !sub?.isExpired);
+      }
+      const unlockMs = Number(localStorage.getItem('nq_interest_24h_unlock_ms') || '0');
+      if (!isPaidUser && unlockMs > Date.now()) {
+        window.dispatchEvent(new CustomEvent('interest_limit_reached', { detail: { message: '24-hour limit of 20 interests reached.' } }));
+        return { success: false, isLimitReached: true, message: '24-hour limit of 20 interests reached.' };
+      }
+    } catch {}
+  }
+
   // 🎯 Normalize SHORTLIST status to what the backend SP expects ('SHORTLISTED' or 'NONE')
   let finalType = interactionType;
   let finalStatus = actionStatus;
@@ -584,6 +607,12 @@ export const handleInteractionApiCall = async (receiverUserId: number, interacti
     const isLimitReached = msg.includes('DAILY_INTEREST_LIMIT') || msg.includes('limit of 20');
 
     if (isLimitReached && typeof window !== "undefined") {
+      try {
+        const existing = Number(localStorage.getItem('nq_interest_24h_unlock_ms') || '0');
+        if (existing <= Date.now()) {
+          localStorage.setItem('nq_interest_24h_unlock_ms', String(Date.now() + 24 * 60 * 60 * 1000));
+        }
+      } catch {}
       window.dispatchEvent(new CustomEvent('interest_limit_reached', { detail: { message: msg } }));
     }
 

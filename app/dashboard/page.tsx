@@ -427,8 +427,27 @@ export default function VIPCleanDashboardPage() {
     // Strict per-card lock: prevents slow-network rapid clicks & duplicate notifications
     if (actionState[targetId]) return;
 
+    const upperType = type.toUpperCase();
+    const isShortlist = upperType === 'SHORTLIST';
+    const nextShort = isShortlist ? (status === 'SHORTLISTED' || status === 'ACTIVE') : false;
+
+    // 0ms Instant Shortlist UI (zero spinner lag, Instagram/Shaadi style, still strictly locked against rapid spam!)
+    if (isShortlist) {
+      saveShortlistState(targetId, nextShort);
+      const patchShort = (p: any) =>
+        Number(p.userId || p.UserId || 0) === targetId
+          ? { ...p, isShortlisted: nextShort, IsShortlisted: nextShort }
+          : p;
+      setProfiles((prevProfiles) => prevProfiles.map(patchShort));
+      Object.keys(globalFeedCache).forEach((tabKey) => {
+        if (globalFeedCache[tabKey]?.profiles) {
+          globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(patchShort);
+        }
+      });
+    }
+
     setActionState((prev) => ({ ...prev, [targetId]: true }));
-    setActionTypeState((prev) => ({ ...prev, [targetId]: type }));
+    setActionTypeState((prev) => ({ ...prev, [targetId]: isShortlist ? null : type }));
 
     if (!token) {
       setActionState((prev) => ({ ...prev, [targetId]: false }));
