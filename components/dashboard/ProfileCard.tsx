@@ -415,7 +415,6 @@ export default function ProfileCard({
                         whileTap={{ scale: 0.88 }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          triggerLocalHearts();
                           onInteraction(userIdNum, 'INTEREST', 'PENDING');
                         }}
                         disabled={actionLoading}
