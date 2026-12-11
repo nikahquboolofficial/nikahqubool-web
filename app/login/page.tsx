@@ -34,6 +34,13 @@ function LoginContent() {
 
   useEffect(() => {
     mobileInputRef.current?.focus();
+    try {
+      const logoutReason = sessionStorage.getItem('nq_logout_reason');
+      if (logoutReason) {
+        setError(logoutReason);
+        sessionStorage.removeItem('nq_logout_reason');
+      }
+    } catch {}
   }, []);
 
   // Auto-focus first OTP box immediately & smoothly on Step 2
@@ -83,7 +90,17 @@ function LoginContent() {
     setApiMessage('');
 
     try {
-      await sendOtpApi(mobile, 'null', 'Both');
+      const res: any = await sendOtpApi(mobile, 'null', 'Both');
+      if (res && res.success === false) {
+        const msg = String(res.message || '');
+        const lower = msg.toLowerCase();
+        if (lower.includes('deleted') || lower.includes('suspended') || lower.includes('blocked') || lower.includes('wait')) {
+          setError(msg);
+          setLoading(false);
+          setLoadingAction('');
+          return;
+        }
+      }
     } catch {
       // Ignored during testing/offline API
     }

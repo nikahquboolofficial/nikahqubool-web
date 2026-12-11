@@ -82,6 +82,8 @@ export default function AboutUsPage() {
           '@type': 'Person',
           name: 'Amaan Ali',
           jobTitle: 'Co-Founder & Director',
+          url: 'https://www.linkedin.com/in/amaan-ali-b0188b416/',
+          sameAs: ['https://www.linkedin.com/in/amaan-ali-b0188b416/'],
           description: 'Amaan Ali holds a Bachelor of Commerce (B.Com) degree and serves as Co-Founder & Director at Nikah Qubool Matrimony Private Limited, leading financial administration, community outreach, and member support.',
         },
       ],
@@ -293,7 +295,7 @@ export default function AboutUsPage() {
                 role: 'Co-Founder & Director',
                 degree: 'B.Com (Bachelor of Commerce)',
                 highlight: false,
-                linkedinUrl: '',
+                linkedinUrl: 'https://www.linkedin.com/in/amaan-ali-b0188b416/',
                 bio: 'Drives financial administration, community outreach, brand awareness, and dedicated family advisory support.',
                 duties: [
                   'Financial Administration & Billing Governance',

@@ -269,6 +269,26 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       });
     });
 
+    // 🔒 Instant Force Logout (Admin Block / Account Deleted / Account Deactivated)
+    conn.on("ForceLogout", (_code: string, reason?: string) => {
+      try {
+        conn.stop().catch(() => {});
+        if (typeof window !== "undefined") {
+          localStorage.clear();
+          sessionStorage.setItem(
+            "nq_logout_reason",
+            reason || "Your account session has ended. Please contact support for assistance."
+          );
+          document.cookie.split(";").forEach((c) => {
+            document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+          });
+          if (!window.location.pathname.startsWith("/login")) {
+            window.location.replace("/login");
+          }
+        }
+      } catch {}
+    });
+
     // 🟢 Real-time Presence Change (Single broadcast on Offline <-> Online transitions)
     conn.on("UserStatusChanged", (userId: number | string, status: boolean, lastSeen?: string | Date) => {
       const id = Number(userId);

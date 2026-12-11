@@ -61,7 +61,7 @@ export const sanitizeErrorMessage = (msg: string | undefined | null): string => 
     lower.includes('sql') ||
     lower.includes('exception') ||
     lower.includes('connection string') ||
-    msg.length > 80
+    msg.length > 220
   ) {
     return 'Service temporarily unavailable. Please try again in a few moments.';
   }
@@ -69,7 +69,7 @@ export const sanitizeErrorMessage = (msg: string | undefined | null): string => 
   return msg;
 };
 
-// ⚡ High-Performance Resilient Fetcher with Timeout Shield (Prevents Infinite Spinners)
+// ⚡ High-Performance Resilient Fetcher with Timeout Shield + Instant Account Enforcement
 export const fetchWithTimeout = async (url: string, options: RequestInit = {}, timeoutMs: number = 25000): Promise<Response> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -78,6 +78,28 @@ export const fetchWithTimeout = async (url: string, options: RequestInit = {}, t
       ...options,
       signal: options.signal || controller.signal,
     });
+
+    if (res.status === 401 && typeof window !== "undefined") {
+      try {
+        const cloned = res.clone();
+        const body = await cloned.json();
+        const code = String(body?.errorCode || body?.ErrorCode || "");
+        if (code === "ACCOUNT_BLOCKED" || code === "ACCOUNT_DELETED" || code === "ACCOUNT_DEACTIVATED") {
+          const reasonMsg = body?.message || body?.Message || "Your session has ended. Please log in again.";
+          try {
+            localStorage.clear();
+            sessionStorage.setItem("nq_logout_reason", reasonMsg);
+            document.cookie.split(";").forEach((c) => {
+              document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+            });
+          } catch {}
+          if (!window.location.pathname.startsWith("/login")) {
+            window.location.replace("/login");
+          }
+        }
+      } catch {}
+    }
+
     return res;
   } finally {
     clearTimeout(timer);

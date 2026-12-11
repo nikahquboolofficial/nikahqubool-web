@@ -771,8 +771,11 @@ function SettingsContent() {
     setPausingLoading(false);
     if (res.success) {
       setIsAccountPaused(true);
-      toast.success('Your profile visibility has been paused.', { id: 'nq-toast' });
-      setTimeout(() => handleLogout(), 700);
+      try {
+        localStorage.clear();
+        sessionStorage.setItem('nq_logout_reason', 'Your profile has been deactivated and hidden from all members. Log in anytime to reactivate.');
+      } catch {}
+      handleLogout();
     } else {
       toast.error(res.message || 'Failed to pause profile.', { id: 'nq-toast' });
     }
@@ -805,8 +808,11 @@ function SettingsContent() {
     const res = await deleteAccountApi(finalReason, token);
     setDeletingLoading(false);
     if (res.success) {
-      toast.success('Your account has been permanently closed.', { id: 'nq-toast' });
-      setTimeout(() => handleLogout(), 800);
+      try {
+        localStorage.clear();
+        sessionStorage.setItem('nq_logout_reason', 'Your account has been permanently deleted.');
+      } catch {}
+      handleLogout();
     } else {
       toast.error(res.message || 'Failed to close account.', { id: 'nq-toast' });
     }

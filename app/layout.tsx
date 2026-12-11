@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
 import NetworkStatusBanner from "@/components/NetworkStatusBanner";
+import TopProgressBar from "@/components/TopProgressBar";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -141,6 +142,8 @@ export default function RootLayout({
             '@id': 'https://nikahqubool.in/#cofounder-amaan-ali',
             name: 'Amaan Ali',
             jobTitle: 'Co-Founder & Director',
+            url: 'https://www.linkedin.com/in/amaan-ali-b0188b416/',
+            sameAs: ['https://www.linkedin.com/in/amaan-ali-b0188b416/'],
             description: 'Amaan Ali holds a Bachelor of Commerce (B.Com) degree and serves as Co-Founder & Director at Nikah Qubool Matrimony Private Limited, managing financial administration, community outreach, and family support coordination.',
             worksFor: { '@id': 'https://nikahqubool.in/#organization' },
           },
@@ -219,6 +222,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <TopProgressBar />
         <NetworkStatusBanner />
         {children}
       </body>
