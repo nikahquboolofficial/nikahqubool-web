@@ -420,19 +420,21 @@ export default function VIPCleanDashboardPage() {
   }, [loading, fetchingMore, hasMore, isCurrentUserPaid, page, feedQuota.unlockedBatches, activeTab, loadDashboardData]);
 
   // 🚀 0MS INSTANT OPTIMISTIC UI INTERACTION
+  const shortlistInFlightRef = useRef<Set<number>>(new Set());
+
   const handleInteraction = async (receiverUserId: number, type: string, status: string = 'PENDING') => {
     const token = getToken();
 
     const targetId = Number(receiverUserId);
-    // Strict per-card lock: prevents slow-network rapid clicks & duplicate notifications
-    if (actionState[targetId]) return;
-
     const upperType = type.toUpperCase();
     const isShortlist = upperType === 'SHORTLIST';
-    const nextShort = isShortlist ? (status === 'SHORTLISTED' || status === 'ACTIVE') : false;
 
-    // 0ms Instant Shortlist UI (zero spinner lag, Instagram/Shaadi style, still strictly locked against rapid spam!)
+    // Shortlist uses its own independent lock so it NEVER shows a loader on Interest or any other button!
     if (isShortlist) {
+      if (shortlistInFlightRef.current.has(targetId)) return;
+      shortlistInFlightRef.current.add(targetId);
+
+      const nextShort = status === 'SHORTLISTED' || status === 'ACTIVE';
       saveShortlistState(targetId, nextShort);
       const patchShort = (p: any) =>
         Number(p.userId || p.UserId || 0) === targetId
@@ -444,10 +446,31 @@ export default function VIPCleanDashboardPage() {
           globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(patchShort);
         }
       });
+
+      if (token) {
+        try {
+          const response = await handleInteractionApiCall(receiverUserId, type, status, token);
+          if (response && response.isUnauthorized) {
+            toast.dismiss();
+            toast.error("Session expired.", { id: 'nq-toast' });
+            router.push('/');
+          }
+        } catch (e) {
+          console.error("Shortlist sync failed:", e);
+        } finally {
+          shortlistInFlightRef.current.delete(targetId);
+        }
+      } else {
+        shortlistInFlightRef.current.delete(targetId);
+      }
+      return;
     }
 
+    // Strict per-card lock for Interest / Accept / Decline / Withdraw
+    if (actionState[targetId]) return;
+
     setActionState((prev) => ({ ...prev, [targetId]: true }));
-    setActionTypeState((prev) => ({ ...prev, [targetId]: isShortlist ? null : type }));
+    setActionTypeState((prev) => ({ ...prev, [targetId]: type }));
 
     if (!token) {
       setActionState((prev) => ({ ...prev, [targetId]: false }));
