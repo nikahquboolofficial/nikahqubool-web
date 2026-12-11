@@ -18,6 +18,7 @@ import {
   getCurrentUserId
 } from '@/lib/interactionStore';
 import { getAuthToken } from '@/lib/auth';
+import { markNotifKeysSeen, reconcileNotifSeenCounts } from '@/lib/notificationState';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
@@ -293,10 +294,45 @@ function ActivityContent() {
       if (res?.success && res.data) {
         const d = res.data;
         const reqC = Number(d.requestsCount ?? d.RequestsCount ?? 0);
+        const accC = Number(d.acceptedCount ?? d.AcceptedCount ?? 0);
         const galC = Number(d.photosCount ?? d.PhotosCount ?? 0);
         const visC = Number(d.visitorsCount ?? d.VisitorsCount ?? 0);
         const conC = Number(d.contactViewsReceivedCount ?? d.ContactViewsReceivedCount ?? 0);
         const shoC = Number(d.shortlistedMeCount ?? d.ShortlistedMeCount ?? 0);
+
+        reconcileNotifSeenCounts({
+          requestsCount: reqC,
+          acceptedCount: accC,
+          photosCount: galC,
+          visitorsCount: visC,
+          contactViewsReceivedCount: conC,
+          shortlistedMeCount: shoC,
+        });
+
+        const curMain = activeMainTabRef.current;
+        const curSub = activeSubTabRef.current;
+        if (curMain === 'interests' && curSub === 'accepted') {
+          markNotifKeysSeen({ acceptedCount: accC });
+        } else if (curMain === 'interests') {
+          markNotifKeysSeen({ requestsCount: reqC });
+        } else if (curMain === 'gallery') {
+          markNotifKeysSeen({ photosCount: galC });
+        } else if (curMain === 'visitors') {
+          markNotifKeysSeen({ visitorsCount: visC });
+        } else if (curMain === 'contacts') {
+          markNotifKeysSeen({ contactViewsReceivedCount: conC });
+        } else if (curMain === 'shortlist') {
+          markNotifKeysSeen({ shortlistedMeCount: shoC });
+        } else if (curMain === 'recent') {
+          markNotifKeysSeen({
+            requestsCount: reqC,
+            acceptedCount: accC,
+            photosCount: galC,
+            visitorsCount: visC,
+            contactViewsReceivedCount: conC,
+            shortlistedMeCount: shoC,
+          });
+        }
 
         const nextLive: Record<MainTab, number> = {
           recent: reqC + galC + visC + conC + shoC,
@@ -333,7 +369,18 @@ function ActivityContent() {
       persistSeenCounts(updated);
       return updated;
     });
-  }, [activeMainTab, liveCounts, countsLoaded]);
+    if (activeMainTab === 'interests' && activeSubTab !== 'accepted') {
+      markNotifKeysSeen({ requestsCount: liveCounts.interests });
+    } else if (activeMainTab === 'gallery') {
+      markNotifKeysSeen({ photosCount: liveCounts.gallery });
+    } else if (activeMainTab === 'visitors') {
+      markNotifKeysSeen({ visitorsCount: liveCounts.visitors });
+    } else if (activeMainTab === 'contacts') {
+      markNotifKeysSeen({ contactViewsReceivedCount: liveCounts.contacts });
+    } else if (activeMainTab === 'shortlist') {
+      markNotifKeysSeen({ shortlistedMeCount: liveCounts.shortlist });
+    }
+  }, [activeMainTab, activeSubTab, liveCounts, countsLoaded]);
 
   useEffect(() => {
     const catParam = searchParams.get('cat');

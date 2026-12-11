@@ -15,7 +15,7 @@ export const SEO_CITIES: SeoCityInfo[] = [
     name: 'Bareilly',
     state: 'Uttar Pradesh',
     region: 'Rohilkhand',
-    areas: ['Civil Lines', 'Stadium Road', 'Shahdana', 'Qila', 'Rajendra Nagar', 'Izatnagar', 'Subhash Nagar', 'Koharapeer', 'Prem Nagar', 'Satellite'],
+    areas: ['Deen Dayal Puram', 'Civil Lines', 'Stadium Road', 'Shahdana', 'Qila', 'Rajendra Nagar', 'Izatnagar', 'Subhash Nagar', 'Koharapeer', 'Prem Nagar', 'Satellite'],
     nearbySlugs: ['pilibhit', 'badaun', 'shahjahanpur', 'rampur', 'moradabad', 'lucknow'],
     featured: true,
   },
@@ -66,11 +66,93 @@ export const SEO_CITIES: SeoCityInfo[] = [
   { slug: 'vadodara', name: 'Vadodara', state: 'Gujarat', nearbySlugs: ['ahmedabad', 'surat', 'indore'] },
   { slug: 'dehradun', name: 'Dehradun', state: 'Uttarakhand', nearbySlugs: ['haldwani', 'saharanpur', 'bareilly', 'delhi'] },
   { slug: 'haldwani', name: 'Haldwani', state: 'Uttarakhand', nearbySlugs: ['bareilly', 'pilibhit', 'rampur', 'dehradun'] },
-  { slug: 'srinagar', name: 'Srinagar', state: 'Jammu & Kashmir', nearbySlugs: ['chandigarh', 'delhi', 'dehradun'] },
-  { slug: 'chandigarh', name: 'Chandigarh', state: 'Chandigarh', nearbySlugs: ['delhi', 'dehradun', 'srinagar'] },
+  { slug: 'roorkee', name: 'Roorkee', state: 'Uttarakhand', nearbySlugs: ['haridwar', 'saharanpur', 'dehradun', 'muzaffarnagar'] },
+  { slug: 'haridwar', name: 'Haridwar', state: 'Uttarakhand', nearbySlugs: ['roorkee', 'dehradun', 'saharanpur', 'bijnor'] },
+  { slug: 'kashipur', name: 'Kashipur', state: 'Uttarakhand', nearbySlugs: ['moradabad', 'rampur', 'haldwani', 'bareilly'] },
+  { slug: 'rudrapur', name: 'Rudrapur', state: 'Uttarakhand', nearbySlugs: ['haldwani', 'bareilly', 'rampur', 'kashipur'] },
+  { slug: 'srinagar', name: 'Srinagar', state: 'Jammu & Kashmir', nearbySlugs: ['chandigarh', 'delhi', 'dehradun', 'jammu'], featured: true },
+  { slug: 'jammu', name: 'Jammu', state: 'Jammu & Kashmir', nearbySlugs: ['srinagar', 'chandigarh', 'ludhiana', 'delhi'] },
+  { slug: 'chandigarh', name: 'Chandigarh', state: 'Chandigarh', nearbySlugs: ['delhi', 'dehradun', 'srinagar', 'ludhiana'] },
+  { slug: 'ludhiana', name: 'Ludhiana', state: 'Punjab', nearbySlugs: ['chandigarh', 'amritsar', 'jalandhar', 'delhi'] },
+  { slug: 'amritsar', name: 'Amritsar', state: 'Punjab', nearbySlugs: ['ludhiana', 'jalandhar', 'chandigarh'] },
+  { slug: 'jalandhar', name: 'Jalandhar', state: 'Punjab', nearbySlugs: ['ludhiana', 'amritsar', 'chandigarh'] },
+  { slug: 'panipat', name: 'Panipat', state: 'Haryana', nearbySlugs: ['delhi', 'gurgaon', 'karnal', 'meerut'] },
+  { slug: 'rohtak', name: 'Rohtak', state: 'Haryana', nearbySlugs: ['delhi', 'gurgaon', 'faridabad'] },
   { slug: 'guwahati', name: 'Guwahati', state: 'Assam', nearbySlugs: ['kolkata', 'patna'] },
-  { slug: 'kozhikode', name: 'Kozhikode', state: 'Kerala', nearbySlugs: ['kochi', 'bengaluru', 'chennai'] },
-  { slug: 'kochi', name: 'Kochi', state: 'Kerala', nearbySlugs: ['kozhikode', 'bengaluru', 'chennai'] },
+  { slug: 'kozhikode', name: 'Kozhikode', state: 'Kerala', nearbySlugs: ['kochi', 'bengaluru', 'chennai', 'malappuram'] },
+  { slug: 'kochi', name: 'Kochi', state: 'Kerala', nearbySlugs: ['kozhikode', 'bengaluru', 'chennai', 'thrissur'] },
+  { slug: 'malappuram', name: 'Malappuram', state: 'Kerala', nearbySlugs: ['kozhikode', 'kochi', 'kannur', 'thrissur'] },
+  { slug: 'kannur', name: 'Kannur', state: 'Kerala', nearbySlugs: ['kozhikode', 'malappuram', 'mangaluru'] },
+  { slug: 'thrissur', name: 'Thrissur', state: 'Kerala', nearbySlugs: ['kochi', 'malappuram', 'kozhikode'] },
+  { slug: 'thiruvananthapuram', name: 'Thiruvananthapuram', state: 'Kerala', nearbySlugs: ['kochi', 'kozhikode', 'madurai'] },
+
+  // MORE UTTAR PRADESH CITIES
+  { slug: 'azamgarh', name: 'Azamgarh', state: 'Uttar Pradesh', region: 'Purvanchal', nearbySlugs: ['mau', 'varanasi', 'gorakhpur', 'lucknow'] },
+  { slug: 'mau', name: 'Mau', state: 'Uttar Pradesh', region: 'Purvanchal', nearbySlugs: ['azamgarh', 'varanasi', 'gorakhpur'] },
+  { slug: 'jaunpur', name: 'Jaunpur', state: 'Uttar Pradesh', region: 'Purvanchal', nearbySlugs: ['varanasi', 'azamgarh', 'prayagraj', 'lucknow'] },
+  { slug: 'firozabad', name: 'Firozabad', state: 'Uttar Pradesh', region: 'Western UP', nearbySlugs: ['agra', 'aligarh', 'etawah', 'kanpur'] },
+  { slug: 'mathura', name: 'Mathura', state: 'Uttar Pradesh', region: 'Western UP', nearbySlugs: ['agra', 'aligarh', 'delhi', 'faridabad'] },
+  { slug: 'bulandshahr', name: 'Bulandshahr', state: 'Uttar Pradesh', region: 'Western UP', nearbySlugs: ['aligarh', 'noida', 'ghaziabad', 'meerut'] },
+  { slug: 'sitapur', name: 'Sitapur', state: 'Uttar Pradesh', region: 'Awadh', nearbySlugs: ['lucknow', 'shahjahanpur', 'bareilly', 'barabanki'] },
+  { slug: 'bahraich', name: 'Bahraich', state: 'Uttar Pradesh', region: 'Awadh', nearbySlugs: ['lucknow', 'barabanki', 'gonda', 'sitapur'] },
+  { slug: 'barabanki', name: 'Barabanki', state: 'Uttar Pradesh', region: 'Awadh', nearbySlugs: ['lucknow', 'ayodhya', 'sitapur', 'bahraich'] },
+  { slug: 'ayodhya', name: 'Ayodhya', state: 'Uttar Pradesh', region: 'Awadh', nearbySlugs: ['lucknow', 'barabanki', 'sultanpur', 'gorakhpur'] },
+  { slug: 'sultanpur', name: 'Sultanpur', state: 'Uttar Pradesh', region: 'Awadh', nearbySlugs: ['lucknow', 'ayodhya', 'prayagraj', 'jaunpur'] },
+  { slug: 'jhansi', name: 'Jhansi', state: 'Uttar Pradesh', region: 'Bundelkhand', nearbySlugs: ['kanpur', 'gwalior', 'agra', 'bhopal'] },
+  { slug: 'etawah', name: 'Etawah', state: 'Uttar Pradesh', region: 'Central UP', nearbySlugs: ['kanpur', 'agra', 'firozabad'] },
+  { slug: 'budaun', name: 'Budaun', state: 'Uttar Pradesh', region: 'Rohilkhand', nearbySlugs: ['bareilly', 'aligarh', 'badaun', 'moradabad'] },
+
+  // BIHAR & JHARKHAND
+  { slug: 'darbhanga', name: 'Darbhanga', state: 'Bihar', nearbySlugs: ['patna', 'muzaffarpur', 'purnia', 'kishanganj'] },
+  { slug: 'muzaffarpur', name: 'Muzaffarpur', state: 'Bihar', nearbySlugs: ['patna', 'darbhanga', 'gaya'] },
+  { slug: 'purnia', name: 'Purnia', state: 'Bihar', nearbySlugs: ['kishanganj', 'bhagalpur', 'patna', 'siliguri'] },
+  { slug: 'kishanganj', name: 'Kishanganj', state: 'Bihar', nearbySlugs: ['purnia', 'siliguri', 'patna', 'malda'] },
+  { slug: 'gaya', name: 'Gaya', state: 'Bihar', nearbySlugs: ['patna', 'ranchi', 'dhanbad'] },
+  { slug: 'bhagalpur', name: 'Bhagalpur', state: 'Bihar', nearbySlugs: ['patna', 'purnia', 'dhanbad'] },
+  { slug: 'dhanbad', name: 'Dhanbad', state: 'Jharkhand', nearbySlugs: ['ranchi', 'jamshedpur', 'asansol', 'patna'] },
+
+  // WEST BENGAL & ODISHA
+  { slug: 'asansol', name: 'Asansol', state: 'West Bengal', nearbySlugs: ['kolkata', 'durgapur', 'dhanbad'] },
+  { slug: 'durgapur', name: 'Durgapur', state: 'West Bengal', nearbySlugs: ['asansol', 'kolkata', 'dhanbad'] },
+  { slug: 'siliguri', name: 'Siliguri', state: 'West Bengal', nearbySlugs: ['kishanganj', 'malda', 'kolkata', 'guwahati'] },
+  { slug: 'malda', name: 'Malda', state: 'West Bengal', nearbySlugs: ['murshidabad', 'siliguri', 'kolkata'] },
+  { slug: 'murshidabad', name: 'Murshidabad', state: 'West Bengal', nearbySlugs: ['malda', 'kolkata', 'asansol'] },
+  { slug: 'bhubaneswar', name: 'Bhubaneswar', state: 'Odisha', nearbySlugs: ['cuttack', 'kolkata', 'hyderabad'] },
+  { slug: 'cuttack', name: 'Cuttack', state: 'Odisha', nearbySlugs: ['bhubaneswar', 'kolkata'] },
+
+  // MAHARASHTRA, GUJARAT, RAJASTHAN & MP
+  { slug: 'nashik', name: 'Nashik', state: 'Maharashtra', nearbySlugs: ['malegaon', 'mumbai', 'pune', 'aurangabad'] },
+  { slug: 'malegaon', name: 'Malegaon', state: 'Maharashtra', nearbySlugs: ['nashik', 'aurangabad', 'surat', 'mumbai'] },
+  { slug: 'solapur', name: 'Solapur', state: 'Maharashtra', nearbySlugs: ['pune', 'kolhapur', 'hyderabad', 'kalaburagi'] },
+  { slug: 'amravati', name: 'Amravati', state: 'Maharashtra', nearbySlugs: ['nagpur', 'akola', 'aurangabad'] },
+  { slug: 'akola', name: 'Akola', state: 'Maharashtra', nearbySlugs: ['amravati', 'nagpur', 'aurangabad'] },
+  { slug: 'nanded', name: 'Nanded', state: 'Maharashtra', nearbySlugs: ['aurangabad', 'hyderabad', 'parbhani'] },
+  { slug: 'kolhapur', name: 'Kolhapur', state: 'Maharashtra', nearbySlugs: ['pune', 'belagavi', 'solapur'] },
+  { slug: 'rajkot', name: 'Rajkot', state: 'Gujarat', nearbySlugs: ['ahmedabad', 'vadodara', 'surat'] },
+  { slug: 'kota', name: 'Kota', state: 'Rajasthan', nearbySlugs: ['jaipur', 'udaipur', 'indore'] },
+  { slug: 'udaipur', name: 'Udaipur', state: 'Rajasthan', nearbySlugs: ['ajmer', 'kota', 'ahmedabad'] },
+  { slug: 'jodhpur', name: 'Jodhpur', state: 'Rajasthan', nearbySlugs: ['jaipur', 'ajmer', 'udaipur'] },
+  { slug: 'jabalpur', name: 'Jabalpur', state: 'Madhya Pradesh', nearbySlugs: ['bhopal', 'nagpur', 'indore'] },
+  { slug: 'ujjain', name: 'Ujjain', state: 'Madhya Pradesh', nearbySlugs: ['indore', 'bhopal', 'kota'] },
+  { slug: 'gwalior', name: 'Gwalior', state: 'Madhya Pradesh', nearbySlugs: ['agra', 'jhansi', 'bhopal'] },
+  { slug: 'raipur', name: 'Raipur', state: 'Chhattisgarh', nearbySlugs: ['bilaspur', 'nagpur', 'bhopal'] },
+  { slug: 'bilaspur', name: 'Bilaspur', state: 'Chhattisgarh', nearbySlugs: ['raipur', 'jabalpur', 'ranchi'] },
+
+  // SOUTH INDIA (TELANGANA, AP, KARNATAKA, TAMIL NADU)
+  { slug: 'warangal', name: 'Warangal', state: 'Telangana', nearbySlugs: ['hyderabad', 'karimnagar', 'nizamabad'] },
+  { slug: 'nizamabad', name: 'Nizamabad', state: 'Telangana', nearbySlugs: ['hyderabad', 'nanded', 'karimnagar'] },
+  { slug: 'karimnagar', name: 'Karimnagar', state: 'Telangana', nearbySlugs: ['hyderabad', 'warangal', 'nizamabad'] },
+  { slug: 'kurnool', name: 'Kurnool', state: 'Andhra Pradesh', nearbySlugs: ['hyderabad', 'bengaluru', 'vijayawada'] },
+  { slug: 'vijayawada', name: 'Vijayawada', state: 'Andhra Pradesh', nearbySlugs: ['hyderabad', 'visakhapatnam', 'chennai'] },
+  { slug: 'visakhapatnam', name: 'Visakhapatnam', state: 'Andhra Pradesh', nearbySlugs: ['vijayawada', 'hyderabad', 'bhubaneswar'] },
+  { slug: 'mysuru', name: 'Mysuru', state: 'Karnataka', nearbySlugs: ['bengaluru', 'mangaluru', 'kozhikode'] },
+  { slug: 'mangaluru', name: 'Mangaluru', state: 'Karnataka', nearbySlugs: ['bengaluru', 'mysuru', 'kannur'] },
+  { slug: 'hubballi', name: 'Hubballi', state: 'Karnataka', nearbySlugs: ['belagavi', 'bengaluru', 'kalaburagi'] },
+  { slug: 'belagavi', name: 'Belagavi', state: 'Karnataka', nearbySlugs: ['kolhapur', 'hubballi', 'pune'] },
+  { slug: 'kalaburagi', name: 'Kalaburagi', state: 'Karnataka', nearbySlugs: ['solapur', 'hyderabad', 'hubballi'] },
+  { slug: 'coimbatore', name: 'Coimbatore', state: 'Tamil Nadu', nearbySlugs: ['chennai', 'madurai', 'kochi'] },
+  { slug: 'madurai', name: 'Madurai', state: 'Tamil Nadu', nearbySlugs: ['chennai', 'coimbatore', 'tiruchirappalli'] },
+  { slug: 'tiruchirappalli', name: 'Tiruchirappalli', state: 'Tamil Nadu', nearbySlugs: ['chennai', 'madurai', 'coimbatore'] },
 ];
 
 export const SEO_SECTS = [
@@ -201,9 +283,9 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
     metaDescription = `Find Deendar, practicing Muslim brides and grooms (Hafiz-e-Quran, Alim, Alima, Namazi families)${loc} on Nikah Qubool Halal Matrimony with strict Haya and photo privacy.`;
   } else if (intent === 'shadi') {
     const loc = city ? ` in ${city.name}, ${city.state}` : ' in India';
-    h1 = `Online Muslim Shadi & Free Verified Rishte${loc}`;
-    metaTitle = `Online Muslim Shadi & Free Muslim Rishte${loc} | Nikah Qubool`;
-    metaDescription = `Register free for Online Muslim Shadi & Pakiza Rishte${loc} on Nikah Qubool. Mobile OTP verified brides & grooms from Bareilly, UP, Delhi, Lucknow, Mumbai & all Indian cities.`;
+    h1 = `Online Muslim Shaadi, Matrimony & Verified Rishte${loc}`;
+    metaTitle = `Muslim Shaadi & Free Rishte${loc} | Nikah Qubool Matrimony`;
+    metaDescription = `Register free for Muslim Shaadi & verified rishte${loc} on Nikah Qubool™ (Nikah Qubool Matrimony Pvt. Ltd.). OTP & ID verified profiles across India with strict photo privacy.`;
   } else if (city && intent === 'brides') {
     h1 = `Muslim Brides in ${city.name}, ${city.state} – Verified Proposals`;
     metaTitle = `Muslim Brides in ${city.name} – OTP & ID Verified ${city.name} Muslim Girls Rishte | Nikah Qubool`;
@@ -214,16 +296,16 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
     metaDescription = `Connect with well-settled, verified Muslim grooms in ${city.name}, ${city.state} (Doctors, Engineers, Business, Govt Officers) on Nikah Qubool Halal Matrimony.`;
   } else if (city && intent === 'bureau') {
     h1 = `Best Muslim Marriage Bureau in ${city.name}, ${city.state} – Nikah Qubool`;
-    metaTitle = `Best Muslim Marriage Bureau in ${city.name} – Trusted Nikah Service | Nikah Qubool`;
-    metaDescription = `Looking for a trusted Muslim marriage bureau in ${city.name}? Nikah Qubool offers 100% OTP & selfie verified Muslim rishte in ${city.name} with zero broker commission and complete photo privacy.`;
+    metaTitle = `Muslim Marriage Bureau in ${city.name} | Verified Rishte – Nikah Qubool`;
+    metaDescription = `Looking for a trusted Muslim marriage bureau in ${city.name}? Nikah Qubool offers OTP & ID verified Muslim rishte & shaadi proposals in ${city.name} with zero broker fees.`;
   } else if (city && sect) {
     h1 = `${sect.name} Muslim Rishte in ${city.name}, ${city.state}`;
     metaTitle = `${sect.name} Rishte in ${city.name} – Verified ${sect.name} Matrimony | Nikah Qubool`;
     metaDescription = `Search OTP & ID verified ${sect.name} Muslim brides and grooms in ${city.name}, ${city.state} on Nikah Qubool. Private photo albums, selfie verification, and respectful family matchmaking.`;
   } else if (city) {
-    h1 = `${city.name} Muslim Matrimony – Verified Brides & Grooms in ${city.name}`;
-    metaTitle = `${city.name} Muslim Matrimony – Best Halal Muslim Rishte in ${city.name}, ${city.state} | Nikah Qubool`;
-    metaDescription = `Looking for verified Muslim rishte in ${city.name}, ${city.state}? Register free on Nikah Qubool for Sunni, Shia, Barelvi, Deobandi, Syed, Pathan & Ansari brides and grooms in ${city.name} with full photo privacy.`;
+    h1 = `${city.name} Muslim Matrimony, Shaadi & Marriage Bureau – Verified Rishte`;
+    metaTitle = `${city.name} Muslim Matrimony & Shaadi | Trusted Rishte in ${city.name}, ${city.state}`;
+    metaDescription = `Find verified Muslim shaadi, matrimony & marriage bureau rishte in ${city.name}, ${city.state} on Nikah Qubool™. Sunni, Shia, Syed, Pathan & Ansari profiles with photo privacy.`;
   } else if (prof) {
     h1 = `Muslim ${prof.name} Rishte & Matrimony Proposals in India`;
     metaTitle = `Muslim ${prof.name} Matrimony – Verified ${prof.name} Brides & Grooms | Nikah Qubool`;
@@ -245,7 +327,7 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
     : `Nikah Qubool is India's privacy-first Halal Muslim matrimony platform for ${prettyTitle}. Filter verified profiles by city, age, height, education, profession, sect, biradari, and religious practice while keeping your family's photos and contact details completely protected.`;
 
   const localDetailsParagraph = city?.slug === 'bareilly'
-    ? `Headquartered right in Civil Lines / Stadium Road, Bareilly (UP 243001), Nikah Qubool is Bareilly's #1 dedicated Muslim matrimony platform. ${areasText} Whether you are looking for Sunni, Barelvi, Deobandi, Syed, Pathan, Sheikh, Ansari, Qureshi, or educated doctor/engineer proposals from Bareilly and Rohilkhand, register free in 2 minutes to browse live verified matches.`
+    ? `Headquartered right at SA-15, Deen Dayal Puram, Bareilly (UP 243001), Nikah Qubool is Bareilly's #1 dedicated Muslim matrimony platform. ${areasText} Whether you are looking for Sunni, Barelvi, Deobandi, Syed, Pathan, Sheikh, Ansari, Qureshi, or educated doctor/engineer proposals from Bareilly and Rohilkhand, register free in 2 minutes to browse live verified matches.`
     : `${areasText} Create your free profile today to access live online matches, shortlist compatible proposals, request private photo access respectfully, and connect directly with verified families in ${cityName}.`;
 
   const keywords = Array.from(
@@ -257,6 +339,8 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
       city ? `Muslim Brides in ${city.name}` : 'Muslim Brides India',
       city ? `Muslim Grooms in ${city.name}` : 'Muslim Grooms India',
       city ? `${city.name} Nikah Bureau` : 'Halal Nikah India',
+      city ? `${city.name} Marriage Bureau` : 'Muslim Marriage Bureau India',
+      city ? `${city.name} Muslim Shaadi` : 'Muslim Shaadi India',
       sect ? `${sect.name} Matrimony ${cityName}` : 'Syed Pathan Ansari Rishte',
       prof ? `Muslim ${prof.name} Matrimony` : 'Nikah Qubool Matrimony',
       'Bareilly Muslim Matrimony',

@@ -6,7 +6,8 @@ import {
   X, Loader2, Sparkles, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchBoostStatusApi, applyProfileBoostApi, fetchBoostPlansApi } from '@/lib/api';
+import { fetchBoostStatusApi, fetchBoostPlansApi } from '@/lib/api';
+import { launchGatewayCheckout } from '@/lib/paymentCheckout';
 import { getAuthToken } from '@/lib/auth';
 import { IST_TIME_ZONE } from '@/lib/dateUtils';
 import { toast } from 'sonner';
@@ -89,24 +90,39 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
 
   const handleBuyNow = async () => {
     const token = getAuthToken();
+    if (!token) {
+      toast.error("Please login again to purchase Profile Boost.", { id: 'nq-toast' });
+      return;
+    }
     setLoading(true);
     try {
-      const res = await applyProfileBoostApi(selectedPlan.hours, selectedPlan.cost, token);
-      if (res.success) {
-        toast.success(res.message || "🚀 Profile Boosted Successfully!", { id: 'nq-toast' });
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("boost_updated", { detail: res.data }));
-        }
+      const checkoutRes = await launchGatewayCheckout({
+        purpose: 'BOOST',
+        boostHours: selectedPlan.hours,
+        costINR: selectedPlan.cost,
+        token,
+      });
+
+      if (checkoutRes.status === 'REDIRECTING') {
+        toast.info(checkoutRes.message, { id: 'nq-toast' });
+        return;
+      }
+
+      if (checkoutRes.success && checkoutRes.status === 'SUCCESS') {
+        toast.success(checkoutRes.message || "🚀 Profile Boosted Successfully!", { id: 'nq-toast' });
         await loadStatus();
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("boost_updated", { detail: checkoutRes.completion || { isBoosted: true } }));
+        }
         if (onBoostSuccess) onBoostSuccess();
         setTimeout(() => {
           onClose();
         }, 1200);
       } else {
-        toast.error(res.message || "Failed to activate boost.", { id: 'nq-toast' });
+        toast.error(checkoutRes.message || `Boost ${checkoutRes.status}: Payment not completed.`, { id: 'nq-toast' });
       }
-    } catch (err: any) {
-      toast.error("Failed to activate boost.", { id: 'nq-toast' });
+    } catch {
+      toast.error("Failed to start boost checkout.", { id: 'nq-toast' });
     } finally {
       setLoading(false);
     }

@@ -671,7 +671,7 @@ export default function MyProfilePage() {
               <CreditCard size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
               <div className="text-left">
                 <span className="text-sm font-semibold text-slate-800 block">Billing &amp; Receipts</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Active membership &amp; GST invoices</span>
+                <span className="text-[11px] text-slate-400 block font-medium">Active membership &amp; payment receipts</span>
               </div>
             </div>
             <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />

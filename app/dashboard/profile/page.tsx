@@ -48,6 +48,10 @@ export default function ProfileDetailPage() {
   const [preferences, setPreferences] = useState<any>(null);
   const [masterStates, setMasterStates] = useState<any[]>([]);
   const [masterCities, setMasterCities] = useState<any[]>([]);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState('Fake / Impersonation Profile');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
 
   useEffect(() => {
     fetchMasterDataApi('STATES').then(res => {
@@ -492,18 +496,24 @@ export default function ProfileDetailPage() {
 
   const handleReportUser = async (e?: React.MouseEvent) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
+    setShowThreeDotMenu(false);
+    setReportReason('Fake / Impersonation Profile');
+    setReportDetails('');
+    setShowReportModal(true);
+  };
 
+  const handleSubmitReport = async () => {
     const token = getToken();
     const targetId = Number(profileData?.userId || profileData?.UserId || 0);
     if (!targetId || targetId <= 0) return;
 
-    setActionLoading(true);
-    const res = await reportUserApiCall(targetId, token, "Inappropriate Behavior");
-    setActionLoading(false);
-    setShowThreeDotMenu(false);
-    toast.dismiss();
+    setReportSubmitting(true);
+    const res = await reportUserApiCall(targetId, token, reportReason, reportDetails, 'PROFILE');
+    setReportSubmitting(false);
 
     if (res.success) {
+      setShowReportModal(false);
+      toast.success(res.message || "Report submitted! Our moderation team will review it.", { id: 'nq-toast' });
     } else {
       toast.error(res.message || "Failed to report user.", { id: 'nq-toast' });
     }
@@ -2572,6 +2582,98 @@ export default function ProfileDetailPage() {
           currentUser={currentUserData}
           targetProfile={profileData}
         />
+      )}
+
+      {/* 🚩 REPORT PROFILE MODAL (Saved to Admin Moderation Queue) */}
+      {showReportModal && (
+        <div className="fixed inset-0 z-[10000] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => !reportSubmitting && setShowReportModal(false)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-full bg-rose-50 text-[#E21E5B] flex items-center justify-center">
+                  <Flag size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Report Profile</h3>
+                  <p className="text-[11px] text-slate-500">Confidential moderation inquiry ({fullName})</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={reportSubmitting}
+                onClick={() => setShowReportModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-700 block">Select Reason</label>
+              <div className="grid grid-cols-1 gap-1.5 max-h-52 overflow-y-auto pr-1">
+                {[
+                  'Fake / Impersonation Profile',
+                  'Financial Scam / Asking for Money',
+                  'Dowry (Jahez) Demand',
+                  'Harassment / Inappropriate Messages',
+                  'Already Married / Hidden Marital Status',
+                  'Stolen or Misleading Photos',
+                  'Underage Suspect (< 18/21 yrs)',
+                  'Other Concern',
+                ].map((reasonOpt) => (
+                  <label
+                    key={reasonOpt}
+                    className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${
+                      reportReason === reasonOpt
+                        ? 'border-[#E21E5B] bg-rose-50/70 text-[#E21E5B]'
+                        : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="reportReason"
+                      checked={reportReason === reasonOpt}
+                      onChange={() => setReportReason(reasonOpt)}
+                      className="accent-[#E21E5B]"
+                    />
+                    <span>{reasonOpt}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 block">Additional Details (Optional)</label>
+              <textarea
+                rows={3}
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                placeholder="Share what happened so our moderation team can investigate faster..."
+                className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 outline-none focus:border-[#E21E5B] focus:bg-white"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={reportSubmitting}
+                onClick={() => setShowReportModal(false)}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={reportSubmitting}
+                onClick={handleSubmitReport}
+                className="px-5 py-2.5 rounded-xl bg-[#E21E5B] hover:bg-[#C2185B] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60"
+              >
+                {reportSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Flag size={14} />}
+                <span>{reportSubmitting ? 'Submitting...' : 'Submit Report'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

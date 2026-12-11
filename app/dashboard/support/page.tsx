@@ -83,8 +83,8 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
   },
   {
     id: 'vip-plans',
-    title: 'Plans & GST Receipts',
-    tagline: 'VIP benefits, contact unlocks & tax invoices',
+    title: 'Plans & Payment Receipts',
+    tagline: 'VIP benefits, contact unlocks & billing receipts',
     icon: Crown,
     topics: [
       {
@@ -105,9 +105,9 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
       },
       {
         id: 'gst-tax-invoice-receipt',
-        title: 'Downloading your GST tax receipt',
+        title: 'Downloading your payment receipt',
         solution:
-          'Go to Billing & Receipts from My Profile and tap the Receipt button on any plan card to open a print/PDF-ready GST invoice.',
+          'Go to Billing & Receipts from My Profile and tap the Receipt button on any plan card to open a print/PDF-ready payment receipt.',
         actionText: 'Open Billing & Receipts',
         actionUrl: '/dashboard/payment-info',
       },
@@ -305,7 +305,7 @@ export default function HelpAndSupportPage() {
     if (!url) return;
     if (url === 'whatsapp') {
       window.open(
-        'https://wa.me/918055990011?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account.',
+        'https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account.',
         '_blank'
       );
       return;
@@ -554,7 +554,7 @@ export default function HelpAndSupportPage() {
               {/* Quick Direct Channels */}
               <div className="grid grid-cols-2 gap-2.5">
                 <a
-                  href="https://wa.me/918055990011?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
+                  href="https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-emerald-300 transition flex items-center gap-3 group"
@@ -573,7 +573,7 @@ export default function HelpAndSupportPage() {
                 </a>
 
                 <a
-                  href="tel:+918055990011"
+                  href="tel:+918445220256"
                   className="p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-rose-300 transition flex items-center gap-3 group"
                 >
                   <div className="w-9 h-9 rounded-full bg-rose-50 text-[#d91b5c] flex items-center justify-center shrink-0">
@@ -701,7 +701,7 @@ export default function HelpAndSupportPage() {
 
               <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
                 <a
-                  href="https://wa.me/918055990011?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
+                  href="https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
@@ -712,14 +712,14 @@ export default function HelpAndSupportPage() {
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">WhatsApp Advisory</span>
-                      <span className="text-[11px] text-slate-400 block">+91 805 599 0011</span>
+                      <span className="text-[11px] text-slate-400 block">+91 84452 20256</span>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </a>
 
                 <a
-                  href="tel:+918055990011"
+                  href="tel:+918445220256"
                   className="px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
                 >
                   <div className="flex items-center gap-3">

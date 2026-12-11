@@ -49,7 +49,7 @@ export default function Footer() {
               </div>
             </div>
 
-            {/* Trust Badges */}
+            {/* Trust Badges & Official LinkedIn */}
             <div className="pt-1 flex flex-wrap gap-2 text-[11px] font-bold text-slate-700">
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-rose-200/90 shadow-2xs">
                 <ShieldCheck size={12} className="text-emerald-600" />
@@ -59,6 +59,15 @@ export default function Footer() {
                 <Lock size={12} className="text-[#d91b5c]" />
                 <span>Photo Privacy Control</span>
               </span>
+              <a
+                href="https://www.linkedin.com/company/nikahqubool"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white hover:bg-blue-50 border border-blue-200/90 text-[#0A66C2] shadow-2xs transition-colors"
+              >
+                <span>LinkedIn Official</span>
+                <ArrowUpRight size={12} />
+              </a>
             </div>
           </div>
 
@@ -205,7 +214,7 @@ export default function Footer() {
               Muslim Matrimony by City (Bareilly &amp; Pan-India)
             </span>
             <Link href="/matrimony" className="text-[11px] font-bold text-[#d91b5c] hover:underline">
-              Explore All 50+ Cities &rarr;
+              Explore All 110+ Cities &rarr;
             </Link>
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-600 font-medium">
@@ -254,13 +263,13 @@ export default function Footer() {
         {/* ⚖️ MEITY & STATUTORY ANTI-DOWRY / INTERMEDIARY DISCLAIMER */}
         <div className="mt-6 p-4 rounded-2xl bg-white/80 border border-rose-200/80 text-[11px] text-slate-600 leading-relaxed text-center sm:text-left">
           <strong className="text-slate-800">Statutory Notice (IT Act, 2000 &amp; MeitY Advisory):</strong>{' '}
-          Nikah Qubool™ (Nikah Qubool Matrimony Private Limited) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in).
+          Nikah Qubool™ (<strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Registered Office: SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in).
         </div>
 
         {/* BOTTOM COPYRIGHT & COMPLIANCE BAR */}
         <div className="mt-8 pt-6 border-t border-rose-200/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-slate-600">
           <p>
-            © 2026 Nikah Qubool™ (Nikah Qubool Matrimony Private Limited). All Rights Reserved.
+            © 2026 Nikah Qubool™ (Nikah Qubool Matrimony Private Limited &bull; CIN: U96091UP2026PTC255730). All Rights Reserved.
           </p>
           <div className="flex items-center gap-4 text-[11px]">
             <span className="flex items-center gap-1 text-slate-700 font-bold">

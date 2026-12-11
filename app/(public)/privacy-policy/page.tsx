@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed">
-            Effective Date: January 1, 2026 &bull; Last Updated: December 2026 &bull; Applicable to <strong>nikahqubool.in</strong> and all official Nikah Qubool web/mobile applications operated by <strong>Nikah Qubool Matrimony Private Limited</strong>.
+            Effective Date: December 8, 2026 &bull; Applicable to <strong>nikahqubool.in</strong> and all official Nikah Qubool web/mobile applications operated by <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>).
           </p>
         </header>
 
@@ -68,26 +68,26 @@ export default function PrivacyPolicyPage() {
               1. Introduction &amp; Statutory Compliance
             </h2>
             <p>
-              <strong>Nikah Qubool™</strong> (operated by <strong>Nikah Qubool Matrimony Private Limited</strong>, &ldquo;Nikah Qubool&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), operated by <strong>Nikah Qubool Matrimony Private Limited</strong> (Bareilly, Uttar Pradesh, India), is deeply committed to protecting the dignity, modesty, and personal data of every individual and family registering on our platform. This Privacy Policy is published in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong>, and the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> of India.
+              <strong>Nikah Qubool™</strong> (operated by <strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Bareilly, Uttar Pradesh, India — hereinafter &ldquo;Nikah Qubool&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is deeply committed to protecting the dignity, modesty, and personal data of every individual and family registering on our platform. This Privacy Policy is published in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong>, the <strong>Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021</strong>, the <strong>MeitY Matrimonial Websites Advisory (2016)</strong>, and the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> of India.
             </p>
             <p>
-              By creating an account, browsing profiles, uploading photographs, or using our messaging and subscription features, you expressly consent to the collection, processing, and safeguarding of your information as described in this Privacy Policy.
+              By creating an account, ticking the registration consent checkbox, logging in via SMS OTP, browsing profiles, uploading media, or using our messaging and subscription features, you expressly consent to the collection, processing, and safeguarding of your information strictly for bona fide Muslim matrimonial matchmaking as described in this Privacy Policy.
             </p>
           </section>
 
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              2. Information We Collect
+              2. Information We Collect (Verified System Scope)
             </h2>
-            <p>To deliver accurate, verified Muslim matchmaking services, we collect the following categories of information:</p>
+            <p>To deliver accurate, verified Muslim matchmaking services, we collect only the following categories of information directly supported by our platform:</p>
             <ul className="list-disc pl-5 space-y-2">
-              <li><strong>Account &amp; Contact Information:</strong> Full name, mobile number (verified via SMS OTP), email address, gender, date of birth, and account creator role (Self, Parent, Sibling, or Relative).</li>
-              <li><strong>Matrimonial Biodata &amp; Preferences:</strong> Marital status, height, city, state, sect (Sunni, Shia, Hanafi, Barelvi, Deobandi, Ahl-e-Hadees, etc.), biradari/caste, mother tongue, education, profession, annual income bracket, family background (father/mother occupation, siblings, native place), religious practice (Namaz, Quran, Roza, Zakat, Hajj/Umrah), lifestyle details, and partner expectations.</li>
-              <li><strong>Photographs &amp; Media:</strong> Up to 4 profile photographs (1 Main Photo + 3 Additional Gallery Photos) uploaded by you and stored on encrypted cloud object storage (Cloudflare R2).</li>
-              <li><strong>Identity &amp; Selfie Verification Data:</strong> Optional live selfie image (processed via automated facial comparison to confirm profile authenticity) and optional Government ID proof (Masked Aadhaar [first 8 digits hidden], Passport, PAN, or Driving Licence) submitted solely for manual/automated trust badge verification. <strong>Your Govt ID documents are strictly confidential and are NEVER displayed to any other member.</strong></li>
-              <li><strong>Platform Activity &amp; Communications:</strong> Proposals sent/received/accepted/declined/withdrawn, shortlisted profiles, profile visits, private photo access requests, contact unlocks, block/report records, and encrypted chat messages exchanged on our platform.</li>
-              <li><strong>Billing &amp; Transaction Records:</strong> Subscription plan selected, Razorpay/Cashfree transaction ID, payment status, invoice date, and amount paid. We <strong>never store</strong> your credit/debit card numbers, CVV, net-banking passwords, or UPI PINs.</li>
-              <li><strong>Technical &amp; Presence Metadata:</strong> Device type, browser version, IP address, authentication tokens, and real-time WebSocket connection status (used exclusively to show accurate Online / Last Seen indicators and prevent automated bot abuse).</li>
+              <li><strong>Account &amp; Registration Credentials:</strong> Full name, 10-digit Indian mobile number (verified via 6-digit DLT-registered SMS OTP), optional email address, gender, date of birth, and profile creator role (Self, Parent, Sibling, or Relative).</li>
+              <li><strong>Matrimonial Biodata, Family &amp; Guardian (Wali) Details:</strong> Marital status, height, weight, complexion, disability disclosure (optional), current city/state, native place, sect/maslak, biradari/caste, mother tongue, education &amp; college, employment sector, occupation, annual income bracket, family background (parents&apos; names/occupations, siblings, family type/values/status), optional Guardian (<em>Wali</em>) name, relation and contact number, optional WhatsApp number, religious practice (Namaz, Quran, Roza, Hijab/Beard, Zakat, Hajj/Umrah), lifestyle habits, hobbies, sports, music, languages known, and partner preferences.</li>
+              <li><strong>Photographs &amp; Voice Introductions:</strong> Up to 4 profile photographs (1 Main Photo + 3 Gallery Photos) and an optional short voice introduction audio clip uploaded by you and hosted on Cloudflare R2 cloud object storage.</li>
+              <li><strong>Selfie &amp; Government ID Verification Data:</strong> Optional live selfie image (validated for single-face authenticity and compared against your profile photos/duplicate-face index using AWS Rekognition in the <code>ap-south-1</code> Mumbai region to prevent impersonation and duplicate accounts) and optional Government ID proof (<strong>Masked Aadhaar [first 8 digits hidden]</strong>, <strong>Passport</strong>, <strong>Driving Licence</strong>, or <strong>Voter ID</strong>) stored privately in access-restricted cloud storage strictly for internal Admin Trust Badge review. <strong>Your selfie and Government ID documents are NEVER displayed publicly or shared with other members.</strong></li>
+              <li><strong>Platform Interactions &amp; Encrypted Chat:</strong> Proposals sent/received/accepted/declined/withdrawn, shortlisted profiles, profile visits, private photo access requests, contact unlock logs, block lists, push-notification device tokens (Firebase Cloud Messaging, when permitted), notification/stealth privacy preferences, and direct chat messages encrypted at rest using <strong>AES-256-CBC</strong>.</li>
+              <li><strong>Billing &amp; Transaction Records:</strong> Selected VIP Membership plan or Profile Boost duration, promo code applied, transaction/order reference ID, payment status, billed amount (INR), validity dates, and contact unlock usage. We <strong>never collect or store</strong> your debit/credit card numbers, CVV, net-banking passwords, or UPI PINs.</li>
+              <li><strong>Technical, Presence &amp; Legal Audit Metadata:</strong> Device browser User-Agent, IP address, JWT authentication sessions, real-time SignalR WebSocket presence state (<code>Online / Last Seen</code>, hideable via Stealth Mode), and mandatory <strong>Legal Consent Audit Logs</strong> (recording OTP requests, registration/login timestamps, IP address, User-Agent, and consent version under MeitY compliance guidelines).</li>
             </ul>
           </section>
 
@@ -96,12 +96,12 @@ export default function PrivacyPolicyPage() {
               3. How We Use Your Personal Data
             </h2>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>Creating and displaying your matrimonial profile to eligible opposite-gender members matching legal marriage age and preference criteria.</li>
-              <li>Authenticating logins securely via OTP and preventing duplicate, fake, underage, or fraudulent accounts.</li>
-              <li>Delivering real-time notifications for incoming proposals, accepted connections, private photo requests, profile visitors, contact views, and direct messages.</li>
-              <li>Enforcing your custom privacy preferences (Photo Lock, Private Album Requests, Block list, and Profile Pause).</li>
-              <li>Processing VIP membership upgrades, contact view credits, profile boosts, and automated digital invoices.</li>
-              <li>Investigating reported profiles, enforcing community safety rules, and complying with lawful requests from Indian law enforcement or judicial authorities when legally mandated.</li>
+              <li>Creating and displaying your matrimonial profile to eligible opposite-gender members matching legal marriage age and search/incoming preference filters.</li>
+              <li>Authenticating logins securely via SMS OTP and detecting underage, screenshot-based, duplicate, or impersonated accounts.</li>
+              <li>Delivering real-time in-app, WebSocket, SMS (transactional DLT alerts), and optional mobile/browser push notifications for proposals, photo requests, contact views, and direct chat messages.</li>
+              <li>Enforcing your chosen Photo Privacy tier, Stealth Mode (hiding online/last-seen indicator), Incoming Interest Filters, Block list, and Profile Pause state.</li>
+              <li>Provisioning VIP memberships, contact view credits, Profile Boost placements, and downloadable digital payment receipts under <em>My Profile &rarr; Payment Info</em>.</li>
+              <li>Preserving IP and consent audit trails and complying with valid court orders, police/cybercrime notices, or statutory obligations under Indian law.</li>
             </ul>
           </section>
 
@@ -109,35 +109,36 @@ export default function PrivacyPolicyPage() {
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
               4. Photo Privacy, Contact Protection &amp; Visibility Controls
             </h2>
-            <p>Nikah Qubool gives members industry-leading control over sensitive visibility:</p>
+            <p>Nikah Qubool gives members granular control over profile and contact exposure:</p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Public Visibility:</strong> Photos are visible to logged-in opposite-gender members.</li>
-              <li><strong>VIP / Premium Members Only:</strong> Photos remain blurred for free members and visible only to verified paid VIP members.</li>
-              <li><strong>Approved Requests Only (Private Album):</strong> Your photos stay strictly blurred until another member sends a Photo Access Request and you explicitly click <strong>Allow</strong> inside your Activity Center. You may deny or reconsider requests at any time.</li>
-              <li><strong>Contact Number Shield:</strong> Registered mobile numbers are masked by default and can only be viewed by eligible VIP members within their verified contact quota, and every contact unlock is logged transparently in your <em>Activity &rarr; Contacts &rarr; Viewed Yours</em> tab.</li>
-              <li><strong>Instant Blocking:</strong> Blocking a member immediately hides your profile from them, prevents messaging and proposals, and removes them from active feeds. You can review or unblock members anytime from <em>Proposals &rarr; Blocked</em> or <em>Account Settings</em>.</li>
+              <li><strong>All Members:</strong> Profile photos are visible to logged-in opposite-gender members.</li>
+              <li><strong>VIP / Premium Members Only:</strong> Profile photos remain blurred for free members and visible only to active paid VIP members.</li>
+              <li><strong>Approved Requests Only (Private Album):</strong> Your photos stay strictly blurred until another member sends a Photo Access Request and you explicitly tap <strong>Allow</strong> inside your Activity Center. You may deny or manage access at any time.</li>
+              <li><strong>Contact Number Access Controls &amp; Audit Log:</strong> Registered mobile numbers are hidden by default and unlocked only according to your Privacy Settings (VIP quota unlock, accepted proposals only, or private manual sharing in chat). Every contact unlock is logged transparently in <em>Activity &rarr; Contacts &rarr; Viewed Yours</em>.</li>
+              <li><strong>Incoming Interest Filters, Stealth Mode &amp; Blocking:</strong> Filter out unwanted proposals by age, marital status, income, education, sect, height, state, or religious practice; enable Stealth Mode to hide your online/last-seen status; or instantly Block members from Profile Detail or Chat (manage anytime in <em>Settings</em>).</li>
             </ul>
           </section>
 
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              5. Data Storage, Encryption &amp; Security Measures
+              5. Data Storage, Encryption &amp; Security Practices
             </h2>
             <p>
-              We implement layered technical and organizational safeguards including 256-bit HTTPS/TLS encryption for all data in transit, JWT-signed authenticated APIs and SignalR WebSockets, parameterized database queries to prevent SQL injection, segregated cloud media storage (Cloudflare R2), and strict role-based access controls for administrative staff. While we adopt strong security practices, no internet transmission is 100% immune to external threats, and members are advised never to share OTPs, bank credentials, or sensitive financial documents over chat.
+              Under Section 43A of the IT Act, 2000 and SPDI Rules, 2011, we enforce 256-bit HTTPS/TLS encryption for all data in transit, JWT-signed API and SignalR WebSocket authentication, rate-limited OTP endpoints, parameterized stored-procedure database queries (PostgreSQL), AES-256-CBC encryption-at-rest for chat messages, and segregated Cloudflare R2 cloud media storage. While we apply strict safeguards, no internet transmission is 100% immune to external risks; members must never share OTPs, bank credentials, or confidential financial details over chat.
             </p>
           </section>
 
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              6. Data Sharing &amp; Third-Party Service Providers
+              6. Data Sharing &amp; Vetted Infrastructure Processors
             </h2>
-            <p>We do <strong>not</strong> sell or monetize your personal data to advertisers or third-party data brokers. Limited data is shared strictly with vetted infrastructure processors necessary to operate Nikah Qubool:</p>
+            <p>We <strong>never</strong> sell, rent, or trade member phone numbers, emails, or biodata to advertisers or third-party data brokers. Limited data is processed strictly through essential infrastructure providers:</p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Payment Gateways (Razorpay / Cashfree):</strong> For PCI-DSS compliant payment processing and refund settlements.</li>
-              <li><strong>SMS &amp; Communication Gateways (Fast2SMS / Email Providers):</strong> Solely for delivering login OTPs and transactional receipts.</li>
-              <li><strong>Cloud Media &amp; Verification Infrastructure (Cloudflare R2 / Face Match APIs):</strong> Exclusively for secure image hosting and automated selfie authenticity verification.</li>
-              <li><strong>Legal Compliance:</strong> Where required by valid court order, police cybercrime notice, or statutory obligation under Indian law.</li>
+              <li><strong>SMS OTP &amp; Transactional Alert Gateway (Fast2SMS DLT):</strong> Strictly for delivering OTPs and account/subscription alerts to Indian mobile numbers.</li>
+              <li><strong>Cloud Media &amp; Facial Authenticity Infrastructure (Cloudflare R2 &amp; AWS Rekognition <code>ap-south-1</code> Mumbai):</strong> Exclusively for image/voice hosting, duplicate-face prevention, and selfie-to-profile verification.</li>
+              <li><strong>Authorized Payment Gateways:</strong> RBI-compliant, PCI-DSS certified Indian payment gateway partners configured for checkout processing and eligible refund settlements.</li>
+              <li><strong>Push Notification Delivery (Firebase Cloud Messaging):</strong> Delivering real-time match/chat notifications solely to devices you register.</li>
+              <li><strong>Indian Law Enforcement &amp; Judicial Authorities:</strong> Disclosed only when mandated by valid court order, Section 69B IT Act direction, BNSS/CrPC notice, or Cybercrime portal inquiry.</li>
             </ul>
           </section>
 
@@ -146,46 +147,48 @@ export default function PrivacyPolicyPage() {
               7. Cookies, Local Storage &amp; Session Caching
             </h2>
             <p>
-              Nikah Qubool uses essential authentication cookies and browser local/session storage solely to keep you securely signed in, remember your search filters and unread notification read-states, and deliver instant page loading without lag. We do not deploy invasive third-party cross-site advertising trackers inside member dashboards.
+              Nikah Qubool uses essential authentication tokens, HTTP cookies, and browser local/session storage strictly to keep you signed in securely, preserve your search filters and unread notification counts, and speed up page loads. We do not deploy invasive third-party advertising trackers inside member dashboards.
             </p>
           </section>
 
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              8. Your Rights: Access, Correction, Pause &amp; Permanent Deletion
+              8. Data Retention, Consent Withdrawal &amp; Your DPDP Act 2023 Rights
             </h2>
-            <p>Under the DPDP Act 2023 and Nikah Qubool&apos;s user-first controls, you have full rights to:</p>
+            <p>Under the Digital Personal Data Protection Act, 2023 (Sections 6, 11–13), you have full rights over your personal data:</p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Edit &amp; Correct:</strong> Update your biodata, photos, partner preferences, or registered mobile number anytime from <em>Edit Profile</em>.</li>
-              <li><strong>Pause Account:</strong> Temporarily hide your profile from all searches and dashboards via <em>Account Settings &rarr; Pause Profile</em> without losing your data; simply sign back in to reactivate.</li>
-              <li><strong>Permanent Deletion (Right to Erasure):</strong> Permanently delete your profile directly inside <em>Account Settings</em> (by typing <code>DELETE</code> to confirm) or by emailing <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a>. Upon deletion, your profile becomes immediately inaccessible to all users and personal data/photos are purged from active systems within 30 days, subject only to minimal billing/fraud logs required by Indian tax or cyber law.</li>
+              <li><strong>Right to Access &amp; Correction:</strong> Edit your biodata, partner preferences, photos, privacy settings, or registered mobile number anytime from <em>Edit Profile</em> or <em>Account Settings</em>.</li>
+              <li><strong>Profile Pause (Temporary Deactivation):</strong> Instantly hide your profile from search and discovery feeds via <em>Account Settings &rarr; Pause Profile</em>; signing in again restores active status.</li>
+              <li><strong>Self-Deletion &amp; Permanent Media/Database Erasure:</strong> Using <em>Account Settings &rarr; Delete Account</em> (typing <code>DELETE</code> to confirm) <strong>immediately marks your account as Deleted, removes you from all member feeds and searches, and permanently blocks future sign-ins with that account</strong>. To request <strong>complete hard erasure</strong> of historical uploaded photos, selfies, Government ID files, or database records from backup/object storage (Right to Erasure / Consent Withdrawal), email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> from your registered details — our team completes hard purge requests within <strong>15–30 days</strong>.</li>
+              <li><strong>Right to Withdraw Consent &amp; Statutory Retention:</strong> You may withdraw consent at any time via account deletion or written notice to our Grievance Officer; withdrawing consent terminates platform matchmaking access. Please note that minimal legal audit logs (<code>user_legal_audit_logs</code>), payment transaction history, and cyber-safety/fraud logs are retained as required by the IT Act 2000, Companies Act 2013, and Indian tax/accounting statutes even after profile erasure.</li>
             </ul>
           </section>
 
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              9. Minimum Age &amp; Child Protection Policy
+              9. Minimum Legal Marriage Age &amp; Child Protection
             </h2>
             <p>
-              In strict compliance with Indian marriage laws, Nikah Qubool is strictly restricted to individuals who have attained the legal marriageable age in India (<strong>18 years or older for Brides</strong> and <strong>21 years or older for Grooms</strong>). We do not knowingly collect data from minors. Any profile suspected of belonging to a minor is terminated immediately upon detection or reporting.
+              In strict compliance with the <strong>Prohibition of Child Marriage Act, 2006</strong>, Nikah Qubool strictly prohibits registration by minors and restricts access exclusively to individuals who have completed <strong>18 years of age (Brides)</strong> and <strong>21 years of age (Grooms)</strong>. We do not knowingly collect or process data of minors; any suspected underage profile is blocked immediately upon detection or complaint.
             </p>
           </section>
 
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              10. Grievance Officer &amp; Contact Information
+              10. Grievance Officer &amp; IT Rules 2021 Redressal Desk
             </h2>
             <p>
-              In accordance with the Information Technology Act, 2000 and rules made thereunder, if you have any privacy concerns, data erasure requests, or complaints regarding misuse of your profile or photographs, please contact our designated Grievance Officer:
+              In accordance with Rule 3(2) of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and the DPDP Act, 2023, for privacy requests, data erasure, impersonation complaints, or non-consensual photo takedown notices, contact our designated Grievance Officer:
             </p>
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs sm:text-sm">
               <p className="font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck2 size={16} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat (Nikah Qubool Matrimony Private Limited)
+                <FileCheck2 size={16} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat (Founder &amp; CEO — Nikah Qubool Matrimony Private Limited)
               </p>
-              <p><strong>Office Address:</strong> Civil Lines / Stadium Road, Bareilly, Uttar Pradesh – 243001, India</p>
-              <p className="flex items-center gap-1.5"><Mail size={14} className="text-[#d91b5c]" /> <strong>Email:</strong> support@nikahqubool.in (Subject: &ldquo;Privacy / Grievance Request&rdquo;)</p>
+              <p><strong>CIN:</strong> U96091UP2026PTC255730</p>
+              <p><strong>Registered Office:</strong> SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India</p>
+              <p className="flex items-center gap-1.5"><Mail size={14} className="text-[#d91b5c]" /> <strong>Email:</strong> support@nikahqubool.in (Subject: &ldquo;Privacy / Grievance / Erasure Request&rdquo;)</p>
               <p className="flex items-center gap-1.5"><PhoneCall size={14} className="text-[#d91b5c]" /> <strong>Helpline:</strong> +91 84452 20256 (Mon – Sat, 10:00 AM – 7:00 PM IST)</p>
-              <p className="text-slate-500 text-xs pt-1">We acknowledge all formal grievances within 24–48 business hours and resolve them within 15 days as mandated by Indian IT Rules.</p>
+              <p className="text-slate-500 text-xs pt-1"><strong>Statutory Timelines:</strong> All grievances are acknowledged within <strong>24 hours</strong> and resolved within <strong>15 days</strong>. Complaints involving impersonation or morphed/non-consensual imagery are actioned on priority within <strong>24 hours</strong> of verification.</p>
             </div>
           </section>
 

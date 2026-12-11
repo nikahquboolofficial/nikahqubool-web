@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
-import { fetchActiveSubscriptionApi, fetchSubscriptionHistoryApi } from '@/lib/api';
+import { fetchActiveSubscriptionApi, fetchSubscriptionHistoryApi, fetchFullPaymentHistoryApi } from '@/lib/api';
 import { syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
 import { getAuthToken } from '@/lib/auth';
 import { formatISTDate } from '@/lib/dateUtils';
@@ -42,8 +42,9 @@ export default function PaymentInfoPage() {
 
     setLoading(true);
     try {
-      const [activeRes, historyRes] = await Promise.all([
+      const [activeRes, fullHistRes, historyRes] = await Promise.all([
         fetchActiveSubscriptionApi(token),
+        fetchFullPaymentHistoryApi(token),
         fetchSubscriptionHistoryApi(token)
       ]);
 
@@ -52,10 +53,11 @@ export default function PaymentInfoPage() {
         syncSubscriptionToStorage(activeRes.data);
       }
 
-      if (historyRes.success && historyRes.data) {
-        const list = Array.isArray(historyRes.data) ? historyRes.data : historyRes.data.history || [];
-        setHistory(list);
-      }
+      const fullList = fullHistRes?.success && Array.isArray(fullHistRes.data) ? fullHistRes.data : [];
+      const legacyList = historyRes?.success && historyRes.data
+        ? (Array.isArray(historyRes.data) ? historyRes.data : historyRes.data.history || [])
+        : [];
+      setHistory(fullList.length > 0 ? fullList : legacyList);
     } catch (err) {
       console.error("Failed to load payment history:", err);
     } finally {
@@ -72,12 +74,6 @@ export default function PaymentInfoPage() {
     const plan = item?.planName || item?.PlanName || activePlan?.planName || activePlan?.PlanName || 'VIP PREMIUM MEMBERSHIP';
     const rawAmount = item?.amountPaid ?? item?.AmountPaid ?? item?.amount ?? item?.Amount ?? item?.price ?? item?.Price;
     const amount = (rawAmount && Number(rawAmount) > 0) ? Number(rawAmount) : (plan.toUpperCase().includes('PLATINUM') || plan.toUpperCase().includes('DIAMOND') ? 4999 : plan.toUpperCase().includes('GOLD') ? 2999 : 1499);
-    
-    // Tax Calculation (18% GST Breakdown)
-    const baseAmount = Math.round(amount / 1.18);
-    const totalGst = amount - baseAmount;
-    const cgst = Math.round(totalGst / 2);
-    const sgst = totalGst - cgst;
 
     const rawTxn = item?.transactionId || item?.TransactionId || item?.orderId || item?.OrderId;
     const txnId = rawTxn || `TXN_${Math.floor(100000000 + Math.random() * 900000000)}`;
@@ -222,29 +218,25 @@ export default function PaymentInfoPage() {
             <div class="inner">
               <div class="header-row">
                 <div class="brand-left">
-                  <img class="brand-logo" src="${brandLogoUrl}" alt="Nikah Qubool Logo" />
-                  <div>
-                    <h1 class="brand-name">NIKAH QUBOOL™</h1>
-                    <p class="brand-tagline">Halal Muslim Matrimony</p>
-                  </div>
+                  <img class="brand-logo" src="${brandLogoUrl}" alt="Nikah Qubool Logo" style="height:52px;" />
                 </div>
                 <div class="inv-badge-wrap">
-                  <span class="tax-badge">✓ Tax Invoice &bull; Paid</span>
-                  <div class="inv-meta">Invoice: <strong>${invoiceNo}</strong></div>
+                  <span class="tax-badge">✓ Official Payment Receipt &bull; Paid</span>
+                  <div class="inv-meta">Receipt: <strong>${invoiceNo}</strong></div>
                   <div class="inv-meta">Date: ${formattedDate}</div>
                 </div>
               </div>
 
               <div class="company-info">
                 <div>
-                  <strong>Nikah Qubool™ Matrimonial Services</strong><br/>
-                  CIN: U72900DL2024PTC398210 | Regd. India<br/>
-                  402, Barakhamba Road, Connaught Place, New Delhi - 110001
+                  <strong>Nikah Qubool Matrimony Private Limited</strong><br/>
+                  CIN: U96091UP2026PTC255730 &bull; Incorporated in India<br/>
+                  SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh - 243001
                 </div>
                 <div style="text-align: right;">
-                  <strong>GSTIN: 07AABCN8899Q1ZX</strong><br/>
-                  SAC Code: <strong>998314</strong> (Matchmaking Services)<br/>
-                  support@nikahqubool.in | +91 805 599 0011
+                  <strong>Official Member Billing Desk</strong><br/>
+                  Website: https://nikahqubool.in<br/>
+                  support@nikahqubool.in | +91 84452 20256
                 </div>
               </div>
 
@@ -259,17 +251,16 @@ export default function PaymentInfoPage() {
                   <div class="card-lbl">Payment Summary</div>
                   <div class="card-val-name">₹${amount.toLocaleString('en-IN')} <span style="font-size:11px; font-weight:700; color:#047857;">(Paid)</span></div>
                   <div class="card-val-sub">Ref ID: <code>${txnId}</code></div>
-                  <div class="card-val-sub">Channel: Razorpay / UPI / Cards</div>
+                  <div class="card-val-sub">Channel: ${item?.gatewayCode || item?.GatewayCode || item?.paymentMethod || 'Authorized Indian Gateway'}</div>
                 </div>
               </div>
 
               <table>
                 <thead>
                   <tr>
-                    <th style="width: 52%;">Service Description</th>
-                    <th style="width: 18%; text-align:center;">SAC Code</th>
+                    <th style="width: 68%;">Service Description</th>
                     <th style="width: 12%; text-align:center;">Qty</th>
-                    <th style="width: 18%; text-align:right;">Taxable (INR)</th>
+                    <th style="width: 20%; text-align:right;">Amount (INR)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -278,23 +269,20 @@ export default function PaymentInfoPage() {
                       <strong>${plan.toUpperCase()}</strong><br/>
                       <span style="font-size:10.5px; color:#64748b;">Verified Contact Unlocks &bull; Unlimited Halal Chat &bull; VIP Privileges</span>
                     </td>
-                    <td style="text-align:center; color:#475569;">998314</td>
                     <td style="text-align:center;">1</td>
-                    <td>₹${baseAmount.toLocaleString('en-IN')}</td>
+                    <td>₹${amount.toLocaleString('en-IN')}</td>
                   </tr>
                 </tbody>
               </table>
 
               <div class="summary-box">
-                <div class="sum-row"><span>Taxable Subtotal</span><strong>₹${baseAmount.toLocaleString('en-IN')}</strong></div>
-                <div class="sum-row"><span>CGST (9.0%)</span><strong>₹${cgst.toLocaleString('en-IN')}</strong></div>
-                <div class="sum-row"><span>SGST (9.0%)</span><strong>₹${sgst.toLocaleString('en-IN')}</strong></div>
+                <div class="sum-row"><span>Plan Amount</span><strong>₹${amount.toLocaleString('en-IN')}</strong></div>
                 <div class="sum-row total"><span>Total Paid</span><span>₹${amount.toLocaleString('en-IN')}</span></div>
               </div>
 
               <div class="footer-row">
-                <div class="seal-badge">✓ Digitally Verified Official Receipt &mdash; Nikah Qubool™</div>
-                <div>Computer-generated GST invoice. No physical signature required.</div>
+                <div class="seal-badge">✓ Digitally Verified Official Receipt &mdash; Nikah Qubool Matrimony Pvt. Ltd.</div>
+                <div>Computer-generated payment receipt. No physical signature required.</div>
               </div>
             </div>
           </div>
@@ -397,7 +385,7 @@ export default function PaymentInfoPage() {
                 No Billing Records Yet
               </h2>
               <p className="text-xs text-slate-500 font-medium max-w-xs leading-relaxed">
-                Your active VIP plan details and downloadable GST tax receipts will appear here once you subscribe.
+                Your active VIP plan details and downloadable official payment receipts will appear here once you subscribe.
               </p>
               <button
                 type="button"
@@ -476,54 +464,66 @@ export default function PaymentInfoPage() {
                         ? 2999
                         : 1499);
                   const rawStatus = String(item?.paymentStatus || item?.PaymentStatus || item?.status || 'Paid');
-                  const statusLabel =
-                    rawStatus.toUpperCase() === 'SUCCESS' || rawStatus.toUpperCase() === 'COMPLETED'
-                      ? 'Paid'
-                      : rawStatus;
-                  const payMode = item?.paymentMethod || item?.PaymentMethod || 'Razorpay / Online';
+                  const upperStatus = rawStatus.toUpperCase();
+                  const isSuccessTxn = upperStatus === 'SUCCESS' || upperStatus === 'COMPLETED' || upperStatus === 'PAID';
+                  const statusLabel = isSuccessTxn ? 'Paid' : upperStatus;
+                  const statusColorCls = isSuccessTxn
+                    ? 'text-emerald-600'
+                    : upperStatus === 'CANCELLED' || upperStatus === 'PENDING' || upperStatus === 'INITIATED'
+                      ? 'text-amber-600'
+                      : 'text-rose-600';
+                  const payMode = item?.gatewayCode || item?.GatewayCode || item?.paymentMethod || item?.PaymentMethod || 'Online Checkout';
+                  const failReason = item?.failureReason || item?.FailureReason || '';
                   const paidDateStr = formatISTDate(rawDate);
                   const expDateStr = rawExp ? formatISTDate(rawExp) : '';
 
                   return (
                     <div
-                      key={item?.userSubId || item?.UserSubId || idx}
+                      key={item?.paymentTxnId || item?.PaymentTxnId || item?.userSubId || item?.UserSubId || idx}
                       className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
                     >
                       {/* Top row: Plan title + Blush Receipt Button */}
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="text-[15px] font-bold text-slate-900 truncate">{pName}</h3>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadInvoice(item)}
-                          className="px-3 py-1.5 rounded-lg bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[#E21E5B] text-[11px] font-extrabold tracking-wider uppercase inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95 shrink-0"
-                        >
-                          <FileText size={13} />
-                          <span>Receipt</span>
-                        </button>
+                        {isSuccessTxn && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadInvoice(item)}
+                            className="px-3 py-1.5 rounded-lg bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[#E21E5B] text-[11px] font-extrabold tracking-wider uppercase inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95 shrink-0"
+                          >
+                            <FileText size={13} />
+                            <span>Receipt</span>
+                          </button>
+                        )}
                       </div>
 
                       {/* Aligned Key-Value Metadata Rows */}
                       <div className="space-y-2.5 text-[13px]">
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400 font-medium">Amount Paid</span>
+                          <span className="text-slate-400 font-medium">Amount</span>
                           <span className="font-bold text-slate-800">INR {Number(rawAmt).toLocaleString('en-IN')}</span>
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-slate-400 font-medium">Status</span>
-                          <span className="font-bold text-emerald-600">{statusLabel}</span>
+                          <span className={`font-bold ${statusColorCls}`}>{statusLabel}</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400 font-medium">Payment Channel</span>
+                          <span className="text-slate-400 font-medium">Payment Gateway</span>
                           <span className="font-bold text-slate-700">{payMode}</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400 font-medium">Billed On</span>
+                          <span className="text-slate-400 font-medium">Date</span>
                           <span className="font-bold text-slate-700">{paidDateStr}</span>
                         </div>
-                        {expDateStr && (
+                        {expDateStr && isSuccessTxn && (
                           <div className="flex items-center justify-between">
                             <span className="text-slate-400 font-medium">Valid Until</span>
                             <span className="font-bold text-slate-700">{expDateStr}</span>
+                          </div>
+                        )}
+                        {failReason && !isSuccessTxn && (
+                          <div className="pt-2 border-t border-slate-100 text-[11px] text-rose-600 font-medium">
+                            {failReason}
                           </div>
                         )}
                       </div>

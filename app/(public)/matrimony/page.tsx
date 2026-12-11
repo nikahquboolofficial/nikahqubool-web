@@ -40,7 +40,7 @@ async function fetchLiveDynamicCities(): Promise<{ slug: string; name: string }[
   const extra: { slug: string; name: string }[] = [];
 
   try {
-    const res = await fetch(`${apiUrl}/Master/CITIES`, { next: { revalidate: 86400 } });
+    const res = await fetch(`${apiUrl}/Master/CITIES`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3500) });
     if (res.ok) {
       const json = await res.json();
       const list = Array.isArray(json) ? json : (json?.data || json?.Data || []);

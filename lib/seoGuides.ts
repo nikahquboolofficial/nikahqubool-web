@@ -36,7 +36,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
         heading: 'Why Traditional Marriage Brokers in Bareilly Are Being Replaced',
         paragraphs: [
           'For decades, Muslim families in Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, and Moradabad relied on local matchmakers or forwarded WhatsApp biodatas. While familiar, traditional brokers often charge steep commissions, share unverified biodatas, and circulate family photos across unknown groups without consent.',
-          'Nikah Qubool — headquartered right in Civil Lines / Stadium Road, Bareilly — brings modern verification and Islamic modesty (Haya) together so parents and candidates can directly explore verified proposals without middlemen.',
+          'Nikah Qubool — headquartered at SA-15, Deen Dayal Puram, Bareilly — brings modern verification and Islamic modesty (Haya) together so parents and candidates can directly explore verified proposals without middlemen.',
         ],
       },
       {

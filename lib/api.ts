@@ -4,7 +4,7 @@ import { clearAuthCookies, getAuthToken } from '@/lib/auth';
 
 export const API_BASE_URL = 
   (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"))
-    ? (process.env.NEXT_PUBLIC_API_URL || "https://api.nikahqubool.in/api")
+    ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5027/api")
     : (process.env.NEXT_PUBLIC_API_URL || "https://api.nikahqubool.in/api");
 // ⚡ Dynamic SignalR Hub URL
 
@@ -729,7 +729,13 @@ export const unblockUserApiCall = async (targetUserId: number, token: string | n
   }
 };
 
-export const reportUserApiCall = async (targetUserId: number, token: string | null | undefined, reason: string = 'Inappropriate Behavior') => {
+export const reportUserApiCall = async (
+  targetUserId: number,
+  token: string | null | undefined,
+  reason: string = 'Inappropriate Behavior',
+  details: string = '',
+  sourcePage: string = 'PROFILE'
+) => {
   if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token" };
 
   try {
@@ -739,7 +745,7 @@ export const reportUserApiCall = async (targetUserId: number, token: string | nu
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ targetUserId, reason })
+      body: JSON.stringify({ targetUserId, reason, details, sourcePage })
     });
 
     if (res.status === 401) {
@@ -747,9 +753,10 @@ export const reportUserApiCall = async (targetUserId: number, token: string | nu
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
-    return { 
-      success: Boolean(data.success ?? data.Success ?? true), 
-      message: data.message ?? data.Message ?? "Profile reported successfully." 
+    return {
+      success: Boolean(data.success ?? data.Success ?? false),
+      message: data.message ?? data.Message ?? "Profile reported successfully.",
+      reportId: data.reportId ?? data.ReportId ?? null,
     };
   } catch (error) {
     return { success: false, message: "Failed to connect to server." };
@@ -1405,16 +1412,6 @@ export const applyProfileBoostApi = async (hours: number = 24, cost: number = 79
     } catch {}
   }
 
-  const expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
-  const fallbackData = {
-    isBoosted: true,
-    boostHours: hours,
-    costINR: cost,
-    expiresAt: expiresAt,
-    boostExpiresAt: expiresAt,
-    remainingMinutes: hours * 60
-  };
-
   try {
     const res = await fetch(`${API_BASE_URL}/Subscription/apply-boost`, {
       method: "POST",
@@ -1427,36 +1424,178 @@ export const applyProfileBoostApi = async (hours: number = 24, cost: number = 79
     });
     const json = await res.json();
     if (json.success) {
-      const finalData = json.data || fallbackData;
-      if (typeof window !== "undefined") {
+      const finalData = json.data;
+      if (typeof window !== "undefined" && finalData) {
         localStorage.setItem("user_boost_status", JSON.stringify(finalData));
       }
       return {
         success: true,
-        message: "🚀 Profile boosted successfully! Your profile is now ranked #1 in daily matches.",
+        message: json.message || "🚀 Profile boosted successfully! Your profile is now ranked #1 in daily matches.",
         data: finalData
       };
     }
-  } catch (e) {}
-
-  // Seamless Save Fallback without payment gateway blocker
-  if (typeof window !== "undefined") {
-    localStorage.setItem("user_boost_status", JSON.stringify(fallbackData));
-    try {
-      const stored = localStorage.getItem("user_details");
-      if (stored) {
-        const u = JSON.parse(stored);
-        u.isBoosted = true;
-        u.boostExpiresAt = expiresAt;
-        localStorage.setItem("user_details", JSON.stringify(u));
-        localStorage.setItem("user_session", JSON.stringify(u));
-      }
-    } catch {}
+    return {
+      success: false,
+      message: json.message || "Payment is required before activating Profile Boost."
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: "Unable to verify boost payment. Please try again."
+    };
   }
+};
 
-  return {
-    success: true,
-    message: "🚀 Profile boosted successfully! Your profile is now ranked #1 in daily matches.",
-    data: fallbackData
-  };
+// ===========================================================================
+// 💳 DYNAMIC MULTI-GATEWAY PAYMENT APIs (Razorpay, Cashfree, PayU)
+// ===========================================================================
+
+export interface ActivePaymentGatewayInfo {
+  gatewayCode: 'RAZORPAY' | 'CASHFREE' | 'PAYU' | string;
+  displayName: string;
+  isDefault: boolean;
+  priorityOrder: number;
+  environment: string;
+}
+
+export const fetchActivePaymentGatewaysApi = async (): Promise<{
+  success: boolean;
+  hasActiveGateway: boolean;
+  defaultGateway?: string;
+  data: ActivePaymentGatewayInfo[];
+}> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/Payment/gateways`, { cache: 'no-store' });
+    const json = await res.json();
+    return {
+      success: Boolean(json?.success),
+      hasActiveGateway: Boolean(json?.hasActiveGateway),
+      defaultGateway: json?.defaultGateway,
+      data: Array.isArray(json?.data) ? json.data : [],
+    };
+  } catch {
+    return { success: false, hasActiveGateway: false, data: [] };
+  }
+};
+
+export const createPaymentOrderApi = async (
+  payload: {
+    purpose: 'SUBSCRIPTION' | 'BOOST';
+    planId?: number;
+    boostHours?: number;
+    costINR?: number;
+    promoCode?: string | null;
+    preferredGateway?: string | null;
+    frontendBaseUrl?: string;
+  },
+  token: string | null | undefined
+) => {
+  if (!token) return { success: false, isUnauthorized: true, message: 'Please login again.' };
+  try {
+    const res = await fetch(`${API_BASE_URL}/Payment/create-order`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 401) {
+      handleSilentSessionExpiry(token);
+      return { success: false, isUnauthorized: true, message: '' };
+    }
+    return await res.json();
+  } catch {
+    return { success: false, message: 'Could not reach payment server. Please check connection.' };
+  }
+};
+
+export const verifyPaymentApi = async (
+  payload: {
+    orderRef: string;
+    gatewayCode?: string;
+    gatewayOrderId?: string;
+    gatewayPaymentId?: string;
+    gatewaySignature?: string;
+  },
+  token: string | null | undefined
+) => {
+  if (!token) return { success: false, status: 'FAILED', message: 'Please login again.' };
+  try {
+    const res = await fetch(`${API_BASE_URL}/Payment/verify`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 401) {
+      handleSilentSessionExpiry(token);
+      return { success: false, status: 'FAILED', isUnauthorized: true, message: '' };
+    }
+    return await res.json();
+  } catch {
+    return { success: false, status: 'PENDING', message: 'Verification network timeout. Please check Payment Info.' };
+  }
+};
+
+export const markPaymentFailedApi = async (
+  payload: {
+    orderRef: string;
+    status: 'CANCELLED' | 'FAILED' | 'REJECTED';
+    reason?: string;
+    gatewayPaymentId?: string;
+  },
+  token: string | null | undefined
+) => {
+  if (!token) return { success: false };
+  try {
+    const res = await fetch(`${API_BASE_URL}/Payment/mark-failed`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return await res.json();
+  } catch {
+    return { success: false };
+  }
+};
+
+export const fetchPaymentStatusApi = async (orderRef: string, token: string | null | undefined) => {
+  if (!token) return { success: false, isUnauthorized: true, message: 'Please login again.' };
+  try {
+    const res = await fetch(`${API_BASE_URL}/Payment/status/${encodeURIComponent(orderRef)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (res.status === 401) {
+      handleSilentSessionExpiry(token);
+      return { success: false, isUnauthorized: true, message: '' };
+    }
+    return await res.json();
+  } catch {
+    return { success: false, message: 'Unable to check payment status.' };
+  }
+};
+
+export const fetchFullPaymentHistoryApi = async (token: string | null | undefined) => {
+  if (!token) return { success: false, isUnauthorized: true, data: [] };
+  try {
+    const res = await fetch(`${API_BASE_URL}/Payment/history`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (res.status === 401) {
+      handleSilentSessionExpiry(token);
+      return { success: false, isUnauthorized: true, data: [] };
+    }
+    const json = await res.json();
+    return { success: Boolean(json?.success), data: Array.isArray(json?.data) ? json.data : [] };
+  } catch {
+    return { success: false, data: [] };
+  }
 };

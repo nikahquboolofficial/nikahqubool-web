@@ -89,22 +89,32 @@ export default function ContactUsClient() {
                     <p className="font-bold text-slate-900">Registered Corporate Office</p>
                     <p className="text-slate-600 mt-0.5 leading-relaxed">
                       Nikah Qubool™ (Nikah Qubool Matrimony Private Limited)<br />
-                      Civil Lines / Stadium Road, Bareilly,<br />
+                      <span className="font-mono text-[11px] font-semibold text-slate-700">CIN: U96091UP2026PTC255730</span><br />
+                      SA-15, Deen Dayal Puram, Bareilly,<br />
                       Uttar Pradesh – 243001, India
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <a
                   href="https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Support%2C%20I%20need%20help%20with%20my%20profile."
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                  className="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   <MessageSquare size={15} />
-                  <span>Chat Instantly on WhatsApp</span>
+                  <span>WhatsApp Desk</span>
+                  <ExternalLink size={13} />
+                </a>
+                <a
+                  href="https://www.linkedin.com/company/nikahqubool"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 rounded-2xl bg-[#0A66C2] hover:bg-[#08539c] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                >
+                  <span>LinkedIn Page</span>
                   <ExternalLink size={13} />
                 </a>
               </div>

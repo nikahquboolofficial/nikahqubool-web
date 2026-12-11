@@ -89,8 +89,8 @@ export default function SafetyTipsPage() {
             },
             {
               icon: Flag,
-              title: '6. Use Instant Block & Report Tools',
-              body: 'If any member behaves rudely, makes dowry demands, uses suspicious photos, or pressures you after you decline, tap the 3-dot menu on their Profile or Chat window to Block & Report immediately. Our moderation team investigates every report confidentially.',
+              title: '6. Use Instant Block & Report Support',
+              body: 'If any member behaves rudely, makes dowry demands, uses suspicious photos, or pressures you after you decline, tap Block & Report from their Profile or Chat to sever contact immediately, and send urgent screenshots/evidence to support@nikahqubool.in for priority moderation action.',
             },
           ].map((card) => {
             const Icon = card.icon;
@@ -115,9 +115,9 @@ export default function SafetyTipsPage() {
             {[
               'Refuses video calls or family phone introductions repeatedly with excuses.',
               'Claims to be an NRI/Doctor/Businessman abroad and suddenly faces an "airport customs" or "bank freeze" emergency.',
-              'Pressures you into rapid emotional attachment within 24–48 hours.',
+              'Pressures you into rapid emotional attachment within 24–48 hours or hides existing marriage/children.',
               'Asks for dowry (Jahez), cash gifts, or expensive items directly or through relatives.',
-              'Profile details contradict what they say during calls (age, city, previous marriage, or job).',
+              'Profile details contradict what they say during calls (age, city, previous marriage, or job). For NRI matches, always verify passport, visa & overseas employment independently.',
               'Sends suspicious external links or asks you to install unknown APK / screen-sharing apps (AnyDesk / TeamViewer).',
             ].map((flag) => (
               <div key={flag} className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
@@ -131,20 +131,26 @@ export default function SafetyTipsPage() {
         {/* EMERGENCY CYBERCRIME & SAFETY DESK */}
         <section className="p-6 rounded-2xl bg-slate-950 text-white space-y-4">
           <h2 className="font-serif font-bold text-base sm:text-lg text-amber-300 flex items-center gap-2">
-            <PhoneCall size={18} /> Emergency Reporting &amp; Cybercrime Helplines (India)
+            <PhoneCall size={18} /> Emergency Reporting, Women&apos;s Safety &amp; Cybercrime Helplines (India)
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-300">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <p className="font-bold text-white">Nikah Qubool Safety &amp; Trust Desk</p>
+              <p className="font-bold text-white">Nikah Qubool Grievance Desk</p>
               <p>Helpline / WhatsApp: <strong className="text-rose-300">+91 84452 20256</strong></p>
               <p>Email: <strong className="text-rose-300">support@nikahqubool.in</strong></p>
-              <p className="text-[11px] text-slate-400">Mon – Sat, 10:00 AM – 7:00 PM IST</p>
+              <p className="text-[11px] text-slate-400">24h priority takedown for impersonation or morphed photos</p>
             </div>
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
-              <p className="font-bold text-white">National Cyber Crime Portal (Govt. of India)</p>
+              <p className="font-bold text-white">National Cyber Crime Portal</p>
               <p>24×7 Toll-Free Helpline: <strong className="text-emerald-300">1930</strong></p>
-              <p>Official Website: <strong className="text-emerald-300">cybercrime.gov.in</strong></p>
-              <p className="text-[11px] text-slate-400">Report financial fraud or online harassment immediately</p>
+              <p>Portal: <strong className="text-emerald-300">cybercrime.gov.in</strong></p>
+              <p className="text-[11px] text-slate-400">Report financial scams, blackmail, or fake profiles immediately</p>
+            </div>
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
+              <p className="font-bold text-white">Women &amp; Police Helplines</p>
+              <p>Women Helpline: <strong className="text-amber-300">181 / 1091</strong></p>
+              <p>Emergency Police: <strong className="text-amber-300">112</strong></p>
+              <p className="text-[11px] text-slate-400">24×7 Govt. of India emergency protection &amp; legal assistance</p>
             </div>
           </div>
           <div className="pt-1 flex flex-wrap gap-3">

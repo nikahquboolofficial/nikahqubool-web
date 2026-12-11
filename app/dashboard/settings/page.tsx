@@ -1510,7 +1510,7 @@ function SettingsContent() {
                   {
                     icon: CreditCard,
                     title: 'Billing & Receipts',
-                    sub: 'Active plan & GST tax receipts',
+                    sub: 'Active plan & payment receipts',
                     action: () => router.push('/dashboard/payment-info'),
                   },
                   {

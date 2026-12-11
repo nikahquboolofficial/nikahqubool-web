@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { convertHeicIfNeeded } from '@/lib/heicConvert';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -45,6 +46,7 @@ const MONTHS = [
 
 // Client-side image compression supporting all image types safely
 const compressPhoto = async (file: File): Promise<File> => {
+  try { file = await convertHeicIfNeeded(file); } catch (e) { console.error('HEIC convert failed', e); }
   return new Promise((resolve) => {
     try {
       const reader = new FileReader();

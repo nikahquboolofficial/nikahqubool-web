@@ -5,7 +5,7 @@ import ContactUsClient from '@/components/public/ContactUsClient';
 export const metadata: Metadata = {
   title: 'Contact Us – Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
   description:
-    'Contact Nikah Qubool Matrimony ( Civil Lines / Stadium Road, Bareilly, UP 243001). Helpline & WhatsApp: +91 84452 20256 | Email: support@nikahqubool.in.',
+    'Contact Nikah Qubool Matrimony (SA-15, Deen Dayal Puram, Bareilly, UP 243001). Helpline & WhatsApp: +91 84452 20256 | Email: support@nikahqubool.in.',
   keywords: [
     'Contact Nikah Qubool',
     'Nikah Qubool Bareilly Office',
@@ -34,13 +34,19 @@ export default function ContactUsPage() {
       '@type': 'LocalBusiness',
       name: 'Nikah Qubool™',
       legalName: 'Nikah Qubool Matrimony Private Limited',
+      identifier: {
+        '@type': 'PropertyValue',
+        name: 'Corporate Identity Number (CIN)',
+        value: 'U96091UP2026PTC255730',
+      },
             url: 'https://nikahqubool.in',
+      sameAs: ['https://www.linkedin.com/company/nikahqubool'],
       image: 'https://nikahqubool.in/nikah-qubool-logo.png',
       telephone: '+91-84452-20256',
       email: 'support@nikahqubool.in',
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'Civil Lines / Stadium Road',
+        streetAddress: 'SA-15, Deen Dayal Puram',
         addressLocality: 'Bareilly',
         addressRegion: 'Uttar Pradesh',
         postalCode: '243001',

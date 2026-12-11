@@ -6,16 +6,18 @@ import { AuthModalProvider } from '@/context/AuthModalContext';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Find Verified Muslim Rishte & Proposals | Nikah Qubool Matrimony',
-  description: 'Browse thousands of OTP & ID verified Sunni, Shia, Syed & Professional Muslim Matrimony proposals across India. Register free today to find your ideal Halal life partner.',
+  title: 'Nikah Qubool™ | Trusted Muslim Matrimony, Shaadi & Marriage Bureau India',
+  description: 'Nikah Qubool™ is India’s trusted Halal Muslim matrimony & marriage bureau by Nikah Qubool Matrimony Pvt. Ltd. Find OTP & ID verified Muslim rishte across every Indian city.',
   keywords: [
-    "Muslim Matrimony Proposals",
+    "Nikah Qubool",
+    "Nikah Qubool Matrimony",
+    "Nikah Qubool Matrimony Private Limited",
+    "Yasar Mishkat",
+    "Muslim Matrimony India",
+    "Muslim Marriage Bureau",
+    "Muslim Shaadi Online",
     "Verified Muslim Rishte",
-    "Sunni Matrimony Profiles",
-    "Shia Matrimony Proposals",
-    "Syed Muslim Rishte",
-    "Muslim Doctor Matrimony",
-    "Muslim Engineer Proposals",
+    "Sunni Shia Syed Pathan Ansari Matrimony",
     "Halal Matchmaking India",
     "Free Muslim Matrimonial Registration"
   ],
@@ -28,8 +30,8 @@ export const metadata: Metadata = {
     apple: "/nikah-qubool-favicon.png",
   },
   openGraph: {
-    title: 'Nikah Qubool Matrimony | Find Verified Muslim Rishte & Proposals',
-    description: 'Browse thousands of OTP & ID verified Sunni, Shia, Syed & Professional Muslim Matrimony proposals across India. Register free today.',
+    title: 'Nikah Qubool™ | Trusted Muslim Matrimony, Shaadi & Marriage Bureau',
+    description: 'India’s privacy-first Halal Muslim matrimony & marriage bureau by Nikah Qubool Matrimony Pvt. Ltd. Browse OTP & ID verified rishte across India.',
     siteName: 'Nikah Qubool Matrimony',
     images: [
       {
@@ -43,8 +45,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Nikah Qubool Matrimony | Verified Muslim Rishte',
-    description: 'Find your perfect Halal life partner on Nikah Qubool. OTP & ID verified proposals.',
+    title: 'Nikah Qubool™ | Halal Muslim Matrimony & Marriage Bureau',
+    description: 'OTP & ID verified Muslim brides and grooms across India with complete photo privacy. Operated by Nikah Qubool Matrimony Pvt. Ltd.',
     images: ['/opengraph-image'],
   },
 };

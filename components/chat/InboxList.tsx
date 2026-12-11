@@ -175,6 +175,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
         processedInboxMsgIdsRef.current.add(idKey);
       }
 
+      let shouldRefetch = false;
       setChats((prevChats) => {
         const currentList = Array.isArray(prevChats) ? prevChats : [];
         const index = currentList.findIndex(c => {
@@ -210,10 +211,13 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
           };
           const finalList = [newChat, ...currentList];
           try { sessionStorage.setItem("cached_chat_inbox", JSON.stringify(finalList)); } catch (e) {}
-          fetchInbox();
+          shouldRefetch = true;
           return finalList;
         }
       });
+      if (shouldRefetch) {
+        fetchInbox();
+      }
     };
 
     const handleGlobalMsg = (e: any) => {
@@ -229,6 +233,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
       if (!data || !data.userId) return;
       const targetUserId = Number(data.userId);
 
+      let shouldRefetch = false;
       setChats((prevChats) => {
         const currentList = Array.isArray(prevChats) ? [...prevChats] : [];
         const index = currentList.findIndex(c => Number(c.userId ?? c.UserId) === targetUserId);
@@ -254,10 +259,13 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
           };
           const updated = [newChat, ...currentList];
           try { sessionStorage.setItem("cached_chat_inbox", JSON.stringify(updated)); } catch (err) {}
-          fetchInbox();
+          shouldRefetch = true;
           return updated;
         }
       });
+      if (shouldRefetch) {
+        fetchInbox();
+      }
     };
 
     const handleRefresh = () => {
@@ -335,15 +343,9 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
 
     const unread = chat.unreadCount ?? chat.UnreadCount ?? 0;
     if (unread > 0) {
-      setChats(prev => {
-        const updated = prev.map(c => ((c.userId ?? c.UserId) === targetUserId ? { ...c, unreadCount: 0, UnreadCount: 0 } : c));
-        try {
-          sessionStorage.setItem("cached_chat_inbox", JSON.stringify(updated));
-          const totalUnread = updated.reduce((sum, c) => sum + Number(c.unreadCount ?? c.UnreadCount ?? 0), 0);
-          window.dispatchEvent(new CustomEvent('chat_unread_count_updated', { detail: { count: totalUnread } }));
-        } catch (e) {}
-        return updated;
-      });
+      setChats(prev =>
+        prev.map(c => ((c.userId ?? c.UserId) === targetUserId ? { ...c, unreadCount: 0, UnreadCount: 0 } : c))
+      );
       const token = getToken();
       markChatReadApi(targetUserId, token).catch(() => {});
     }

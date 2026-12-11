@@ -24,6 +24,17 @@ import GlobalPresence from '@/components/layout/GlobalPresence';
 import { SignalRProvider } from '@/context/SignalRContext';
 
 import { clearAuthCookies, getAuthToken } from '@/lib/auth';
+import {
+  EMPTY_NOTIF_COUNTS,
+  NOTIF_SEEN_EVENT,
+  NotifCountKey,
+  NotifCountsMap,
+  getNotifSeenStorageKey,
+  getUnreadCount,
+  loadNotifSeenCounts,
+  markNotifKeysSeen,
+  reconcileNotifSeenCounts,
+} from '@/lib/notificationState';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -80,7 +91,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   // 🔔 NOTIFICATION DRAWER STATE
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [notificationsList, setNotificationsList] = useState<any[]>([]);
-  const [readKeys, setReadKeys] = useState<{ [key: string]: boolean }>({});
+  const [seenCounts, setSeenCounts] = useState<NotifCountsMap>(() => ({ ...EMPTY_NOTIF_COUNTS }));
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [notifPrefs, setNotifPrefs] = useState<{ emailNotif: boolean; appNotif: boolean; matchAlerts: boolean; soundAlerts: boolean }>({
     emailNotif: true,
@@ -261,10 +272,29 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const isStandaloneBackVisibleOnMobile = false;
 
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem('read_notifications');
-      if (saved) setReadKeys(JSON.parse(saved));
-    } catch (e) {}
+    setSeenCounts(loadNotifSeenCounts());
+
+    const handleSeenSync = (e: Event) => {
+      const custom = e as CustomEvent<NotifCountsMap>;
+      if (custom?.detail) {
+        setSeenCounts(custom.detail);
+      } else {
+        setSeenCounts(loadNotifSeenCounts());
+      }
+    };
+
+    const handleCrossTabSeen = (e: StorageEvent) => {
+      if (e.key === getNotifSeenStorageKey()) {
+        setSeenCounts(loadNotifSeenCounts());
+      }
+    };
+
+    window.addEventListener(NOTIF_SEEN_EVENT, handleSeenSync);
+    window.addEventListener('storage', handleCrossTabSeen);
+    return () => {
+      window.removeEventListener(NOTIF_SEEN_EVENT, handleSeenSync);
+      window.removeEventListener('storage', handleCrossTabSeen);
+    };
   }, []);
 
   const getNotifId = (item: any): string => {
@@ -307,27 +337,31 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       try { localStorage.setItem("read_notification_ids", JSON.stringify(merged)); } catch (e) {}
       return merged;
     });
-    const allRead = {
-      'interests-requests': true,
-      'interests-accepted': true,
-      'photo-requests': true,
-      'profile-visitors': true,
-      'contact-views': true,
-      'shortlisted-me': true
-    };
-    setReadKeys(allRead);
-    try { sessionStorage.setItem('read_notifications', JSON.stringify(allRead)); } catch (e) {}
+    const updated = markNotifKeysSeen({
+      requestsCount: counts.requestsCount,
+      acceptedCount: counts.acceptedCount,
+      photosCount: counts.photosCount,
+      visitorsCount: counts.visitorsCount,
+      contactViewsReceivedCount: counts.contactViewsReceivedCount,
+      shortlistedMeCount: counts.shortlistedMeCount,
+    });
+    setSeenCounts(updated);
+  };
+
+  const CATEGORY_TO_COUNT_KEY: Record<string, NotifCountKey> = {
+    'interests-requests': 'requestsCount',
+    'interests-accepted': 'acceptedCount',
+    'photo-requests': 'photosCount',
+    'profile-visitors': 'visitorsCount',
+    'contact-views': 'contactViewsReceivedCount',
+    'shortlisted-me': 'shortlistedMeCount',
   };
 
   const markKeyAsRead = (key: string) => {
-    setReadKeys((prev) => {
-      const updated = { ...prev };
-      updated[key] = true;
-      try {
-        sessionStorage.setItem('read_notifications', JSON.stringify(updated));
-      } catch (e) {}
-      return updated;
-    });
+    const countKey = CATEGORY_TO_COUNT_KEY[key];
+    if (!countKey) return;
+    const updated = markNotifKeysSeen({ [countKey]: counts[countKey] });
+    setSeenCounts(updated);
   };
 
   const getToken = useCallback((): string | null => getAuthToken(), []);
@@ -362,15 +396,26 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         setNotificationsList(Array.isArray(notes) ? notes : []);
       }
 
-      setCounts(prev => ({
-        requestsCount: Number(cLive.requestsCount ?? cLive.RequestsCount ?? cDash.requestsCount ?? cDash.RequestsCount ?? prev.requestsCount),
-        acceptedCount: Number(cLive.acceptedCount ?? cLive.AcceptedCount ?? cDash.acceptedCount ?? cDash.AcceptedCount ?? prev.acceptedCount),
-        photosCount: Number(cLive.photosCount ?? cLive.PhotosCount ?? cDash.photosCount ?? cDash.PhotosCount ?? prev.photosCount),
-        visitorsCount: Number(cLive.visitorsCount ?? cLive.VisitorsCount ?? cDash.visitorsCount ?? cDash.VisitorsCount ?? prev.visitorsCount),
-        contactViewsReceivedCount: Number(cLive.contactViewsReceivedCount ?? cLive.ContactViewsReceivedCount ?? prev.contactViewsReceivedCount),
-        matchesCount: Number(cDash.matchesCount ?? cDash.MatchesCount ?? prev.matchesCount),
-        shortlistedMeCount: Number(cLive.shortlistedMeCount ?? cLive.ShortlistedMeCount ?? prev.shortlistedMeCount),
-        shortlistedCount: Number(cLive.shortlistedCount ?? cLive.ShortlistedCount ?? cDash.shortlistedCount ?? cDash.ShortlistedCount ?? prev.shortlistedCount),
+      setCounts(prev => {
+        const next = {
+          requestsCount: Number(cLive.requestsCount ?? cLive.RequestsCount ?? cDash.requestsCount ?? cDash.RequestsCount ?? prev.requestsCount),
+          acceptedCount: Number(cLive.acceptedCount ?? cLive.AcceptedCount ?? cDash.acceptedCount ?? cDash.AcceptedCount ?? prev.acceptedCount),
+          photosCount: Number(cLive.photosCount ?? cLive.PhotosCount ?? cDash.photosCount ?? cDash.PhotosCount ?? prev.photosCount),
+          visitorsCount: Number(cLive.visitorsCount ?? cLive.VisitorsCount ?? cDash.visitorsCount ?? cDash.VisitorsCount ?? prev.visitorsCount),
+          contactViewsReceivedCount: Number(cLive.contactViewsReceivedCount ?? cLive.ContactViewsReceivedCount ?? prev.contactViewsReceivedCount),
+          matchesCount: Number(cDash.matchesCount ?? cDash.MatchesCount ?? prev.matchesCount),
+          shortlistedMeCount: Number(cLive.shortlistedMeCount ?? cLive.ShortlistedMeCount ?? prev.shortlistedMeCount),
+          shortlistedCount: Number(cLive.shortlistedCount ?? cLive.ShortlistedCount ?? cDash.shortlistedCount ?? cDash.ShortlistedCount ?? prev.shortlistedCount),
+        };
+        return next;
+      });
+      setSeenCounts(reconcileNotifSeenCounts({
+        requestsCount: cLive.requestsCount ?? cLive.RequestsCount ?? cDash.requestsCount ?? cDash.RequestsCount,
+        acceptedCount: cLive.acceptedCount ?? cLive.AcceptedCount ?? cDash.acceptedCount ?? cDash.AcceptedCount,
+        photosCount: cLive.photosCount ?? cLive.PhotosCount ?? cDash.photosCount ?? cDash.PhotosCount,
+        visitorsCount: cLive.visitorsCount ?? cLive.VisitorsCount ?? cDash.visitorsCount ?? cDash.VisitorsCount,
+        contactViewsReceivedCount: cLive.contactViewsReceivedCount ?? cLive.ContactViewsReceivedCount,
+        shortlistedMeCount: cLive.shortlistedMeCount ?? cLive.ShortlistedMeCount,
       }));
     } else {
       const res = await fetchNotificationCountsApi(token);
@@ -385,6 +430,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           contactViewsReceivedCount: Number(c.contactViewsReceivedCount ?? c.ContactViewsReceivedCount ?? prev.contactViewsReceivedCount),
           shortlistedMeCount: Number(c.shortlistedMeCount ?? c.ShortlistedMeCount ?? prev.shortlistedMeCount),
           shortlistedCount: Number(c.shortlistedCount ?? c.ShortlistedCount ?? prev.shortlistedCount),
+        }));
+        setSeenCounts(reconcileNotifSeenCounts({
+          requestsCount: c.requestsCount ?? c.RequestsCount,
+          acceptedCount: c.acceptedCount ?? c.AcceptedCount,
+          photosCount: c.photosCount ?? c.PhotosCount,
+          visitorsCount: c.visitorsCount ?? c.VisitorsCount,
+          contactViewsReceivedCount: c.contactViewsReceivedCount ?? c.ContactViewsReceivedCount,
+          shortlistedMeCount: c.shortlistedMeCount ?? c.ShortlistedMeCount,
         }));
       }
     }
@@ -419,13 +472,20 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     closeAll();
   }, [pathname, closeAll]);
 
-  // 🔔 CLEAN PURE-WHITE NOTIFICATION CATEGORIES (UNIFIED NIKAH QUBOOL PALETTE)
+  // 🔔 CLEAN PURE-WHITE NOTIFICATION CATEGORIES (EXACT REAL UNREAD COUNTS)
+  const unreadRequests = getUnreadCount(counts.requestsCount, seenCounts.requestsCount);
+  const unreadAccepted = getUnreadCount(counts.acceptedCount, seenCounts.acceptedCount);
+  const unreadPhotos = getUnreadCount(counts.photosCount, seenCounts.photosCount);
+  const unreadVisitors = getUnreadCount(counts.visitorsCount, seenCounts.visitorsCount);
+  const unreadContactViews = getUnreadCount(counts.contactViewsReceivedCount, seenCounts.contactViewsReceivedCount);
+  const unreadShortlisted = getUnreadCount(counts.shortlistedMeCount, seenCounts.shortlistedMeCount);
+
   const categoriesList = [
     {
       key: 'interests-requests',
       label: 'Proposal Requests',
       desc: 'Incoming interests awaiting your reply',
-      count: readKeys['interests-requests'] ? 0 : counts.requestsCount,
+      count: unreadRequests,
       path: '/dashboard/activity?cat=interests&tab=requests',
       icon: Heart,
     },
@@ -433,7 +493,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       key: 'interests-accepted',
       label: 'Accepted Proposals',
       desc: 'Members now connected with you',
-      count: readKeys['interests-accepted'] ? 0 : counts.acceptedCount,
+      count: unreadAccepted,
       path: '/dashboard/activity?cat=interests&tab=accepted',
       icon: CheckCircle2,
     },
@@ -441,7 +501,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       key: 'photo-requests',
       label: 'Photo Access Requests',
       desc: 'Requests to unlock your private photos',
-      count: readKeys['photo-requests'] ? 0 : counts.photosCount,
+      count: unreadPhotos,
       path: '/dashboard/activity?cat=gallery&tab=gallery-requests-received',
       icon: Lock,
     },
@@ -449,7 +509,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       key: 'profile-visitors',
       label: 'Profile Visitors',
       desc: 'Members who recently visited your profile',
-      count: readKeys['profile-visitors'] ? 0 : counts.visitorsCount,
+      count: unreadVisitors,
       path: '/dashboard/activity?cat=visitors&tab=visitors',
       icon: Eye,
     },
@@ -457,7 +517,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       key: 'contact-views',
       label: 'Contact Views',
       desc: 'Members who viewed your contact number',
-      count: readKeys['contact-views'] ? 0 : counts.contactViewsReceivedCount,
+      count: unreadContactViews,
       path: '/dashboard/activity?cat=contacts&tab=contact-views-received',
       icon: PhoneCall,
     },
@@ -465,7 +525,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       key: 'shortlisted-me',
       label: 'Shortlisted You',
       desc: 'Members who saved your profile',
-      count: readKeys['shortlisted-me'] ? 0 : counts.shortlistedMeCount,
+      count: unreadShortlisted,
       path: '/dashboard/activity?cat=shortlist&tab=shortlisted-me',
       icon: Bookmark,
     },
@@ -496,16 +556,15 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     });
   }, [selectedCategory, activeNotifications]);
 
-  // TOTAL UNREAD NOTIFICATIONS COUNT ACROSS ALL CATEGORIES (Honors appNotif & matchAlerts)
-  const rawTotal = !notifPrefs.appNotif
+  // TOTAL UNREAD NOTIFICATIONS COUNT ACROSS ALL CATEGORIES (Exact real sum, honors appNotif & matchAlerts)
+  const unreadTotal = !notifPrefs.appNotif
     ? 0
-    : (readKeys['interests-requests'] ? 0 : counts.requestsCount)
-      + (readKeys['interests-accepted'] ? 0 : counts.acceptedCount)
-      + (readKeys['photo-requests'] ? 0 : counts.photosCount)
-      + (readKeys['contact-views'] ? 0 : counts.contactViewsReceivedCount)
-      + (notifPrefs.matchAlerts ? (readKeys['profile-visitors'] ? 0 : counts.visitorsCount) : 0)
-      + (notifPrefs.matchAlerts ? (readKeys['shortlisted-me'] ? 0 : counts.shortlistedMeCount) : 0);
-  const unreadTotal = !notifPrefs.appNotif ? 0 : Math.max(0, rawTotal - readNotificationIds.length);
+    : unreadRequests
+      + unreadAccepted
+      + unreadPhotos
+      + unreadContactViews
+      + (notifPrefs.matchAlerts ? unreadVisitors : 0)
+      + (notifPrefs.matchAlerts ? unreadShortlisted : 0);
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-slate-900 selection:bg-[#d91b5c] selection:text-white">

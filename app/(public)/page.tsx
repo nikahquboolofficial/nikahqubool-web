@@ -48,11 +48,30 @@ export default function HomePage() {
     {
       q: "How can I start interacting with a compatible proposal?",
       a: "Simply create your profile in 1 minute. Once registered, you can browse compatible matches, send interest requests, and initiate dignified conversations through our secure real-time chat."
+    },
+    {
+      q: "Who is the Founder, CEO & Owner of Nikah Qubool Matrimony Private Limited?",
+      a: "Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) was founded by Yasar Mishkat (Founder & CEO, MCA) alongside Co-Founders & Directors Amaan Hussain (MBA) and Amaan Ali (B.Com), headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001."
+    },
+    {
+      q: "Nikah Qubool ke founder, CEO aur malik (owner) kaun hain? (निक़ाह क़बूल के संस्थापक कौन हैं?)",
+      a: "Nikah Qubool™ (Nikah Qubool Matrimony Private Limited) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur unke saath Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly (UP 243001) mein sthit hai."
     }
   ];
 
+  const homeFaqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  };
+
   return (
     <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-[#d91b5c] selection:text-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd) }} />
       
       {/* ================================================================
           1. LUXURY MUSLIM MATRIMONY HERO BANNER (ORIGINAL DESIGN)
@@ -506,7 +525,7 @@ export default function HomePage() {
               {
                 badge: 'Dedicated Advisory',
                 title: 'Bareilly HQ & Pan-India Support Desk',
-                text: 'Backed by our founding team in Bareilly, Uttar Pradesh (+91 84452 20256 | support@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
+                text: 'Headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 (+91 84452 20256 | support@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
                 footer: 'Real Human Support',
               },
             ].map((item) => (
@@ -602,21 +621,27 @@ export default function HomePage() {
               { label: 'Bareilly Matrimony', href: '/matrimony/bareilly-muslim-matrimony', highlight: true },
               { label: 'Bareilly Brides', href: '/matrimony/muslim-brides-in-bareilly', highlight: true },
               { label: 'Bareilly Grooms', href: '/matrimony/muslim-grooms-in-bareilly', highlight: true },
+              { label: 'Bareilly Bureau', href: '/matrimony/nikah-bureau-in-bareilly', highlight: true },
               { label: 'Delhi NCR', href: '/matrimony/muslim-matrimony-in-delhi' },
               { label: 'Lucknow', href: '/matrimony/muslim-matrimony-in-lucknow' },
               { label: 'Mumbai', href: '/matrimony/muslim-matrimony-in-mumbai' },
               { label: 'Hyderabad', href: '/matrimony/muslim-matrimony-in-hyderabad' },
+              { label: 'Bengaluru', href: '/matrimony/muslim-matrimony-in-bengaluru' },
+              { label: 'Pune', href: '/matrimony/muslim-matrimony-in-pune' },
+              { label: 'Kolkata', href: '/matrimony/muslim-matrimony-in-kolkata' },
+              { label: 'Chennai', href: '/matrimony/muslim-matrimony-in-chennai' },
+              { label: 'Ahmedabad', href: '/matrimony/muslim-matrimony-in-ahmedabad' },
+              { label: 'Surat', href: '/matrimony/muslim-matrimony-in-surat' },
+              { label: 'Jaipur', href: '/matrimony/muslim-matrimony-in-jaipur' },
+              { label: 'Bhopal', href: '/matrimony/muslim-matrimony-in-bhopal' },
+              { label: 'Patna', href: '/matrimony/muslim-matrimony-in-patna' },
+              { label: 'Aligarh', href: '/matrimony/muslim-matrimony-in-aligarh' },
               { label: 'Moradabad', href: '/matrimony/muslim-matrimony-in-moradabad' },
               { label: 'Rampur', href: '/matrimony/muslim-matrimony-in-rampur' },
-              { label: 'Pilibhit', href: '/matrimony/muslim-matrimony-in-pilibhit' },
-              { label: 'Shahjahanpur', href: '/matrimony/muslim-matrimony-in-shahjahanpur' },
-              { label: 'Badaun', href: '/matrimony/muslim-matrimony-in-badaun' },
-              { label: 'Aligarh', href: '/matrimony/muslim-matrimony-in-aligarh' },
               { label: 'Kanpur', href: '/matrimony/muslim-matrimony-in-kanpur' },
               { label: 'Agra', href: '/matrimony/muslim-matrimony-in-agra' },
-              { label: 'Bengaluru', href: '/matrimony/muslim-matrimony-in-bengaluru' },
-              { label: 'Patna', href: '/matrimony/muslim-matrimony-in-patna' },
-              { label: 'Bhopal', href: '/matrimony/muslim-matrimony-in-bhopal' },
+              { label: 'Srinagar', href: '/matrimony/muslim-matrimony-in-srinagar' },
+              { label: 'Kochi', href: '/matrimony/muslim-matrimony-in-kochi' },
             ].map((item) => (
               <Link
                 key={item.href}
@@ -637,7 +662,7 @@ export default function HomePage() {
               href="/matrimony"
               className="inline-flex items-center gap-1.5 text-xs font-black text-[#d91b5c] hover:underline"
             >
-              <span>View All 50+ Indian Cities, Sects &amp; Professions</span>
+              <span>View All 110+ Indian Cities, Shaadi, Marriage Bureau &amp; Sects</span>
               <ArrowRight size={14} />
             </Link>
           </div>

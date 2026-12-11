@@ -93,7 +93,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'Bareilly & Pan-India Coverage',
     q: 'Does Nikah Qubool have verified Muslim proposals from Bareilly and Uttar Pradesh?',
-    a: 'Yes! Nikah Qubool is headquartered in Civil Lines / Stadium Road, Bareilly (UP 243001) and has one of the strongest verified communities across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR — along with active verified proposals from Mumbai, Hyderabad, Bengaluru, Pune, Patna, Bhopal, Jaipur, Kolkata, and NRI families.',
+    a: 'Yes! Nikah Qubool is headquartered at SA-15, Deen Dayal Puram, Bareilly (UP 243001) and has one of the strongest verified communities across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR — along with active verified proposals from Mumbai, Hyderabad, Bengaluru, Pune, Patna, Bhopal, Jaipur, Kolkata, and NRI families.',
   },
   {
     category: 'Bareilly & Pan-India Coverage',
@@ -104,6 +104,16 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Safety & Support',
     q: 'What should I do if someone behaves inappropriately or asks for money/dowry?',
     a: 'Never transfer money or share OTPs with any member. Immediately open the 3-dot menu on their Profile or Chat Window and tap Block User and Report Profile. You can also contact our Safety Desk directly at +91 84452 20256 or support@nikahqubool.in for immediate moderation action.',
+  },
+  {
+    category: 'Company & Leadership',
+    q: 'Who is the founder, CEO, and owner of Nikah Qubool Matrimony Private Limited?',
+    a: 'Yasar Mishkat (MCA) is the Founder & CEO of Nikah Qubool™ (Nikah Qubool Matrimony Private Limited), alongside Co-Founders & Directors Amaan Hussain (MBA) and Amaan Ali (B.Com). The company is officially registered as a Private Limited entity in India (CIN: U96091UP2026PTC255730) with its headquarters at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001.',
+  },
+  {
+    category: 'Company & Leadership',
+    q: 'Nikah Qubool ka founder, owner aur CEO kaun hai? (निक़ाह क़बूल के संस्थापक और मालिक कौन हैं?)',
+    a: 'Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur unke saath Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh (243001) mein sthit hai.',
   },
 ];
 

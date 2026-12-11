@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://nikahqubool.in/pricing-policy' },
   openGraph: {
     title: 'Pricing & Service Delivery Policy | Nikah Qubool Matrimony',
-    description: 'Clear INR pricing, Free vs VIP benefits, instant activation, and secure Razorpay/Cashfree billing.',
+    description: 'Clear INR pricing, Free vs VIP benefits, instant activation, and secure PCI-DSS compliant online billing.',
     url: 'https://nikahqubool.in/pricing-policy',
     siteName: 'Nikah Qubool Matrimony',
     images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'Nikah Qubool Pricing Policy' }],
@@ -36,7 +36,7 @@ export default function PricingPolicyPage() {
             Pricing &amp; Service Delivery Policy
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto">
-            Complete billing terms, Free vs VIP feature breakdown, and instant digital fulfillment standards for Nikah Qubool members.
+            Effective Date: December 8, 2026 &bull; Published by <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) under the Consumer Protection (E-Commerce) Rules, 2020.
           </p>
         </header>
 
@@ -44,11 +44,11 @@ export default function PricingPolicyPage() {
           {/* 1. PRICING OVERVIEW */}
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              1. Transparent INR Pricing &amp; Taxes
+              1. Transparent INR Pricing
             </h2>
             <p>
-              Creating an account on <strong>Nikah Qubool</strong> is <strong>100% Free</strong>. Members who want direct communication, verified contact number unlocks, unlimited daily browsing, and priority visibility may voluntarily upgrade to any paid VIP Membership Plan displayed on our{' '}
-              <Link href="/dashboard/membership" className="text-[#d91b5c] font-bold underline">VIP Membership Page</Link>. All listed prices are in <strong>Indian Rupees (INR ₹)</strong> inclusive of applicable taxes, with <strong>zero hidden fees and zero forced auto-renewals</strong>.
+              Creating an account on <strong>Nikah Qubool</strong> is <strong>100% Free</strong>. Members who want unlimited profile browsing, direct chat initiation, verified contact number unlocks, and priority visibility may voluntarily upgrade to any paid VIP Membership Plan or optional Profile Boost shown on our{' '}
+              <Link href="/dashboard/membership" className="text-[#d91b5c] font-bold underline">VIP Membership Page</Link>. All listed prices are displayed in <strong>Indian Rupees (INR ₹)</strong> as final payable amounts with <strong>zero hidden fees and zero forced auto-renewals</strong>. Should statutory taxes apply in future, complete tax breakdowns will be shown explicitly before payment confirmation.
             </p>
           </section>
 
@@ -68,14 +68,14 @@ export default function PricingPolicyPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {[
-                    ['Profile Registration & Multi-Layer Verification', 'Included', 'Included + VIP Crown Badge'],
-                    ['Photo Privacy & Private Album Allow/Deny Controls', 'Included', 'Included'],
-                    ['Daily Profile Views per Feed Category', 'Up to 20 / Day', 'Unlimited Profiles'],
-                    ['Send, Withdraw, Accept & Decline Proposals', 'Daily Fair Limit', 'Priority Higher Limits'],
-                    ['Initiate Unlimited Real-Time Direct Chat', 'Reply Only', 'Unlimited Direct Chat'],
+                    ['Profile Registration, Selfie & ID Verification', 'Included', 'Included + VIP Badge'],
+                    ['Photo Privacy (All / VIP / Approved Requests)', 'Included', 'Included'],
+                    ['Profile Views per Discovery Feed Tab', 'Up to 20 / Tab (24h Cooldown)', 'Unlimited Profiles'],
+                    ['Send, Withdraw, Accept & Decline Proposals', 'Up to 20 Interests / Day', 'Unlimited Interests'],
+                    ['Real-Time Direct Encrypted Chat', 'Reply to Incoming Chats', 'Initiate & Reply Unlimited'],
                     ['Unlock Verified Family Contact Numbers', 'Locked', 'Included (Plan Quota)'],
-                    ['Advanced City, Education & Income Filters', 'Basic Filters', 'All Advanced VIP Filters'],
-                    ['Optional Profile Boost for Top Feed Placement', 'Add-on Available', 'Priority Highlighting'],
+                    ['Stealth Mode, Incoming Filters & Saved Search', 'Included', 'Included'],
+                    ['Optional Profile Boost for Top Feed Placement', 'Paid Add-on Available', 'Paid Add-on Available'],
                   ].map(([feat, free, vip]) => (
                     <tr key={feat} className="hover:bg-slate-50/80">
                       <td className="py-3 px-4 font-semibold text-slate-800">{feat}</td>
@@ -91,7 +91,7 @@ export default function PricingPolicyPage() {
           {/* 3. DIGITAL DELIVERY TIMELINE */}
           <section className="space-y-3">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              3. Digital Service Delivery &amp; Shipping Policy
+              3. Digital Service Delivery &amp; Zero Physical Shipping
             </h2>
             <p>
               Nikah Qubool is a 100% online digital matrimonial platform. <strong>No physical goods, printed biodatas, or courier shipping are involved.</strong>
@@ -101,12 +101,12 @@ export default function PricingPolicyPage() {
                 <CheckCircle2 size={17} className="text-emerald-600" /> Instant Digital Activation (0 to 15 Minutes)
               </p>
               <p className="text-xs leading-relaxed text-emerald-900">
-                Immediately upon successful payment authorization via Razorpay / Cashfree (UPI, Debit Card, Credit Card, or Net Banking), our server automatically unlocks your VIP status, direct messaging, and verified contact quota in real time. In rare cases of bank webhook delay, activation completes within 15 minutes or immediately upon contacting our helpdesk with your payment ID.
+                Upon successful payment authorization via our RBI-compliant Indian payment gateway partners (UPI, Debit Card, Credit Card, or Net Banking), our server automatically unlocks your VIP status, direct messaging, and verified contact quota in real time. In rare cases of bank webhook delay, activation completes within 15 minutes or promptly upon contacting support with your payment reference ID.
               </p>
             </div>
           </section>
 
-          {/* 4. INVOICING */}
+          {/* 4. RECEIPTS */}
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
               4. Automated Digital Receipts &amp; Payment History
@@ -114,7 +114,7 @@ export default function PricingPolicyPage() {
             <p className="flex items-start gap-2">
               <FileText size={16} className="text-[#d91b5c] shrink-0 mt-0.5" />
               <span>
-                Every completed order generates a permanent digital invoice accessible anytime inside <strong>My Profile &rarr; Payment Info</strong> (<code>/dashboard/payment-info</code>), where you can view transaction history, remaining contact credits, plan expiry date, and download/print your official receipt.
+                Every completed order generates a permanent digital <strong>Official Payment Receipt</strong> accessible anytime inside <strong>My Profile &rarr; Payment Info</strong> (<code>/dashboard/payment-info</code>), where you can view transaction history, remaining contact credits, plan validity date, and download/print your payment receipt.
               </span>
             </p>
           </section>
@@ -122,12 +122,13 @@ export default function PricingPolicyPage() {
           {/* 5. PAYMENT SECURITY & FAILED TRANSACTIONS */}
           <section className="space-y-2.5">
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
-              5. PCI-DSS Payment Security &amp; Failed Payment Auto-Reversal
+              5. Payment Security, Failed Payment Auto-Reversal &amp; Consumer Redressal
             </h2>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>All checkouts run over 256-bit SSL encrypted connections through RBI-compliant, PCI-DSS certified Indian payment gateways (Razorpay / Cashfree).</li>
+              <li>All online checkouts run over 256-bit HTTPS/TLS encrypted connections through authorized, RBI-compliant, PCI-DSS certified Indian payment gateway partners.</li>
               <li>Nikah Qubool <strong>never sees or stores</strong> your card number, CVV, OTP, or UPI PIN.</li>
-              <li>If a bank deduction occurs during a failed checkout session where our gateway did not capture the payment, your bank automatically reverses the held amount within <strong>3–5 business days</strong>. If captured without plan activation, we either activate your plan immediately or process a 100% refund per our <Link href="/refund-policy" className="text-[#d91b5c] font-bold underline">Refund Policy</Link>.</li>
+              <li>If a bank deduction occurs during a failed checkout session where our gateway did not capture the payment, your issuing bank automatically reverses the held amount within <strong>3–5 business days</strong>. If captured without plan activation, we activate your plan immediately or process a 100% refund per our <Link href="/refund-policy" className="text-[#d91b5c] font-bold underline">Refund Policy</Link>.</li>
+              <li><strong>Consumer Grievance Officer:</strong> Mr. Yasar Mishkat &bull; SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> &bull; Helpline: <strong>+91 84452 20256</strong>.</li>
             </ul>
           </section>
 

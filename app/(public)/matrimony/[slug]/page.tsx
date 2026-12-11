@@ -83,9 +83,11 @@ export default async function DynamicMatrimonyPage({
       : { '@type': 'Country', name: 'India' },
     provider: {
       '@type': 'Organization',
-      name: 'Nikah Qubool Matrimony',
+      '@id': 'https://nikahqubool.in/#organization',
+      name: 'Nikah Qubool Matrimony Private Limited',
       url: 'https://nikahqubool.in',
       telephone: '+91-84452-20256',
+      founder: { '@id': 'https://nikahqubool.in/#founder-yasar-mishkat' },
     },
   };
 

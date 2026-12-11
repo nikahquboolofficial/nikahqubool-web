@@ -35,7 +35,7 @@ export default function RefundPolicyPage() {
             Refund &amp; Cancellation Policy
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-2xl mx-auto">
-            Last Updated: December 2026 &bull; Applies to all paid VIP Membership Plans and Profile Boosts purchased on <strong>nikahqubool.in</strong>.
+            Effective Date: December 8, 2026 &bull; Operated by <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; Applies to all VIP Membership Plans and Profile Boosts on <strong>nikahqubool.in</strong>.
           </p>
         </header>
 
@@ -45,7 +45,7 @@ export default function RefundPolicyPage() {
               1. Nature of Digital Matrimony Subscriptions
             </h2>
             <p>
-              Nikah Qubool provides instant digital matrimonial services. The moment a payment is successfully authorized via our PCI-DSS compliant payment partners (Razorpay / Cashfree), your account immediately receives digital benefits including VIP badge visibility, verified contact view credits, unlimited direct chat access, and unlimited daily profile browsing. Because these digital entitlements are provisioned and consumable instantly, <strong>subscription fees paid are generally non-refundable once the membership has been activated and utilized.</strong>
+              Nikah Qubool provides instant digital matrimonial services. The moment a payment is successfully authorized via our RBI-compliant, PCI-DSS certified Indian payment gateway partners, your account immediately receives digital benefits including VIP badge visibility, verified contact view credits, unlimited direct encrypted chat initiation, unlimited daily profile browsing, or Profile Boost priority placement. Because these digital entitlements are provisioned and consumable instantly, <strong>subscription and Profile Boost fees paid are generally non-refundable once activated and utilized.</strong>
             </p>
           </section>
 
@@ -98,14 +98,23 @@ export default function RefundPolicyPage() {
             <p>If your transaction qualifies under Section 2, please raise a request within <strong>7 days of the transaction date</strong>:</p>
             <ol className="list-decimal pl-5 space-y-1.5">
               <li>Email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> or WhatsApp <strong>+91 84452 20256</strong> with the subject <em>&ldquo;Billing / Refund Request&rdquo;</em>.</li>
-              <li>Include your <strong>Registered Mobile Number</strong>, <strong>Member ID</strong>, <strong>Payment Date</strong>, and <strong>Transaction / UTR / Razorpay Order ID</strong> (along with payment screenshot).</li>
-              <li>Our billing verification desk reviews and responds within <strong>24–48 business hours</strong>.</li>
-              <li>Once approved, the refund is initiated immediately back to your <strong>original payment source</strong> (UPI / Debit Card / Credit Card / Net Banking) and typically reflects in your bank statement within <strong>5–7 business days</strong> depending on your bank&apos;s settlement cycle.</li>
+              <li>Include your <strong>Registered Mobile Number</strong>, <strong>Member ID</strong>, <strong>Payment Date</strong>, and <strong>Transaction / UTR / Payment Gateway Order ID</strong> (along with payment screenshot).</li>
+              <li>Under the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our billing grievance desk acknowledges your complaint within <strong>24–48 business hours</strong> (and within 15 days final disposal).</li>
+              <li>Once approved, the refund is initiated back to your <strong>original payment source</strong> (UPI / Debit Card / Credit Card / Net Banking) and typically reflects in your bank statement within <strong>5–7 working days</strong> depending on your bank&apos;s settlement cycle. (Failed, uncaptured checkout attempts auto-reverse via your bank within <strong>3–5 business days</strong>.)</li>
             </ol>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3 text-xs text-slate-700 mt-3">
               <Clock size={18} className="text-[#d91b5c] shrink-0" />
               <span><strong>Standard Refund Processing Time:</strong> Approved refunds are processed within 2 business days by Nikah Qubool and credited to your source bank/UPI account within <strong>5–7 working days</strong>.</span>
             </div>
+          </section>
+
+          <section className="space-y-2.5">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              6. Billing Grievance Officer &amp; Jurisdiction
+            </h2>
+            <p>
+              <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; Designated Grievance Officer: <strong>Mr. Yasar Mishkat</strong>, SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> &bull; Helpline: <strong>+91 84452 20256</strong>. All billing disputes are governed by Indian law under the exclusive jurisdiction of courts in Bareilly, Uttar Pradesh.
+            </p>
           </section>
 
           <section className="p-6 rounded-2xl bg-slate-950 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

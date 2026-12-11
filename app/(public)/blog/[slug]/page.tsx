@@ -66,13 +66,17 @@ export default async function GuideArticlePage({
     mainEntityOfPage: canonicalUrl,
     image: `https://nikahqubool.in/blog/${guide.slug}/opengraph-image`,
     author: {
-      '@type': 'Organization',
-      name: 'Nikah Qubool Editorial Team',
-      url: 'https://nikahqubool.in',
+      '@type': 'Person',
+      '@id': 'https://nikahqubool.in/#founder-yasar-mishkat',
+      name: 'Yasar Mishkat',
+      jobTitle: 'Founder & CEO',
+      url: 'https://www.linkedin.com/in/yasar-mishkat',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Nikah Qubool Matrimony',
+      '@id': 'https://nikahqubool.in/#organization',
+      name: 'Nikah Qubool Matrimony Private Limited',
+      url: 'https://nikahqubool.in',
       logo: { '@type': 'ImageObject', url: 'https://nikahqubool.in/nikah-qubool-logo.png' },
     },
   };

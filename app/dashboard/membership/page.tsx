@@ -27,11 +27,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import {
   fetchSubscriptionPlansApi,
-  purchaseSubscriptionApi,
   fetchActiveSubscriptionApi,
   validatePromoCodeApi,
   fetchSubscriptionHistoryApi,
+  fetchActivePaymentGatewaysApi,
+  ActivePaymentGatewayInfo,
 } from '@/lib/api';
+import { launchGatewayCheckout } from '@/lib/paymentCheckout';
 import { syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
 import { getAuthToken } from '@/lib/auth';
 import { formatISTDate } from '@/lib/dateUtils';
@@ -68,6 +70,8 @@ export default function MembershipPage() {
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(
     null
   );
+  const [activeGateways, setActiveGateways] = useState<ActivePaymentGatewayInfo[]>([]);
+  const [selectedGateway, setSelectedGateway] = useState<string>('');
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMsg({ text, type });
@@ -215,6 +219,14 @@ export default function MembershipPage() {
           setLoadingHistory(false);
         }
       }
+
+      try {
+        const gwRes = await fetchActivePaymentGatewaysApi();
+        if (gwRes.success && gwRes.data.length > 0) {
+          setActiveGateways(gwRes.data);
+          setSelectedGateway(gwRes.defaultGateway || gwRes.data[0].gatewayCode);
+        }
+      } catch {}
     };
 
     loadAll();
@@ -267,34 +279,42 @@ export default function MembershipPage() {
     const token = getAuthToken();
     if (!token) {
       showToast('Please login to upgrade membership.', 'error');
-      router.push('/');
+      router.push('/login');
       return;
     }
+
     setPurchasing(true);
-    const res = await purchaseSubscriptionApi(
-      activePlan.backendPlanId,
-      appliedPromo ? appliedPromo.code : null,
-      token
-    );
-    setPurchasing(false);
-    if (res && res.success) {
-      showToast(res.message || 'Membership activated successfully!', 'success');
-      try {
-        const freshSub = await fetchActiveSubscriptionApi(token);
-        if (freshSub && freshSub.success && freshSub.data) {
-          syncSubscriptionToStorage(freshSub.data);
-        } else {
-          syncSubscriptionToStorage({
-            planName: activePlan.name,
-            isPaid: true,
-            isExpired: false,
-            remainingContacts: activePlan.contacts || 50,
-          });
-        }
-      } catch {}
-      setTimeout(() => router.push('/dashboard'), 1200);
-    } else {
-      showToast(res?.message || 'Purchase could not be completed. Please try again.', 'error');
+    try {
+      const checkoutRes = await launchGatewayCheckout({
+        purpose: 'SUBSCRIPTION',
+        planId: activePlan.backendPlanId,
+        promoCode: appliedPromo ? appliedPromo.code : null,
+        preferredGateway: selectedGateway || null,
+        token,
+      });
+
+      if (checkoutRes.status === 'REDIRECTING') {
+        showToast(checkoutRes.message || 'Redirecting to payment gateway...', 'success');
+        return;
+      }
+
+      if (checkoutRes.success && checkoutRes.status === 'SUCCESS') {
+        showToast(checkoutRes.message || 'Payment verified & membership activated!', 'success');
+        try {
+          const freshSub = await fetchActiveSubscriptionApi(token);
+          if (freshSub && freshSub.success && freshSub.data) {
+            syncSubscriptionToStorage(freshSub.data);
+          }
+        } catch {}
+        setTimeout(() => router.push('/dashboard'), 1200);
+      } else {
+        showToast(
+          checkoutRes?.message || `Payment ${checkoutRes?.status || 'FAILED'}: Membership was not activated.`,
+          'error'
+        );
+      }
+    } finally {
+      setPurchasing(false);
     }
   };
 
@@ -790,7 +810,7 @@ export default function MembershipPage() {
                 {/* Instant Checkout Footer inside Card */}
                 <div className="px-5 py-4 bg-slate-50/70 border-t border-slate-100 space-y-3">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-bold text-slate-500">Total Payable (incl. GST)</span>
+                    <span className="text-xs font-bold text-slate-500">Total Payable</span>
                     <div className="flex items-baseline gap-2">
                       {originalPrice > finalPrice && (
                         <span className="text-xs text-slate-400 line-through font-medium">
@@ -803,6 +823,34 @@ export default function MembershipPage() {
                     </div>
                   </div>
 
+                  {activeGateways.length > 1 && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-bold text-slate-500 block">
+                        Choose Payment Gateway (Auto-Backup Enabled)
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {activeGateways.map((gw) => {
+                          const sel = (selectedGateway || activeGateways[0].gatewayCode) === gw.gatewayCode;
+                          return (
+                            <button
+                              key={gw.gatewayCode}
+                              type="button"
+                              onClick={() => setSelectedGateway(gw.gatewayCode)}
+                              className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                sel
+                                  ? 'border-[#E21E5B] bg-rose-50 text-[#E21E5B]'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                              }`}
+                            >
+                              {gw.displayName.split(' ')[0]}
+                              {gw.isDefault ? ' ★' : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     onClick={handlePurchase}
@@ -812,11 +860,11 @@ export default function MembershipPage() {
                     {purchasing ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />
-                        <span>Activating Plan...</span>
+                        <span>Processing Secure Checkout...</span>
                       </>
                     ) : (
                       <>
-                        <span>Continue with {activePlan.name}</span>
+                        <span>Pay ₹{finalPrice.toLocaleString('en-IN')} &amp; Activate</span>
                         <ArrowRight size={16} />
                       </>
                     )}
@@ -824,7 +872,7 @@ export default function MembershipPage() {
 
                   <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-medium">
                     <ShieldCheck size={13} className="text-emerald-600 shrink-0" />
-                    <span>Instant Activation &bull; 100% Secure &bull; Official GST Invoice</span>
+                    <span>Instant Activation &bull; 100% Secure &bull; Official Payment Receipt</span>
                   </div>
                 </div>
               </div>
@@ -862,11 +910,11 @@ export default function MembershipPage() {
               {purchasing ? (
                 <>
                   <Loader2 size={15} className="animate-spin" />
-                  <span>Activating...</span>
+                  <span>Processing...</span>
                 </>
               ) : (
                 <>
-                  <span>Continue</span>
+                  <span>Pay ₹{finalPrice.toLocaleString('en-IN')}</span>
                   <ArrowRight size={15} />
                 </>
               )}
@@ -889,7 +937,7 @@ export default function MembershipPage() {
                 <div className="flex items-center gap-2">
                   <History size={17} className="text-[#E21E5B]" />
                   <h3 className="text-sm font-extrabold text-slate-900">
-                    Past Orders &amp; GST Receipts
+                    Past Orders &amp; Payment Receipts
                   </h3>
                 </div>
                 <button
@@ -911,7 +959,7 @@ export default function MembershipPage() {
                     <FileText size={28} className="mx-auto text-slate-300" />
                     <p className="text-xs font-bold text-slate-600">No past orders yet</p>
                     <p className="text-[11px] text-slate-400">
-                      Your GST tax invoices will appear here after upgrading.
+                      Your official payment receipts will appear here after upgrading.
                     </p>
                   </div>
                 ) : (
@@ -1025,7 +1073,7 @@ export default function MembershipPage() {
 
               <div className="space-y-2.5">
                 <a
-                  href="https://wa.me/918055990011?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
+                  href="https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
@@ -1034,11 +1082,11 @@ export default function MembershipPage() {
                   <span>WhatsApp Advisor</span>
                 </a>
                 <a
-                  href="tel:+918055990011"
+                  href="tel:+918445220256"
                   className="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
                 >
                   <Phone size={15} />
-                  <span>Call +91 805 599 0011</span>
+                  <span>Call +91 84452 20256</span>
                 </a>
               </div>
             </motion.div>
@@ -1060,7 +1108,7 @@ export default function MembershipPage() {
                 <div className="flex items-center gap-2">
                   <FileText size={17} className="text-[#E21E5B]" />
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    Nikah Qubool Official Tax Invoice
+                    Official Payment Receipt
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1086,27 +1134,22 @@ export default function MembershipPage() {
 
               <div className="p-6 sm:p-9 space-y-6 text-slate-800">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-                  <div className="flex items-center gap-3">
+                  <div className="space-y-1.5">
                     <img
                       src="/nikah-qubool-logo-trimmed.png"
                       alt="Nikah Qubool Logo"
-                      className="h-11 w-auto object-contain"
+                      className="h-12 w-auto object-contain"
                     />
-                    <div>
-                      <h2 className="text-lg font-serif font-black tracking-tight text-[#d91b5c] leading-none">
-                        NIKAH QUBOOL™
-                      </h2>
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
-                        Halal Muslim Matrimony
-                      </p>
-                      <p className="text-[10.5px] text-slate-400 font-medium mt-0.5">
-                        GSTIN: 07AABCN8899Q1ZX &bull; support@nikahqubool.in
-                      </p>
-                    </div>
+                    <p className="text-[10.5px] text-slate-500 font-medium">
+                      Nikah Qubool Matrimony Private Limited &bull; CIN: <span className="font-mono font-semibold text-slate-700">U96091UP2026PTC255730</span>
+                    </p>
+                    <p className="text-[10px] text-slate-400">
+                      SA-15, Deen Dayal Puram, Bareilly, UP 243001 &bull; support@nikahqubool.in
+                    </p>
                   </div>
                   <div className="text-left sm:text-right">
                     <span className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-extrabold uppercase tracking-wider inline-block mb-1">
-                      Tax Invoice &bull; Paid
+                      Payment Receipt &bull; Paid
                     </span>
                     <div className="text-xs font-bold text-slate-900 font-mono">
                       #{selectedInvoice.txn}
@@ -1153,7 +1196,7 @@ export default function MembershipPage() {
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                       <tr>
                         <th className="py-3 px-4">Service Description</th>
-                        <th className="py-3 px-4 text-center">SAC</th>
+                        <th className="py-3 px-4 text-center">Qty</th>
                         <th className="py-3 px-4 text-right">Amount (INR)</th>
                       </tr>
                     </thead>
@@ -1167,9 +1210,9 @@ export default function MembershipPage() {
                             Direct Verified Contact Unlocks &bull; Unlimited Halal Chat &bull; VIP Privileges
                           </span>
                         </td>
-                        <td className="py-4 px-4 text-center text-slate-500 font-medium">998314</td>
+                        <td className="py-4 px-4 text-center text-slate-500 font-medium">1</td>
                         <td className="py-4 px-4 text-right text-slate-900 font-bold">
-                          ₹{(selectedInvoice.pPrice / 1.18).toFixed(2)}
+                          ₹{selectedInvoice.pPrice}
                         </td>
                       </tr>
                     </tbody>
@@ -1189,22 +1232,8 @@ export default function MembershipPage() {
                   </div>
                   <div className="w-full sm:w-64 bg-[#FFF6F9] p-4 rounded-2xl border border-rose-100 space-y-1.5 text-xs">
                     <div className="flex justify-between text-slate-600">
-                      <span>Taxable Value</span>
-                      <span className="font-semibold">
-                        ₹{(selectedInvoice.pPrice / 1.18).toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>CGST (9%)</span>
-                      <span className="font-semibold">
-                        ₹{((selectedInvoice.pPrice - selectedInvoice.pPrice / 1.18) / 2).toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>SGST (9%)</span>
-                      <span className="font-semibold">
-                        ₹{((selectedInvoice.pPrice - selectedInvoice.pPrice / 1.18) / 2).toFixed(2)}
-                      </span>
+                      <span>Plan Fee</span>
+                      <span className="font-semibold">₹{selectedInvoice.pPrice}</span>
                     </div>
                     <div className="flex justify-between text-slate-900 font-black text-sm pt-1.5 border-t border-rose-200">
                       <span>Total Paid</span>
@@ -1215,9 +1244,9 @@ export default function MembershipPage() {
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
                   <span className="font-semibold text-emerald-700">
-                    ✓ Digitally Verified by Nikah Qubool™
+                    ✓ Digitally Verified by Nikah Qubool Matrimony Pvt. Ltd.
                   </span>
-                  <span>Computer-generated GST Tax Invoice</span>
+                  <span>Computer-generated official payment receipt</span>
                 </div>
               </div>
             </motion.div>

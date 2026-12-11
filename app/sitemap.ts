@@ -51,10 +51,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const [cityRes, sectRes, casteRes, profRes] = await Promise.allSettled([
-      fetch(`${apiUrl}/Master/CITIES`, { next: { revalidate: 86400 } }),
-      fetch(`${apiUrl}/Master/SECTS`, { next: { revalidate: 86400 } }),
-      fetch(`${apiUrl}/Master/CASTES`, { next: { revalidate: 86400 } }),
-      fetch(`${apiUrl}/Master/PROFESSION`, { next: { revalidate: 86400 } }),
+      fetch(`${apiUrl}/Master/CITIES`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${apiUrl}/Master/SECTS`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${apiUrl}/Master/CASTES`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${apiUrl}/Master/PROFESSION`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3500) }),
     ]);
 
     const ingest = async (res: PromiseSettledResult<Response>, target: Set<string>, limit: number) => {
@@ -85,14 +85,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 3. Every Indian City Landing Page (Curated + Live DB Cities!)
   const featuredSet = new Set(SEO_CITIES.filter((c) => c.featured).map((c) => c.slug));
+  const curatedCitySet = new Set(SEO_CITIES.map((c) => c.slug));
   allCitySlugs.forEach((citySlug) => {
     if (citySlug === 'bareilly') return;
     const isFeatured = featuredSet.has(citySlug);
+    const isCurated = curatedCitySet.has(citySlug);
     pushRoute(`/matrimony/muslim-matrimony-in-${citySlug}`, 'weekly', isFeatured ? 0.92 : 0.85);
+    if (isCurated) {
+      pushRoute(`/matrimony/nikah-bureau-in-${citySlug}`, 'weekly', isFeatured ? 0.89 : 0.83);
+      pushRoute(`/matrimony/muslim-shadi-in-${citySlug}`, 'weekly', isFeatured ? 0.89 : 0.83);
+    }
     if (isFeatured) {
       pushRoute(`/matrimony/muslim-brides-in-${citySlug}`, 'weekly', 0.88);
       pushRoute(`/matrimony/muslim-grooms-in-${citySlug}`, 'weekly', 0.88);
-      pushRoute(`/matrimony/nikah-bureau-in-${citySlug}`, 'weekly', 0.87);
     }
   });
 
