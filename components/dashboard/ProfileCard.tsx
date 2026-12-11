@@ -156,6 +156,15 @@ export default function ProfileCard({
     }, 1500);
   };
 
+  // Fire flying hearts ONLY after server confirms interest succeeded (never when 20-limit blocks it!)
+  const prevInterestSentRef = React.useRef<boolean>(isInterestSent);
+  React.useEffect(() => {
+    if (!prevInterestSentRef.current && isInterestSent) {
+      triggerLocalHearts();
+    }
+    prevInterestSentRef.current = isInterestSent;
+  }, [isInterestSent]);
+
   return (
     <article
       className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-300 relative group flex flex-col select-none border border-slate-800/40 scroll-mt-[110px]"
