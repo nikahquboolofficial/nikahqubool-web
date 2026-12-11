@@ -424,101 +424,98 @@ export default function VIPCleanDashboardPage() {
     const token = getToken();
 
     const targetId = Number(receiverUserId);
-    // ⚡ INSTANT CARD REMOVAL IF ACCEPTED OR DECLINED ON DASHBOARD
-    if (status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests') {
-      setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
-      if (globalFeedCache[activeTab]) {
-        globalFeedCache[activeTab].profiles = globalFeedCache[activeTab].profiles.filter(
-          (p) => Number(p.userId || p.UserId || 0) !== targetId
-        );
-      }
-    } else {
-      const upperType = type.toUpperCase();
-      const isInterest = upperType === 'INTEREST';
-      const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
-      const isShortlist = upperType === 'SHORTLIST';
-      const nextShort = isShortlist ? (status === 'SHORTLISTED' || status === 'ACTIVE') : false;
-
-      if (isUndoInterest) {
-        saveInterestSentState(targetId, 'WITHDRAWN');
-      } else if (isInterest) {
-        saveInterestSentState(targetId, 'SENT');
-      } else if (isShortlist) {
-        saveShortlistState(targetId, nextShort);
-      }
-
-      const patchItem = (p: any) => {
-        if (Number(p.userId || p.UserId || 0) === targetId) {
-          const updated = { ...p };
-          if (isUndoInterest) {
-            updated.isInterestSent = false;
-            updated.IsInterestSent = false;
-            updated.hasSentInterest = false;
-            updated.interestStatus = 'Withdrawn';
-            updated.InterestStatus = 'Withdrawn';
-          } else if (isInterest) {
-            updated.isInterestSent = true;
-            updated.IsInterestSent = true;
-            updated.hasSentInterest = true;
-            updated.interestStatus = 'SentPending';
-            updated.InterestStatus = 'SentPending';
-          } else if (isShortlist) {
-            updated.isShortlisted = nextShort;
-            updated.IsShortlisted = nextShort;
-          }
-          return updated;
-        }
-        return p;
-      };
-
-      setProfiles((prevProfiles) => prevProfiles.map(patchItem));
-
-      // ⚡ Synchronize across all cached tabs so tab switching never reverts interaction
-      Object.keys(globalFeedCache).forEach((tabKey) => {
-        if (globalFeedCache[tabKey]?.profiles) {
-          globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(patchItem);
-          if (typeof window !== "undefined") {
-            try {
-              sessionStorage.setItem(`cached_dashboard_feed_${tabKey}`, JSON.stringify(globalFeedCache[tabKey]));
-            } catch (e) {}
-          }
-        }
-      });
-    }
+    // Strict per-card lock: prevents slow-network rapid clicks & duplicate notifications
+    if (actionState[targetId]) return;
 
     setActionState((prev) => ({ ...prev, [targetId]: true }));
     setActionTypeState((prev) => ({ ...prev, [targetId]: type }));
 
-    if (token) {
-      try {
-        const response = await handleInteractionApiCall(receiverUserId, type, status, token);
-        if (response && response.isUnauthorized) {
-          toast.dismiss();
-          toast.error("Session expired.", { id: 'nq-toast' });
-          router.push('/');
-        } else if (response && !response.success) {
-          // 🔄 Revert optimistic state if interest limit reached or request rejected (e.g. Incoming Interest Filters)
-          if (type.toUpperCase() === 'INTEREST') {
-            setProfiles((prevProfiles) =>
-              prevProfiles.map((p) => {
-                if (Number(p.userId || p.UserId || 0) === targetId) {
-                  return { ...p, isInterestSent: false, interestStatus: '' };
-                }
-                return p;
-              })
-            );
-          }
-          if (!response.isLimitReached && response.message) {
-            toast.error(response.message, { id: 'nq-toast' });
-          }
-        }
-      } catch (e) {
-        console.error("Optimistic interaction sync failed:", e);
-      } finally {
-        setActionState((prev) => ({ ...prev, [targetId]: false }));
-        setActionTypeState((prev) => ({ ...prev, [targetId]: null }));
+    if (!token) {
+      setActionState((prev) => ({ ...prev, [targetId]: false }));
+      setActionTypeState((prev) => ({ ...prev, [targetId]: null }));
+      return;
+    }
+
+    try {
+      const response = await handleInteractionApiCall(receiverUserId, type, status, token);
+      if (response && response.isUnauthorized) {
+        toast.dismiss();
+        toast.error("Session expired.", { id: 'nq-toast' });
+        router.push('/');
+        return;
       }
-    } else {
+
+      if (!response || !response.success) {
+        // Button NEVER flips prematurely when 20-interest limit or filter blocks the action
+        if (!response?.isLimitReached && response?.message) {
+          toast.error(response.message, { id: 'nq-toast' });
+        }
+        return;
+      }
+
+      // Confirmed by server -> update ONLY this card & sync caches cleanly
+      if (status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests') {
+        setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
+        if (globalFeedCache[activeTab]) {
+          globalFeedCache[activeTab].profiles = globalFeedCache[activeTab].profiles.filter(
+            (p) => Number(p.userId || p.UserId || 0) !== targetId
+          );
+        }
+      } else {
+        const upperType = type.toUpperCase();
+        const isInterest = upperType === 'INTEREST';
+        const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
+        const isShortlist = upperType === 'SHORTLIST';
+        const nextShort = isShortlist ? (status === 'SHORTLISTED' || status === 'ACTIVE') : false;
+
+        if (isUndoInterest) {
+          saveInterestSentState(targetId, 'WITHDRAWN');
+        } else if (isInterest) {
+          saveInterestSentState(targetId, 'SENT');
+        } else if (isShortlist) {
+          saveShortlistState(targetId, nextShort);
+        }
+
+        const patchItem = (p: any) => {
+          if (Number(p.userId || p.UserId || 0) === targetId) {
+            const updated = { ...p };
+            if (isUndoInterest) {
+              updated.isInterestSent = false;
+              updated.IsInterestSent = false;
+              updated.hasSentInterest = false;
+              updated.interestStatus = 'Withdrawn';
+              updated.InterestStatus = 'Withdrawn';
+            } else if (isInterest) {
+              updated.isInterestSent = true;
+              updated.IsInterestSent = true;
+              updated.hasSentInterest = true;
+              updated.interestStatus = 'SentPending';
+              updated.InterestStatus = 'SentPending';
+            } else if (isShortlist) {
+              updated.isShortlisted = nextShort;
+              updated.IsShortlisted = nextShort;
+            }
+            return updated;
+          }
+          return p;
+        };
+
+        setProfiles((prevProfiles) => prevProfiles.map(patchItem));
+
+        Object.keys(globalFeedCache).forEach((tabKey) => {
+          if (globalFeedCache[tabKey]?.profiles) {
+            globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(patchItem);
+            if (typeof window !== "undefined") {
+              try {
+                sessionStorage.setItem(`cached_dashboard_feed_${tabKey}`, JSON.stringify(globalFeedCache[tabKey]));
+              } catch (e) {}
+            }
+          }
+        });
+      }
+    } catch (e) {
+      console.error("Interaction sync failed:", e);
+    } finally {
       setActionState((prev) => ({ ...prev, [targetId]: false }));
       setActionTypeState((prev) => ({ ...prev, [targetId]: null }));
     }

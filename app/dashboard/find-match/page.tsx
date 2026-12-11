@@ -635,10 +635,14 @@ export default function FindMatchPage() {
     });
   };
 
+  const inFlightActionsRef = useRef<Set<number>>(new Set());
+
   // Interaction (Save, Connect, Withdraw, Accept, Decline)
   const handleAction = async (receiverId: number, type: string, explicitStatus?: string) => {
     const token = getToken();
     if (!token) return;
+    if (inFlightActionsRef.current.has(receiverId)) return;
+    inFlightActionsRef.current.add(receiverId);
 
     try {
       const targetUser = profiles.find(p => Number(p.userId || p.UserId) === receiverId);
@@ -683,11 +687,13 @@ export default function FindMatchPage() {
               : p
           ));
         }
-      } else {
+      } else if (!res?.isLimitReached) {
         toast.error(res?.message || "Action could not be completed.", { id: 'nq-toast' });
       }
     } catch {
       toast.error("Failed to complete action. Please try again.", { id: 'nq-toast' });
+    } finally {
+      inFlightActionsRef.current.delete(receiverId);
     }
   };
 
