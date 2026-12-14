@@ -183,16 +183,39 @@ export async function clientValidateSingleFace(
       };
     }
 
-    // Check for Group Photos:
-    // Only count prominent faces (area >= 1.5% of total photo area)
-    // to prevent accidental background strangers in public places from triggering false rejection
+    // Check for Group Photos WITHOUT false-positive ghost/duplicate boxes:
+    // 1) Require strong confidence (>= 0.58)
+    // 2) Deduplicate overlapping boxes (IoU >= 0.25)
+    // 3) Count only genuinely prominent faces (area >= 3% of image AND >= 35% of largest face)
     const imgArea = img.width * img.height;
-    const prominentFaces = detections.filter((d: any) => {
-      const box = d.box || d._box || d.detection?.box;
-      if (!box || imgArea <= 0) return true;
-      const boxArea = box.width * box.height;
-      return (boxArea / imgArea) >= 0.015;
-    });
+    const rawBoxes = detections
+      .map((d: any) => {
+        const box = d.box || d._box || d.detection?.box;
+        const score = Number(d.score ?? d._score ?? d.detection?.score ?? 1);
+        if (!box) return null;
+        return { x: box.x, y: box.y, w: box.width, h: box.height, area: box.width * box.height, score };
+      })
+      .filter((b: any) => b !== null && b.score >= 0.58 && (imgArea <= 0 || b.area / imgArea >= 0.03))
+      .sort((a: any, b: any) => b.area - a.area);
+
+    const distinctFaces: any[] = [];
+    for (const cand of rawBoxes) {
+      const overlapsExisting = distinctFaces.some((kept) => {
+        const x1 = Math.max(cand.x, kept.x);
+        const y1 = Math.max(cand.y, kept.y);
+        const x2 = Math.min(cand.x + cand.w, kept.x + kept.w);
+        const y2 = Math.min(cand.y + cand.h, kept.y + kept.h);
+        const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+        const minArea = Math.min(cand.area, kept.area);
+        return minArea > 0 && inter / minArea >= 0.25;
+      });
+      if (!overlapsExisting) {
+        distinctFaces.push(cand);
+      }
+    }
+
+    const largestArea = distinctFaces.length > 0 ? distinctFaces[0].area : 0;
+    const prominentFaces = distinctFaces.filter((f) => largestArea <= 0 || f.area >= largestArea * 0.35);
 
     if (prominentFaces.length > 1) {
       return {
