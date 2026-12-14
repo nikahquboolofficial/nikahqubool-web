@@ -1,166 +1,89 @@
 "use client";
 
-import React, { useState, useRef, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { ShieldCheck, Camera, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
-import { verifySelfieFaceMatchApi } from '@/lib/api';
-import { toast, Toaster } from 'sonner';
+import React, { Suspense, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { ShieldCheck, CheckCircle2, ArrowLeft, Laptop } from "lucide-react";
+import { Toaster, toast } from "sonner";
+import { verifySelfieFaceMatchApi, verifySelfieWithQrSessionApi } from "@/lib/api";
+import { getAuthToken } from "@/lib/auth";
+import AutoBlinkSelfieScanner from "@/components/verification/AutoBlinkSelfieScanner";
 
 function VerifySelfieContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const userId = searchParams.get('userId');
+  const qrSessionToken = searchParams.get("session");
+  const [completedViaQr, setCompletedViaQr] = useState(false);
 
-  const [isCameraActive, setIsCameraActive] = useState(false);
-  const [capturedSelfie, setCapturedSelfie] = useState<string | null>(null);
-  const [blinkDetected, setBlinkDetected] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  const getCookie = (name: string) => {
-    if (typeof document === "undefined") return null;
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    return parts.length === 2 ? parts.pop()?.split(';').shift() : null;
-  };
-
-  const startCamera = async () => {
-    setCapturedSelfie(null);
-    setBlinkDetected(false);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
-      });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        setIsCameraActive(true);
-
-        setTimeout(() => {
-          setBlinkDetected(true);
-        }, 2000);
+  const handleCaptured = async (selfieBase64: string) => {
+    if (qrSessionToken) {
+      const res = await verifySelfieWithQrSessionApi(qrSessionToken, selfieBase64);
+      if (res.success) {
+        toast.success("Verified! Your computer screen has been updated.", { id: "nq-toast" });
+        setCompletedViaQr(true);
+      } else {
+        toast.error(res.message || "Face did not match your profile photo.", { id: "nq-toast" });
       }
-    } catch (err) {
-      toast.error("Camera access denied or not available on this device.", { id: 'nq-toast' });
+      return res;
     }
-  };
 
-  const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-    }
-    setIsCameraActive(false);
-  };
-
-  useEffect(() => {
-    startCamera();
-    return () => stopCamera();
-  }, []);
-
-  const captureSnapshot = () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        setCapturedSelfie(canvas.toDataURL('image/jpeg'));
-        stopCamera();
-      }
-    }
-  };
-
-  const handleVerify = async () => {
-    const token = getCookie("user_token");
+    const token = getAuthToken();
     if (!token) {
-      toast.error("Please login to verify your profile.", { id: 'nq-toast' });
-      router.push('/');
-      return;
+      toast.error("Please login to verify your profile.", { id: "nq-toast" });
+      router.push("/login");
+      return { success: false, message: "Please login first." };
     }
 
-    setVerifying(true);
-    const res = await verifySelfieFaceMatchApi(capturedSelfie || '', token);
-    setVerifying(false);
-
+    const res = await verifySelfieFaceMatchApi(selfieBase64, token);
     if (res.success) {
-      toast.success(res.message || "Selfie face match verified successfully!", { id: 'nq-toast' });
-      setTimeout(() => router.push('/dashboard/my-profile'), 1500);
+      toast.success(res.message || "Selfie verified! Blue badge activated.", { id: "nq-toast" });
+      setTimeout(() => router.push("/dashboard/verification"), 1500);
     } else {
-      toast.error(res.message || "Face verification failed. Please try again.", { id: 'nq-toast' });
+      toast.error(res.message || "Face verification failed.", { id: "nq-toast" });
     }
+    return res;
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-4">
-      <Toaster position="top-center" richColors visibleToasts={1} duration={1800} />
-      
-      <div className="w-full max-w-md bg-slate-900 rounded-3xl p-6 border border-rose-900/40 shadow-2xl text-center space-y-5">
-        <div className="flex items-center justify-center gap-2 text-emerald-400">
-          <ShieldCheck size={28} />
-          <h1 className="text-xl font-serif font-black tracking-tight text-white">Mobile Selfie Verification</h1>
-        </div>
+    <div className="min-h-screen bg-[#050814] text-white flex flex-col items-center justify-center p-4">
+      <Toaster position="top-center" richColors visibleToasts={1} duration={2500} />
 
-        <p className="text-xs text-slate-400">
-          Capture a clear front camera selfie to auto-verify your profile badge.
-        </p>
-
-        <div className="relative w-72 h-72 mx-auto rounded-3xl overflow-hidden bg-black border-4 border-rose-500/40 shadow-inner flex items-center justify-center">
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            className={`w-full h-full object-cover ${isCameraActive && !capturedSelfie ? 'block' : 'hidden'}`}
-          />
-
-          {capturedSelfie && (
-            <img src={capturedSelfie} alt="Selfie" className="w-full h-full object-cover" />
+      <div className="w-full max-w-md space-y-5">
+        <div className="flex items-center justify-between">
+          {!qrSessionToken ? (
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-200 cursor-pointer"
+            >
+              <ArrowLeft size={18} />
+            </button>
+          ) : (
+            <div className="w-9" />
           )}
 
-          <canvas ref={canvasRef} className="hidden" />
-
-          {isCameraActive && !capturedSelfie && (
-            <div className="absolute inset-0 border-[32px] border-black/60 rounded-full flex flex-col items-center justify-center text-center">
-              <div className="w-44 h-56 border-2 border-dashed border-emerald-400 rounded-[50%] flex items-center justify-center">
-                <span className="text-[10px] font-black text-emerald-300 bg-black/80 px-2 py-0.5 rounded-full uppercase tracking-widest">
-                  {blinkDetected ? "✓ Eyes Blinked" : "Blink Eyes..."}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {isCameraActive && !capturedSelfie && (
-          <button
-            onClick={captureSnapshot}
-            className="px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider rounded-full shadow-lg cursor-pointer"
-          >
-            Capture Selfie
-          </button>
-        )}
-
-        {capturedSelfie && (
-          <div className="flex justify-center gap-3">
-            <button
-              onClick={startCamera}
-              className="px-5 py-2.5 bg-slate-800 text-slate-300 font-bold text-xs uppercase rounded-xl cursor-pointer flex items-center gap-1"
-            >
-              <RefreshCw size={14} /> Retake
-            </button>
-            <button
-              onClick={handleVerify}
-              disabled={verifying}
-              className="px-7 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase rounded-xl shadow-md cursor-pointer flex items-center gap-1"
-            >
-              {verifying ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-              <span>Submit & Verify</span>
-            </button>
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={22} className="text-emerald-400" />
+            <span className="font-black text-base tracking-tight text-white">Nikah Qubool Verify</span>
           </div>
+          <div className="w-9" />
+        </div>
+
+        {completedViaQr ? (
+          <div className="rounded-3xl bg-gradient-to-b from-emerald-950/90 to-slate-950 border border-emerald-500/40 p-8 text-center space-y-4 shadow-2xl">
+            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_0_40px_rgba(16,185,129,0.5)]">
+              <CheckCircle2 size={44} />
+            </div>
+            <h1 className="text-2xl font-black text-white">Profile Verified!</h1>
+            <p className="text-sm text-emerald-200/90 leading-relaxed">
+              Your live selfie matched your profile photo. Your Verified Blue Badge is now active!
+            </p>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 flex items-center justify-center gap-2 text-xs text-slate-300 font-semibold">
+              <Laptop size={16} className="text-emerald-400" />
+              <span>You can now close this tab and return to your computer.</span>
+            </div>
+          </div>
+        ) : (
+          <AutoBlinkSelfieScanner onCaptured={handleCaptured} />
         )}
       </div>
     </div>
@@ -169,7 +92,13 @@ function VerifySelfieContent() {
 
 export default function VerifySelfiePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">Loading Camera...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#050814] flex items-center justify-center text-white text-sm font-bold">
+          Loading AI Selfie Verification...
+        </div>
+      }
+    >
       <VerifySelfieContent />
     </Suspense>
   );

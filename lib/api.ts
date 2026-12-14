@@ -1332,11 +1332,67 @@ export const verifySelfieFaceMatchApi = async (selfieBase64: string, token: stri
     });
     const data = await res.json();
     return { 
-      success: Boolean(data.success || data.Success || data.Success === 1), 
+      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true || data.Success === true), 
       message: data.message || data.Message || "Selfie face match verified successfully!" 
     };
   } catch (e) {
     return { success: false, message: "Failed to process selfie verification." };
+  }
+};
+
+// 📱💻 Protected: Create Laptop -> Phone QR Selfie Verification Session
+export const createSelfieQrSessionApi = async (token: string | null | undefined) => {
+  if (!token) return { success: false, sessionToken: "", message: "Unauthorized access." };
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/selfie-qr-session`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await res.json();
+    return {
+      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true),
+      sessionToken: String(data.sessionToken || data.SessionToken || ""),
+      expiresInSeconds: Number(data.expiresInSeconds || data.ExpiresInSeconds || 300),
+      message: data.message || data.Message || ""
+    };
+  } catch {
+    return { success: false, sessionToken: "", message: "Failed to generate QR verification session." };
+  }
+};
+
+// 📱💻 Protected: Poll QR Selfie Verification Status
+export const getSelfieQrStatusApi = async (sessionToken: string, token: string | null | undefined) => {
+  if (!token || !sessionToken) return { success: false, status: "expired" };
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/selfie-qr-status?session=${encodeURIComponent(sessionToken)}`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await res.json();
+    return {
+      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true),
+      status: String(data.status || data.Status || "pending"),
+      message: data.message || data.Message || ""
+    };
+  } catch {
+    return { success: false, status: "pending" };
+  }
+};
+
+// 📱 Public (QR Token Auth): Submit Mobile Live Selfie for Laptop Session
+export const verifySelfieWithQrSessionApi = async (sessionToken: string, selfieBase64: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/verify-selfie-qr`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionToken, selfieBase64 })
+    });
+    const data = await res.json();
+    return {
+      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true || data.Success === true),
+      message: data.message || data.Message || "Selfie verification completed!"
+    };
+  } catch {
+    return { success: false, message: "Network error while verifying selfie." };
   }
 };
 

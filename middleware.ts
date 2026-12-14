@@ -48,6 +48,7 @@ export function middleware(request: NextRequest) {
   const isPublicRoute = 
     publicRoutes.includes(pathname) || 
     pathname.startsWith('/matrimony') ||
+    pathname.startsWith('/verify-selfie') ||
     pathname.startsWith('/refund-policy') ||
     pathname.startsWith('/pricing-policy');
 
