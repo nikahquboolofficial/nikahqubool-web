@@ -206,7 +206,7 @@ export default function AutoBlinkSelfieScanner({
     setGuidance("Position face in circle");
 
     const detectorOpts = new faceapi.TinyFaceDetectorOptions({
-      inputSize: 224,
+      inputSize: 160,
       scoreThreshold: 0.45,
     });
 
@@ -246,13 +246,18 @@ export default function AutoBlinkSelfieScanner({
         const cy = (box.y + box.height / 2) / vh;
         const widthRatio = box.width / vw;
 
-        const isCentered = Math.abs(cx - 0.5) <= 0.18 && Math.abs(cy - 0.48) <= 0.19;
-        const isGoodSize = widthRatio >= 0.22 && widthRatio <= 0.74;
+        const isCentered = Math.abs(cx - 0.5) <= 0.20 && Math.abs(cy - 0.48) <= 0.20;
+        const isGoodSize = widthRatio >= 0.20 && widthRatio <= 0.76;
+
+        // Always sample open-eye EAR early so baseline is ready the instant oval turns green
+        const leftEye = det.landmarks.getLeftEye();
+        const rightEye = det.landmarks.getRightEye();
+        const ear = (computeEAR(leftEye) + computeEAR(rightEye)) / 2.0;
 
         if (!isGoodSize) {
           eyesClosedFramesRef.current = 0;
           setPhase("align_face");
-          setGuidance(widthRatio < 0.22 ? "Move closer" : "Move slightly back");
+          setGuidance(widthRatio < 0.20 ? "Move closer" : "Move slightly back");
           return;
         }
 
@@ -263,39 +268,45 @@ export default function AutoBlinkSelfieScanner({
           return;
         }
 
-        // Face detected & centered -> GREEN CIRCLE! Watch for eye blink
+        // Face detected & centered -> GREEN CIRCLE! Instant blink detection
         setPhase("face_locked");
         setGuidance("Blink your eyes to capture");
 
-        const leftEye = det.landmarks.getLeftEye();
-        const rightEye = det.landmarks.getRightEye();
-        const ear = (computeEAR(leftEye) + computeEAR(rightEye)) / 2.0;
-
-        if (openSamplesRef.current < 6 && ear > 0.21) {
+        // Fast 2-frame baseline calibration
+        if (openSamplesRef.current < 2 && ear > 0.20) {
           baselineEarRef.current =
             (baselineEarRef.current * openSamplesRef.current + ear) / (openSamplesRef.current + 1);
           openSamplesRef.current += 1;
           return;
         }
 
-        const openBaseline = Math.max(baselineEarRef.current || 0.28, 0.24);
-        const closeThreshold = Math.min(openBaseline * 0.78, 0.225);
-        const reopenThreshold = Math.max(openBaseline * 0.86, 0.235);
+        const openBaseline = Math.max(baselineEarRef.current || 0.29, 0.25);
+        // Responsive dip threshold: catches fast natural 150ms blinks on the very first try!
+        const blinkDipThreshold = Math.min(openBaseline * 0.85, 0.255);
 
-        if (ear < closeThreshold) {
-          eyesClosedFramesRef.current += 1;
-          setGuidance("Blink detected...");
-        } else if (eyesClosedFramesRef.current >= 1 && ear >= reopenThreshold) {
-          setPhase("blink_detected");
-          await triggerAutoCapture();
-        } else if (ear > reopenThreshold) {
-          baselineEarRef.current = baselineEarRef.current * 0.9 + ear * 0.1;
+        if (ear < blinkDipThreshold) {
+          // Blink detected! Wait 220ms so eyes reopen for a crisp, eyes-open selfie, then auto-capture!
+          if (!capturedLockRef.current) {
+            setPhase("blink_detected");
+            setGuidance("Captured!");
+            if (rafTimerRef.current !== null) {
+              window.clearInterval(rafTimerRef.current);
+              rafTimerRef.current = null;
+            }
+            setTimeout(() => {
+              if (mountedRef.current) {
+                triggerAutoCapture();
+              }
+            }, 220);
+          }
+        } else if (ear > openBaseline * 0.92) {
+          baselineEarRef.current = baselineEarRef.current * 0.85 + ear * 0.15;
         }
       } catch {
       } finally {
         busyRef.current = false;
       }
-    }, 85);
+    }, 50);
   }, [stopCamera, triggerAutoCapture]);
 
   useEffect(() => {
