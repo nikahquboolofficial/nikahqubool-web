@@ -96,6 +96,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
   const connRef = useRef<signalR.HubConnection | null>(null);
   const lastQueriedMapRef = useRef<Record<number, number>>({});
   const snapshotReceivedRef = useRef<boolean>(false);
+  const subscribedIdsRef = useRef<Set<number>>(new Set());
 
   const mergePresenceData = useCallback((data: Record<string, any>) => {
     if (!data || typeof data !== 'object') return;
@@ -117,36 +118,50 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  // ⚡ ZERO-REST-SPAM PRESENCE LOOKUP:
-  // Uses existing open SignalR WebSocket (GetOnlineStatuses) with 12s per-ID throttle.
-  // Falls back to REST /Chat/online-statuses ONLY if WebSocket isn't connected yet.
+  // ⚡ TARGETED ZERO-REST-SPAM PRESENCE SUBSCRIPTION (Millions-of-Users Scale):
+  // Subscribes to live presence:{id} updates for ONLY the visible profile/chat IDs
+  // and fetches their authoritative { isOnline, lastSeen } in 1 WebSocket RPC.
   const fetchBulkOnlineStatuses = useCallback(async (userIds: number[], force: boolean = false) => {
     if (!userIds || userIds.length === 0) return;
     const now = Date.now();
 
-    const filteredIds = Array.from(
+    const uniqueIds = Array.from(
       new Set(
         userIds
           .map(id => Number(id))
           .filter(id => id > 0 && !Number.isNaN(id))
       )
-    ).filter(id => {
+    );
+
+    const filteredIds = uniqueIds.filter(id => {
       if (force) return true;
+      if (!subscribedIdsRef.current.has(id)) return true;
       const lastTs = lastQueriedMapRef.current[id] || 0;
-      return now - lastTs >= 12000;
+      return now - lastTs >= 15000;
     });
 
     if (filteredIds.length === 0) return;
 
     filteredIds.forEach(id => {
       lastQueriedMapRef.current[id] = now;
+      subscribedIdsRef.current.add(id);
     });
 
-    // 1. Primary path: Open SignalR WebSocket RPC (<0.1ms RAM lookup, 0 HTTP overhead!)
+    // Cap active presence subscriptions to latest 200 IDs to keep memory & SignalR groups bounded
     const activeConn = connRef.current;
+    if (subscribedIdsRef.current.size > 200) {
+      const overflowCount = subscribedIdsRef.current.size - 200;
+      const toEvict = Array.from(subscribedIdsRef.current).slice(0, overflowCount);
+      toEvict.forEach(id => subscribedIdsRef.current.delete(id));
+      if (activeConn && activeConn.state === signalR.HubConnectionState.Connected) {
+        activeConn.invoke("UnsubscribePresence", toEvict).catch(() => {});
+      }
+    }
+
+    // 1. Primary path: Open SignalR WebSocket Targeted Subscription (<1ms Redis/RAM lookup, 0 HTTP overhead!)
     if (activeConn && activeConn.state === signalR.HubConnectionState.Connected) {
       try {
-        const wsData = await activeConn.invoke<Record<string, any>>("GetOnlineStatuses", filteredIds);
+        const wsData = await activeConn.invoke<Record<string, any>>("SubscribePresence", filteredIds);
         if (wsData) {
           mergePresenceData(wsData);
           return;
@@ -345,12 +360,24 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       if (isMounted) setIsConnected(false);
     });
 
+    const resubscribeWatchedPresence = (active: signalR.HubConnection) => {
+      const watched = Array.from(subscribedIdsRef.current);
+      if (watched.length === 0) return;
+      active
+        .invoke<Record<string, any>>("SubscribePresence", watched.slice(-200))
+        .then((wsData) => {
+          if (wsData) mergePresenceData(wsData);
+        })
+        .catch(() => {});
+    };
+
     conn.onreconnected(() => {
       if (isMounted) {
         setIsConnected(true);
         connRef.current = conn;
         conn.invoke("JoinPersonalGroup").catch(() => {});
         conn.invoke("HeartbeatPing").catch(() => {});
+        resubscribeWatchedPresence(conn);
       }
     });
 
@@ -385,6 +412,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
           setConnection(conn);
           conn.invoke("JoinPersonalGroup").catch(() => {});
           conn.invoke("HeartbeatPing").catch(() => {});
+          resubscribeWatchedPresence(conn);
         } catch {
           startPromise = null;
           if (isMounted) {
@@ -411,6 +439,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       if (document.visibilityState === 'visible') {
         if (conn.state === signalR.HubConnectionState.Connected) {
           conn.invoke("HeartbeatPing").catch(() => {});
+          resubscribeWatchedPresence(conn);
         } else {
           startConnection();
         }

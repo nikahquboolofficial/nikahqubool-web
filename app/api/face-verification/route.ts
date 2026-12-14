@@ -271,8 +271,45 @@ async function fetchImageUrlAsBase64(url: string): Promise<string | null> {
   }
 }
 
+function extractAuthenticatedUserId(req: NextRequest): number | null {
+  try {
+    const authHeader = req.headers.get("authorization") || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const cookieToken = req.cookies.get("user_token")?.value?.trim() || "";
+    const token = bearerToken || cookieToken;
+    if (!token) return null;
+
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+    if (payload?.exp && Date.now() / 1000 >= Number(payload.exp)) return null;
+
+    const rawId =
+      payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] ??
+      payload?.UserId ??
+      payload?.sub ??
+      payload?.id;
+    const uid = Number(rawId);
+    return Number.isFinite(uid) && uid > 0 ? uid : null;
+  } catch {
+    return null;
+  }
+}
+
+const ALLOWED_R2_FOLDERS = new Set(["user-profiles", "user-selfies", "user-gallery"]);
+
 export async function POST(req: NextRequest) {
   try {
+    const authenticatedUserId = extractAuthenticatedUserId(req);
+    if (!authenticatedUserId) {
+      return NextResponse.json(
+        { success: false, errorCode: "UNAUTHORIZED", message: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const action = String(body?.action || "validate-photo");
 
@@ -452,10 +489,12 @@ export async function POST(req: NextRequest) {
 
     // 4. UPLOAD PROFILE OR GALLERY PHOTO DIRECTLY TO CLOUDFLARE R2 `user-profiles`
     if (action === "upload-photo-r2") {
-      const userId = Number(body?.userId || 0);
+      const userId = authenticatedUserId;
       const photoBase64 = stripBase64Prefix(String(body?.photoBase64 || ""));
-      const folder = String(body?.folder || "user-profiles");
-      const ext = String(body?.ext || "jpg").replace(/^\.+/, "");
+      const rawFolder = String(body?.folder || "user-profiles").replace(/^\/+|\/+$/g, "");
+      const folder = ALLOWED_R2_FOLDERS.has(rawFolder) ? rawFolder : "user-profiles";
+      const rawExt = String(body?.ext || "jpg").replace(/^\.+/, "").toLowerCase();
+      const ext = ["jpg", "jpeg", "png", "webp"].includes(rawExt) ? rawExt : "jpg";
       const mime = String(body?.mimeType || `image/${ext === "jpg" ? "jpeg" : ext}`);
 
       if (!photoBase64) {
