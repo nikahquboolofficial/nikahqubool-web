@@ -436,11 +436,14 @@ export default function ProfileDetailPage() {
 
   const handleInteraction = async (e: React.MouseEvent | null, type: string, status: string = 'PENDING') => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (actionLoading) return;
 
     const token = getToken();
-    setActionLoading(true);
-    setActionLoadingType(type);
+    const targetId = Number(profileData?.userId || profileData?.UserId || 0);
+    const prevProfileSnapshot = profileData ? { ...profileData } : null;
+    setShowThreeDotMenu(false);
 
+    // ⚡ 0ms Optimistic UI: flip button state IMMEDIATELY on first click (no blocking spinner!)
     if (type === 'PHOTO_REQUEST') {
       setLocalPhotoReqSent(true);
       setProfileData((prev: any) => ({
@@ -448,50 +451,41 @@ export default function ProfileDetailPage() {
         hasRequestedPhoto: true,
         photoRequestStatus: 'SentPending'
       }));
+    } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+      saveInterestSentState(targetId, 'WITHDRAWN');
+      setProfileData((prev: any) => ({
+        ...prev,
+        isInterestSent: false,
+        IsInterestSent: false,
+        hasSentInterest: false,
+        interestStatus: 'Withdrawn',
+        InterestStatus: 'Withdrawn'
+      }));
+    } else if (type === 'INTEREST') {
+      saveInterestSentState(targetId, status === 'ACCEPTED' ? 'ACCEPTED' : status === 'DECLINED' ? 'DECLINED' : 'SENT');
+      setProfileData((prev: any) => ({
+        ...prev,
+        isInterestSent: status !== 'ACCEPTED' && status !== 'DECLINED',
+        isInterestReceived: false,
+        interestStatus: status === 'ACCEPTED' ? 'Accepted' : status === 'DECLINED' ? 'Declined' : 'SentPending'
+      }));
+    } else if (type === 'SHORTLIST') {
+      const nextShort = (status === 'SHORTLISTED' || status === 'ACTIVE');
+      saveShortlistState(targetId, nextShort);
+      setProfileData((prev: any) => ({
+        ...prev,
+        isShortlisted: nextShort,
+        IsShortlisted: nextShort
+      }));
     }
 
     const res = await handleInteractionApiCall(profileData.userId, type, status, token);
-    setActionLoading(false);
-    setActionLoadingType(null);
-    setShowThreeDotMenu(false);
-
-    if (res.success) {
-      const targetId = Number(profileData?.userId || profileData?.UserId || 0);
-      if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
-        saveInterestSentState(targetId, 'WITHDRAWN');
-        setProfileData((prev: any) => ({
-          ...prev,
-          isInterestSent: false,
-          IsInterestSent: false,
-          hasSentInterest: false,
-          interestStatus: 'Withdrawn',
-          InterestStatus: 'Withdrawn'
-        }));
-      } else if (type === 'INTEREST') {
-        saveInterestSentState(targetId, status === 'ACCEPTED' ? 'ACCEPTED' : status === 'DECLINED' ? 'DECLINED' : 'SENT');
-        setProfileData((prev: any) => ({
-          ...prev,
-          isInterestSent: status !== 'ACCEPTED' && status !== 'DECLINED',
-          isInterestReceived: false,
-          interestStatus: status === 'ACCEPTED' ? 'Accepted' : status === 'DECLINED' ? 'Declined' : 'SentPending'
-        }));
-        if (status === "ACCEPTED") {
-        } else if (status === "DECLINED") {
-        } else {
-        }
-      } else if (type === 'SHORTLIST') {
-        const nextShort = (status === 'SHORTLISTED' || status === 'ACTIVE');
-        saveShortlistState(targetId, nextShort);
-        setProfileData((prev: any) => ({
-          ...prev,
-          isShortlisted: nextShort,
-          IsShortlisted: nextShort
-        }));
-      }
-      loadProfileDetails(false);
-    } else {
-      loadProfileDetails(false);
+    if (!res?.success && prevProfileSnapshot) {
+      // Revert gracefully on failure (e.g., 20-interest limit reached)
+      setProfileData(prevProfileSnapshot);
+      if (type === 'PHOTO_REQUEST') setLocalPhotoReqSent(false);
     }
+    loadProfileDetails(false);
   };
 
   const handleReportUser = async (e?: React.MouseEvent) => {

@@ -31,6 +31,7 @@ import {
   validatePromoCodeApi,
   fetchSubscriptionHistoryApi,
   fetchActivePaymentGatewaysApi,
+  purchaseSubscriptionApi,
   ActivePaymentGatewayInfo,
 } from '@/lib/api';
 import { launchGatewayCheckout } from '@/lib/paymentCheckout';
@@ -285,6 +286,28 @@ export default function MembershipPage() {
 
     setPurchasing(true);
     try {
+      // Direct 1-click VIP activation when no payment gateway is configured yet
+      if (activeGateways.length === 0) {
+        const directRes = await purchaseSubscriptionApi(
+          activePlan.backendPlanId,
+          appliedPromo ? appliedPromo.code : null,
+          token
+        );
+        if (directRes && directRes.success) {
+          showToast(directRes.message || 'VIP Membership activated successfully!', 'success');
+          try {
+            const freshSub = await fetchActiveSubscriptionApi(token);
+            if (freshSub && freshSub.success && freshSub.data) {
+              syncSubscriptionToStorage(freshSub.data);
+            }
+          } catch {}
+          setTimeout(() => router.push('/dashboard'), 900);
+        } else {
+          showToast(directRes?.message || 'Unable to activate membership. Please try again.', 'error');
+        }
+        return;
+      }
+
       const checkoutRes = await launchGatewayCheckout({
         purpose: 'SUBSCRIPTION',
         planId: activePlan.backendPlanId,

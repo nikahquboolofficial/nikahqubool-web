@@ -2,14 +2,17 @@ import { API_BASE_URL } from '@/lib/api';
 
 export const CDN_BASE_URL = "https://cdn.nikahqubool.in";
 
-// 👤 PREMIUM VECTOR SILHOUETTE AVATARS (Clean, Elegant, Zero Network Requests)
-export const DEFAULT_MALE_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'><defs><linearGradient id='bgM' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23F8FAFC'/><stop offset='100%25' stop-color='%23E2E8F0'/></linearGradient><linearGradient id='silM' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%2394A3B8'/><stop offset='100%25' stop-color='%2364748B'/></linearGradient></defs><rect width='160' height='160' fill='url(%23bgM)'/><circle cx='80' cy='62' r='28' fill='url(%23silM)'/><path d='M36,142 C36,110 55,98 80,98 C105,98 124,110 124,142 C124,148 120,152 112,152 L48,152 C40,152 36,148 36,142 Z' fill='url(%23silM)'/><path d='M74,98 L80,107 L86,98 Z' fill='%23F8FAFC' opacity='0.8'/></svg>";
+// 👤 PREMIUM GENDER-SPECIFIC VECTOR SILHOUETTE AVATARS (Clean, Elegant, Instant Render)
+export const DEFAULT_MALE_AVATAR = "/images/default-male.svg";
+export const DEFAULT_FEMALE_AVATAR = "/images/default-female.svg";
 
-export const DEFAULT_FEMALE_AVATAR = DEFAULT_MALE_AVATAR;
-
-// 👤 Default Fallback Avatar Photos (Gender-Specific)
-export const getFallbackPhoto = (userId: number = 1, gender: string = 'Male'): string => {
-  return DEFAULT_MALE_AVATAR;
+// 👤 Default Fallback Avatar Photos (Gender-Specific: Male -> Male Silhouette, Female -> Female Silhouette)
+export const getFallbackPhoto = (userId: number = 1, gender: string = 'Female'): string => {
+  const g = String(gender || '').trim().toLowerCase();
+  if (g === 'male' || g === 'm' || g === 'groom' || g === 'boy') {
+    return DEFAULT_MALE_AVATAR;
+  }
+  return DEFAULT_FEMALE_AVATAR;
 };
 
 /**

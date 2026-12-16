@@ -200,6 +200,7 @@ export async function clientValidateSingleFace(
 
     const distinctFaces: any[] = [];
     for (const cand of rawBoxes) {
+      if (!cand) continue;
       const overlapsExisting = distinctFaces.some((kept) => {
         const x1 = Math.max(cand.x, kept.x);
         const y1 = Math.max(cand.y, kept.y);

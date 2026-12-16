@@ -455,7 +455,7 @@ function ActivityContent() {
   useEffect(() => {
     const handleScroll = () => {
       if (loading || fetchingMore || !hasMore) return;
-      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 400) {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 1400) {
         setPage((prev) => {
           const nextPage = prev + 1;
           loadData(activeSubTab, nextPage, true);
@@ -605,7 +605,7 @@ function ActivityContent() {
     status: 'ACCEPTED' | 'DECLINED' | 'PENDING' | 'WITHDRAWN' | 'SHORTLISTED' | 'NONE' | 'UNBLOCKED'
   ) => {
     const token = getToken();
-    if (!token) return;
+    if (!token || actionInProgress[receiverId]) return;
 
     if ((type === 'INTEREST' && status === 'PENDING') || (type === 'INTEREST' && status === 'ACCEPTED')) {
       triggerCardBurst(receiverId, type === 'INTEREST' && status === 'ACCEPTED' ? 'check' : 'heart');
@@ -613,120 +613,117 @@ function ActivityContent() {
       triggerCardBurst(receiverId, 'check');
     }
 
-    setActionInProgress((prev) => ({ ...prev, [receiverId]: true }));
+    // Snapshot for graceful rollback if API fails
+    const prevSnapshot = profiles;
+
+    // ⚡ 0ms Optimistic UI: update card immediately on first click (no blocking button spinner!)
+    if (type === 'UNBLOCK') {
+      setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+    } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+      saveInterestSentState(receiverId, 'WITHDRAWN');
+      if (activeSubTab === 'interests-sent') {
+        setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn', isInterestSent: false, IsInterestSent: false, hasSentInterest: false }
+              : p
+          )
+        );
+      }
+    } else if (type === 'PHOTO_REQUEST' && status === 'ACCEPTED') {
+      savePhotoRequestState(receiverId, 'ACCEPTED');
+      if (activeSubTab === 'gallery-requests-received' || activeSubTab === 'gallery-requests-declined') {
+        setTimeout(() => {
+          setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+        }, 220);
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, photoRequestStatus: 'Accepted', hasRequestedMyPhoto: false, HasRequestedMyPhoto: false }
+              : p
+          )
+        );
+      }
+    } else if (type === 'PHOTO_REQUEST' && status === 'DECLINED') {
+      savePhotoRequestState(receiverId, 'DECLINED');
+      if (activeSubTab === 'gallery-requests-received') {
+        setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+      }
+    } else if (type === 'INTEREST' && status === 'ACCEPTED') {
+      saveInterestSentState(receiverId, 'ACCEPTED');
+      if (activeSubTab === 'requests' || activeSubTab === 'declined') {
+        setTimeout(() => {
+          setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+        }, 220);
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, interestStatus: 'Accepted', InterestStatus: 'Accepted', isInterestReceived: false, IsInterestReceived: false, isInterestSent: false, IsInterestSent: false, isInterestDeclinedByMe: false, IsInterestDeclinedByMe: false }
+              : p
+          )
+        );
+      }
+    } else if (type === 'INTEREST' && status === 'DECLINED') {
+      saveInterestSentState(receiverId, 'DECLINED');
+      if (activeSubTab === 'requests') {
+        setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, interestStatus: 'Declined', InterestStatus: 'Declined', isInterestReceived: false, IsInterestReceived: false, isInterestDeclinedByMe: true, IsInterestDeclinedByMe: true }
+              : p
+          )
+        );
+      }
+    } else if (type === 'INTEREST' && status === 'PENDING') {
+      saveInterestSentState(receiverId, 'SENT');
+      if (activeSubTab === 'withdrawn') {
+        setTimeout(() => {
+          setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+        }, 220);
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, isInterestSent: true, IsInterestSent: true, hasSentInterest: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
+              : p
+          )
+        );
+      }
+    } else if (type === 'SHORTLIST') {
+      setProfiles((prev) => {
+        if (activeSubTab === 'shortlisted-by-me' && status === 'NONE') {
+          saveShortlistState(receiverId, false);
+          return prev.filter((p) => Number(p.userId || p.UserId) !== receiverId);
+        }
+        return prev.map((p) => {
+          if (Number(p.userId || p.UserId) === receiverId) {
+            const nextVal = status === 'SHORTLISTED';
+            saveShortlistState(receiverId, nextVal);
+            return { ...p, isShortlisted: nextVal, IsShortlisted: nextVal };
+          }
+          return p;
+        });
+      });
+    }
+
     try {
       const res = await handleInteractionApiCall(receiverId, type, status, token);
       if (res && res.success) {
         clearAllActivityCache();
-
-        if (type === 'UNBLOCK') {
-          setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-          refreshTabCounts();
-        } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
-          saveInterestSentState(receiverId, 'WITHDRAWN');
-          if (activeSubTab === 'interests-sent') {
-            setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-          } else {
-            setProfiles((prev) =>
-              prev.map((p) =>
-                Number(p.userId || p.UserId) === receiverId
-                  ? { ...p, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn', isInterestSent: false, IsInterestSent: false, hasSentInterest: false }
-                  : p
-              )
-            );
-          }
-          refreshTabCounts();
-        } else if (type === 'PHOTO_REQUEST' && status === 'ACCEPTED') {
-          savePhotoRequestState(receiverId, 'ACCEPTED');
-          if (activeSubTab === 'gallery-requests-received' || activeSubTab === 'gallery-requests-declined') {
-            setTimeout(() => {
-              setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-            }, 320);
-          } else {
-            setProfiles((prev) =>
-              prev.map((p) =>
-                Number(p.userId || p.UserId) === receiverId
-                  ? { ...p, photoRequestStatus: 'Accepted', hasRequestedMyPhoto: false, HasRequestedMyPhoto: false }
-                  : p
-              )
-            );
-          }
-          refreshTabCounts();
-        } else if (type === 'PHOTO_REQUEST' && status === 'DECLINED') {
-          savePhotoRequestState(receiverId, 'DECLINED');
-          if (activeSubTab === 'gallery-requests-received') {
-            setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-          }
-          refreshTabCounts();
-        } else if (type === 'INTEREST' && status === 'ACCEPTED') {
-          saveInterestSentState(receiverId, 'ACCEPTED');
-          if (activeSubTab === 'requests' || activeSubTab === 'declined') {
-            setTimeout(() => {
-              setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-            }, 320);
-          } else {
-            setProfiles((prev) =>
-              prev.map((p) =>
-                Number(p.userId || p.UserId) === receiverId
-                  ? { ...p, interestStatus: 'Accepted', InterestStatus: 'Accepted', isInterestReceived: false, IsInterestReceived: false, isInterestSent: false, IsInterestSent: false, isInterestDeclinedByMe: false, IsInterestDeclinedByMe: false }
-                  : p
-              )
-            );
-          }
-          refreshTabCounts();
-        } else if (type === 'INTEREST' && status === 'DECLINED') {
-          saveInterestSentState(receiverId, 'DECLINED');
-          if (activeSubTab === 'requests') {
-            setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-          } else {
-            setProfiles((prev) =>
-              prev.map((p) =>
-                Number(p.userId || p.UserId) === receiverId
-                  ? { ...p, interestStatus: 'Declined', InterestStatus: 'Declined', isInterestReceived: false, IsInterestReceived: false, isInterestDeclinedByMe: true, IsInterestDeclinedByMe: true }
-                  : p
-              )
-            );
-          }
-          refreshTabCounts();
-        } else if (type === 'INTEREST' && status === 'PENDING') {
-          saveInterestSentState(receiverId, 'SENT');
-          if (activeSubTab === 'withdrawn') {
-            setTimeout(() => {
-              setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-            }, 320);
-          } else {
-            setProfiles((prev) =>
-              prev.map((p) =>
-                Number(p.userId || p.UserId) === receiverId
-                  ? { ...p, isInterestSent: true, IsInterestSent: true, hasSentInterest: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
-                  : p
-              )
-            );
-          }
-          refreshTabCounts();
-        } else if (type === 'SHORTLIST') {
-          setProfiles((prev) => {
-            if (activeSubTab === 'shortlisted-by-me' && status === 'NONE') {
-              saveShortlistState(receiverId, false);
-              return prev.filter((p) => Number(p.userId || p.UserId) !== receiverId);
-            }
-            return prev.map((p) => {
-              if (Number(p.userId || p.UserId) === receiverId) {
-                const nextVal = status === 'SHORTLISTED';
-                saveShortlistState(receiverId, nextVal);
-                return { ...p, isShortlisted: nextVal, IsShortlisted: nextVal };
-              }
-              return p;
-            });
-          });
-        }
+        refreshTabCounts();
       } else {
+        setProfiles(prevSnapshot);
         toast.error(res?.message || "Could not complete action.", { id: 'nq-toast' });
       }
     } catch {
+      setProfiles(prevSnapshot);
       toast.error("Something went wrong. Please try again.", { id: 'nq-toast' });
-    } finally {
-      setActionInProgress((prev) => ({ ...prev, [receiverId]: false }));
     }
   };
 
@@ -771,15 +768,45 @@ function ActivityContent() {
     const isPhotoDeclinedByMe = Boolean(user.isPhotoDeclinedByMe || user.IsPhotoDeclinedByMe);
 
     if (activeMainTab === 'recent') {
-      const intStatus = String(user.interestStatus || user.InterestStatus || 'None');
+      const intStatus = String(user.interestStatus || user.InterestStatus || 'None').toLowerCase();
       const lastType = String(user.lastActivityType || user.LastActivityType || '').toUpperCase();
-      if (intStatus === 'ReceivedPending' || lastType === 'INTEREST') return `${firstName} sent you an interest`;
-      if (intStatus === 'Accepted') return `Connected with ${firstName}`;
-      if (lastType === 'PHOTO_REQUEST' || Boolean(user.hasRequestedMyPhoto || user.HasRequestedMyPhoto)) return `${firstName} requested photo access`;
-      if (lastType === 'CONTACT_VIEW') return `${firstName} viewed your contact`;
-      if (lastType === 'SHORTLIST' || Boolean(user.hasShortlistedMe || user.HasShortlistedMe)) return `${firstName} shortlisted your profile`;
-      if (lastType === 'PROFILE_VIEW' || Boolean(user.hasVisitedMe || user.HasVisitedMe)) return `${firstName} viewed your profile`;
-      return `${firstName} interacted with your profile`;
+      const isRec = Boolean(user.isInterestReceived || user.IsInterestReceived) || intStatus === 'receivedpending' || intStatus === 'received';
+      const isSent = Boolean(user.isInterestSent || user.IsInterestSent || user.hasSentInterest) || intStatus === 'sentpending' || intStatus === 'sent' || intStatus === 'pending';
+      const hasVisitedMe = Boolean(user.hasVisitedMe || user.HasVisitedMe);
+      const hasShortlistedMe = Boolean(user.hasShortlistedMe || user.HasShortlistedMe);
+      const isShortlisted = Boolean(user.isShortlisted || user.IsShortlisted);
+      const hasRequestedMyPhoto = Boolean(user.hasRequestedMyPhoto || user.HasRequestedMyPhoto);
+      const hasRequestedPhoto = Boolean(user.hasRequestedPhoto || user.HasRequestedPhoto);
+
+      if (intStatus === 'accepted') return `You and ${firstName} are connected`;
+      if (lastType === 'INTEREST') {
+        if (isRec) return `${firstName} sent you a proposal`;
+        if (isSent) return `You sent ${firstName} a proposal`;
+        return `Proposal activity with ${firstName}`;
+      }
+      if (lastType === 'PHOTO_REQUEST') {
+        if (hasRequestedMyPhoto) return `${firstName} requested your photos`;
+        if (hasRequestedPhoto) return `You requested ${firstName}'s photos`;
+        return `Photo request with ${firstName}`;
+      }
+      if (lastType === 'SHORTLIST') {
+        if (hasShortlistedMe) return `${firstName} shortlisted your profile`;
+        if (isShortlisted) return `You shortlisted ${firstName}`;
+        return `Shortlist activity with ${firstName}`;
+      }
+      if (lastType === 'PROFILE_VIEW') {
+        if (hasVisitedMe) return `${firstName} viewed your profile`;
+        return `You viewed ${firstName}'s profile`;
+      }
+      if (lastType === 'CONTACT_VIEW') {
+        return `Contact activity with ${firstName}`;
+      }
+      if (isRec) return `${firstName} sent you a proposal`;
+      if (isSent) return `You sent ${firstName} a proposal`;
+      if (hasRequestedMyPhoto) return `${firstName} requested your photos`;
+      if (hasShortlistedMe) return `${firstName} shortlisted your profile`;
+      if (hasVisitedMe) return `${firstName} viewed your profile`;
+      return `Recent activity with ${firstName}`;
     }
 
     if (activeMainTab === 'interests') {

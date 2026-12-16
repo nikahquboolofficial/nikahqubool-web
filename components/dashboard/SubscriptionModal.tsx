@@ -1,10 +1,9 @@
 ﻿"use client";
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
-import { Crown, Sparkles, Check, ArrowRight, X } from 'lucide-react';
+import { Crown, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchSubscriptionPlansApi } from '@/lib/api';
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -13,148 +12,82 @@ interface SubscriptionModalProps {
   subtitle?: string;
 }
 
+/**
+ * Compact, Sleek Bottom-Sheet VIP Upgrade Prompt (100% Parity with Flutter App)
+ */
 export default function SubscriptionModal({
   isOpen,
   onClose,
-  title = "VIP Subscription Required",
-  subtitle = "Direct messaging & contact view are exclusive features for VIP Premium members."
+  title = "Upgrade to VIP",
+  subtitle = "Upgrade to VIP to start new chats, view phone numbers, and send unlimited proposals. Free members can still reply to incoming messages."
 }: SubscriptionModalProps) {
   const router = useRouter();
-  const [cheapestPlan, setCheapestPlan] = useState<any>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      const loadPlans = async () => {
-        const res = await fetchSubscriptionPlansApi();
-        if (res.success && res.data && Array.isArray(res.data) && res.data.length > 0) {
-          const sorted = [...res.data].sort((a, b) => {
-            const priceA = a.discountPrice ?? a.DiscountPrice ?? a.price ?? a.Price ?? 9999;
-            const priceB = b.discountPrice ?? b.DiscountPrice ?? b.price ?? b.Price ?? 9999;
-            return priceA - priceB;
-          });
-          setCheapestPlan(sorted[0]);
-        } else {
-          setCheapestPlan({
-            planName: "Starter VIP",
-            discountPrice: 499,
-            originalPrice: 999,
-            validityDays: 30,
-            contactViewsAllowed: 25
-          });
-        }
-      };
-      loadPlans();
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const planName = cheapestPlan?.planName || cheapestPlan?.PlanName || "Starter VIP Plan";
-  const origPrice = cheapestPlan?.originalPrice ?? cheapestPlan?.OriginalPrice ?? 999;
-  const discPrice = cheapestPlan?.discountPrice ?? cheapestPlan?.DiscountPrice ?? cheapestPlan?.price ?? cheapestPlan?.Price ?? 499;
-  const days = cheapestPlan?.validityDays ?? cheapestPlan?.ValidityDays ?? 30;
-  const contacts = cheapestPlan?.contactViewsAllowed ?? cheapestPlan?.ContactViewsAllowed ?? 25;
-  const savingsPct = origPrice > discPrice ? Math.round(((origPrice - discPrice) / origPrice) * 100) : 50;
-
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
-        <motion.div 
-          initial={{ scale: 0.9, opacity: 0, y: 20 }} 
-          animate={{ scale: 1, opacity: 1, y: 0 }} 
-          exit={{ scale: 0.9, opacity: 0, y: 20 }} 
-          className="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-rose-100 text-slate-800 space-y-5 relative overflow-hidden selection:bg-[#d91b5c] selection:text-white"
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[2px] sm:p-4"
+      >
+        <motion.div
+          initial={{ y: 80, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 80, opacity: 0 }}
+          transition={{ type: 'spring', damping: 28, stiffness: 340 }}
+          onClick={(e) => e.stopPropagation()}
+          className="bg-white w-full sm:max-w-md rounded-t-[26px] sm:rounded-[26px] px-5 pt-3 pb-6 shadow-2xl border-t sm:border border-slate-100 text-slate-800"
         >
-          {/* CLOSE BUTTON */}
-          <button 
-            type="button" 
-            onClick={onClose} 
-            className="absolute top-4 right-4 p-2 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-[#d91b5c] transition-all cursor-pointer z-10"
-          >
-            <X size={18} />
-          </button>
+          {/* Subtle drag handle (mobile bottom sheet feel) */}
+          <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden" />
 
-          {/* CROWN BADGE HEADER */}
-          <div className="w-16 h-16 bg-gradient-to-tr from-[#d91b5c] via-[#e11d48] to-amber-500 text-white rounded-3xl flex items-center justify-center mx-auto shadow-xl shadow-rose-900/25 border-2 border-rose-200">
-            <Crown size={32} className="text-amber-300 fill-amber-300 animate-pulse" />
-          </div>
-
-          <div>
-            <h3 className="text-lg sm:text-xl font-serif font-extrabold uppercase text-slate-900 tracking-tight">
-              {title}
-            </h3>
-            <p className="text-slate-500 text-xs font-semibold mt-1 leading-relaxed px-2">
-              {subtitle}
-            </p>
-          </div>
-
-          {/* DYNAMIC CHEAPEST PLAN HIGHLIGHT CARD */}
-          <div className="bg-gradient-to-b from-rose-50/80 to-amber-50/60 p-4 rounded-2xl border-2 border-rose-200/80 text-left space-y-3 relative overflow-hidden shadow-inner">
-            <div className="flex items-center justify-between">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#d91b5c] text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                <Sparkles size={11} className="text-amber-300" /> Best Price Offer
-              </span>
-              {savingsPct > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-xs">
-                  {savingsPct}% OFF
-                </span>
-              )}
+          {/* Compact Header Row */}
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F43F5E] via-[#E21E5B] to-[#BE185D] flex items-center justify-center shrink-0 shadow-md shadow-rose-500/25">
+              <Crown size={22} className="text-amber-200 fill-amber-200" />
             </div>
-
-            <div className="flex items-baseline justify-between border-b border-rose-200/60 pb-2.5">
-              <div>
-                <h4 className="font-serif font-black text-slate-900 text-base uppercase">{planName}</h4>
-                <p className="text-[10px] font-bold text-slate-500">{days} Days Membership Validity</p>
-              </div>
-              <div className="text-right">
-                <span className="text-2xl font-black text-[#d91b5c]">₹{discPrice}</span>
-                {origPrice > discPrice && (
-                  <span className="text-xs font-bold text-slate-400 line-through ml-1.5">₹{origPrice}</span>
-                )}
-              </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base font-extrabold text-slate-900 tracking-tight truncate">
+                {title}
+              </h3>
+              <p className="text-[11px] font-bold text-[#E21E5B]">
+                Nikah Qubool Premium
+              </p>
             </div>
-
-            {/* HIGHLIGHT FEATURES */}
-            <div className="space-y-1.5 text-[11px] font-bold text-slate-700">
-              <div className="flex items-center gap-2">
-                <Check size={14} className="text-emerald-600 stroke-[3] shrink-0" />
-                <span>Unlimited Direct Chat & Messaging</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check size={14} className="text-emerald-600 stroke-[3] shrink-0" />
-                <span>{contacts} Contact Number Views</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Check size={14} className="text-emerald-600 stroke-[3] shrink-0" />
-                <span>Verified VIP Badge on Profile</span>
-              </div>
-            </div>
-          </div>
-
-          {/* ACTION BUTTONS */}
-          <div className="flex flex-col gap-2.5 pt-1">
-            <button 
+            <button
               type="button"
-              onClick={() => {
-                onClose();
-                router.push('/dashboard/membership');
-              }} 
-              className="w-full bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] hover:brightness-110 text-white py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-rose-900/20 active:scale-95 transition-all cursor-pointer border border-rose-300/30 flex items-center justify-center gap-2"
+              onClick={onClose}
+              aria-label="Close"
+              className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              <Crown size={16} className="text-amber-300 fill-amber-300" />
-              <span>Unlock VIP Now</span>
-              <ArrowRight size={16} />
+              <X size={20} />
             </button>
+          </div>
 
-            <button 
+          {/* Crisp 2-line description */}
+          <p className="mt-3 text-[13px] text-slate-600 leading-relaxed font-medium">
+            {subtitle}
+          </p>
+
+          {/* Clean Action Buttons */}
+          <div className="mt-5 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-[4] py-3 rounded-2xl border border-slate-200 text-slate-600 text-[13.5px] font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              Not Now
+            </button>
+            <button
               type="button"
               onClick={() => {
                 onClose();
                 router.push('/dashboard/membership');
-              }} 
-              className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer"
+              }}
+              className="flex-[6] py-3 rounded-2xl bg-gradient-to-r from-[#F43F5E] to-[#E21E5B] text-white text-[13.5px] font-extrabold shadow-md shadow-rose-500/25 hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
             >
-              View All Membership Plans
+              View VIP Plans
             </button>
           </div>
         </motion.div>
@@ -162,4 +95,3 @@ export default function SubscriptionModal({
     </AnimatePresence>
   );
 }
-

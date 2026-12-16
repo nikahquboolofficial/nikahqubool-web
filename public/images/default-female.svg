@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" fill="none">
+  <defs>
+    <linearGradient id="bgF" x1="200" y1="0" x2="200" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F3ECEF"/>
+      <stop offset="100%" stop-color="#E4D8DF"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="440" fill="url(#bgF)"/>
+  <!-- Graceful hair silhouette -->
+  <path d="M90 325 C78 190 105 90 200 72 C295 90 322 190 310 325 Z" fill="#9E98A0"/>
+  <!-- Neck -->
+  <rect x="172" y="250" width="56" height="72" rx="24" fill="#E4E1E6"/>
+  <!-- Shoulders / top -->
+  <path d="M36 442 C46 340 120 308 144 306 C175 344 225 344 256 306 C280 308 354 340 364 442 Z" fill="#7B7680"/>
+  <!-- Soft neckline -->
+  <path d="M148 304 Q200 368 252 304 Z" fill="#F6F4F7"/>
+  <!-- Face -->
+  <ellipse cx="200" cy="196" rx="68" ry="80" fill="#F8F6F9"/>
+  <!-- Swooped fringe -->
+  <path d="M128 170 Q192 146 228 114 Q260 146 272 182 Q272 98 200 94 Q128 98 128 170 Z" fill="#9E98A0"/>
+</svg>

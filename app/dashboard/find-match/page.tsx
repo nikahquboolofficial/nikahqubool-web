@@ -598,7 +598,7 @@ export default function FindMatchPage() {
     if (viewMode !== 'results') return;
     const handleScroll = () => {
       if (loading || fetchingMore || !hasMore) return;
-      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 400) {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 1400) {
         setPage(prev => {
           const nextPage = prev + 1;
           loadMatches(nextPage, true);

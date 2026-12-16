@@ -406,7 +406,7 @@ export default function VIPCleanDashboardPage() {
       if (loading || fetchingMore || !hasMore) return;
       if (!isCurrentUserPaid && page >= feedQuota.unlockedBatches) return;
 
-      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 400) {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 1400) {
         setPage((prevPage) => {
           const nextPage = prevPage + 1;
           loadDashboardData(activeTab, nextPage, true);
@@ -466,21 +466,53 @@ export default function VIPCleanDashboardPage() {
       return;
     }
 
-    // Strict per-card lock for Interest / Accept / Decline / Withdraw
-    if (actionState[targetId]) return;
+    // Strict per-card silent lock for Interest / Accept / Decline / Withdraw (0ms Optimistic UI — ZERO button spinner!)
+    if (shortlistInFlightRef.current.has(targetId * -1)) return;
+    if (!token) return;
+    shortlistInFlightRef.current.add(targetId * -1);
 
-    setActionState((prev) => ({ ...prev, [targetId]: true }));
-    setActionTypeState((prev) => ({ ...prev, [targetId]: type }));
+    const prevProfilesSnapshot = profiles;
+    const isInterest = upperType === 'INTEREST';
+    const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
+    const isRemoveCard = status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests';
 
-    if (!token) {
-      setActionState((prev) => ({ ...prev, [targetId]: false }));
-      setActionTypeState((prev) => ({ ...prev, [targetId]: null }));
-      return;
+    const patchItem = (p: any) => {
+      if (Number(p.userId || p.UserId || 0) === targetId) {
+        const updated = { ...p };
+        if (isUndoInterest) {
+          updated.isInterestSent = false;
+          updated.IsInterestSent = false;
+          updated.hasSentInterest = false;
+          updated.interestStatus = 'Withdrawn';
+          updated.InterestStatus = 'Withdrawn';
+        } else if (isInterest) {
+          updated.isInterestSent = true;
+          updated.IsInterestSent = true;
+          updated.hasSentInterest = true;
+          updated.interestStatus = 'SentPending';
+          updated.InterestStatus = 'SentPending';
+        }
+        return updated;
+      }
+      return p;
+    };
+
+    // ⚡ 0ms Optimistic UI update immediately on first click
+    if (isRemoveCard) {
+      setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
+    } else {
+      if (isUndoInterest) {
+        saveInterestSentState(targetId, 'WITHDRAWN');
+      } else if (isInterest) {
+        saveInterestSentState(targetId, 'SENT');
+      }
+      setProfiles((prevProfiles) => prevProfiles.map(patchItem));
     }
 
     try {
       const response = await handleInteractionApiCall(receiverUserId, type, status, token);
       if (response && response.isUnauthorized) {
+        setProfiles(prevProfilesSnapshot);
         toast.dismiss();
         toast.error("Session expired.", { id: 'nq-toast' });
         router.push('/');
@@ -488,62 +520,27 @@ export default function VIPCleanDashboardPage() {
       }
 
       if (!response || !response.success) {
-        // Button NEVER flips prematurely when 20-interest limit or filter blocks the action
+        // Gracefully roll back optimistic flip if 20-interest limit or server error occurred
+        setProfiles(prevProfilesSnapshot);
+        if (isUndoInterest) {
+          saveInterestSentState(targetId, 'SENT');
+        } else if (isInterest) {
+          saveInterestSentState(targetId, 'WITHDRAWN');
+        }
         if (!response?.isLimitReached && response?.message) {
           toast.error(response.message, { id: 'nq-toast' });
         }
         return;
       }
 
-      // Confirmed by server -> update ONLY this card & sync caches cleanly
-      if (status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests') {
-        setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
+      // Sync global & session caches cleanly
+      if (isRemoveCard) {
         if (globalFeedCache[activeTab]) {
           globalFeedCache[activeTab].profiles = globalFeedCache[activeTab].profiles.filter(
             (p) => Number(p.userId || p.UserId || 0) !== targetId
           );
         }
       } else {
-        const upperType = type.toUpperCase();
-        const isInterest = upperType === 'INTEREST';
-        const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
-        const isShortlist = upperType === 'SHORTLIST';
-        const nextShort = isShortlist ? (status === 'SHORTLISTED' || status === 'ACTIVE') : false;
-
-        if (isUndoInterest) {
-          saveInterestSentState(targetId, 'WITHDRAWN');
-        } else if (isInterest) {
-          saveInterestSentState(targetId, 'SENT');
-        } else if (isShortlist) {
-          saveShortlistState(targetId, nextShort);
-        }
-
-        const patchItem = (p: any) => {
-          if (Number(p.userId || p.UserId || 0) === targetId) {
-            const updated = { ...p };
-            if (isUndoInterest) {
-              updated.isInterestSent = false;
-              updated.IsInterestSent = false;
-              updated.hasSentInterest = false;
-              updated.interestStatus = 'Withdrawn';
-              updated.InterestStatus = 'Withdrawn';
-            } else if (isInterest) {
-              updated.isInterestSent = true;
-              updated.IsInterestSent = true;
-              updated.hasSentInterest = true;
-              updated.interestStatus = 'SentPending';
-              updated.InterestStatus = 'SentPending';
-            } else if (isShortlist) {
-              updated.isShortlisted = nextShort;
-              updated.IsShortlisted = nextShort;
-            }
-            return updated;
-          }
-          return p;
-        };
-
-        setProfiles((prevProfiles) => prevProfiles.map(patchItem));
-
         Object.keys(globalFeedCache).forEach((tabKey) => {
           if (globalFeedCache[tabKey]?.profiles) {
             globalFeedCache[tabKey].profiles = globalFeedCache[tabKey].profiles.map(patchItem);
@@ -557,9 +554,9 @@ export default function VIPCleanDashboardPage() {
       }
     } catch (e) {
       console.error("Interaction sync failed:", e);
+      setProfiles(prevProfilesSnapshot);
     } finally {
-      setActionState((prev) => ({ ...prev, [targetId]: false }));
-      setActionTypeState((prev) => ({ ...prev, [targetId]: null }));
+      shortlistInFlightRef.current.delete(targetId * -1);
     }
   };
 

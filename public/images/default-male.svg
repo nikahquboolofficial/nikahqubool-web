@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" fill="none">
+  <defs>
+    <linearGradient id="bgM" x1="200" y1="0" x2="200" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8EEF5"/>
+      <stop offset="100%" stop-color="#D5DFEA"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="440" fill="url(#bgM)"/>
+  <!-- Neck -->
+  <rect x="168" y="246" width="64" height="74" rx="24" fill="#DCE3EC"/>
+  <!-- Broad shoulders / kurta-shirt -->
+  <path d="M22 442 C32 330 112 298 144 296 L200 336 L256 296 C288 298 368 330 378 442 Z" fill="#6B7A8F"/>
+  <!-- Crisp V-collar -->
+  <path d="M156 296 L200 344 L244 296 Z" fill="#F3F6FA"/>
+  <!-- Ears -->
+  <ellipse cx="130" cy="198" rx="14" ry="22" fill="#F6F8FB"/>
+  <ellipse cx="270" cy="198" rx="14" ry="22" fill="#F6F8FB"/>
+  <!-- Face -->
+  <ellipse cx="200" cy="194" rx="70" ry="82" fill="#F6F8FB"/>
+  <!-- Modern short hair -->
+  <path d="M128 184 C116 102 152 82 178 78 C222 68 264 90 276 134 C280 158 276 174 268 184 C252 134 224 128 206 126 C164 122 142 142 128 184 Z" fill="#7D8B9F"/>
+</svg>
