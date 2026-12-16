@@ -545,8 +545,22 @@ export const formatRelativeTime = (dateInput: any): string => {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 };
 
+// ⚡ Per-user sequential queue so rapid Interest -> Withdraw -> Interest on slow net
+// ALWAYS reaches the backend in exact click order (never out-of-order / "already sent"!)
+const _interactionQueues = new Map<number, Promise<any>>();
+
 // 🔒 Protected: Dashboard Interactions API (Token MANDATORY)
 export const handleInteractionApiCall = async (receiverUserId: number, interactionType: string, actionStatus: string, token: string | null | undefined) => {
+  const uid = Number(receiverUserId) || 0;
+  const prev = _interactionQueues.get(uid) || Promise.resolve();
+  const nextPromise = prev
+    .catch(() => {})
+    .then(() => _executeInteractionApiCall(receiverUserId, interactionType, actionStatus, token));
+  _interactionQueues.set(uid, nextPromise);
+  return nextPromise;
+};
+
+const _executeInteractionApiCall = async (receiverUserId: number, interactionType: string, actionStatus: string, token: string | null | undefined) => {
   if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token" };
 
   // 0ms Instant 24h Interest Limit Guard (works identically across Dashboard, Find Match, Activity, Profile!)
@@ -602,8 +616,14 @@ export const handleInteractionApiCall = async (receiverUserId: number, interacti
       return { success: false, isUnauthorized: true, message: "" };
     }
     const data = await res.json();
-    const isSuccess = Boolean(data.success || data.Success);
+    const rawSuccess = Boolean(data.success || data.Success);
     const msg = String(data.message || data.Message || '');
+    const isAlreadySentOk =
+      !rawSuccess &&
+      finalType.toUpperCase() === 'INTEREST' &&
+      (finalStatus.toUpperCase() === 'PENDING' || finalStatus.toUpperCase() === 'SENT') &&
+      msg.toLowerCase().includes('already sent');
+    const isSuccess = rawSuccess || isAlreadySentOk;
     const isLimitReached = msg.includes('DAILY_INTEREST_LIMIT') || msg.includes('limit of 20');
 
     if (isLimitReached && typeof window !== "undefined") {

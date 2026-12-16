@@ -635,65 +635,73 @@ export default function FindMatchPage() {
     });
   };
 
-  const inFlightActionsRef = useRef<Set<number>>(new Set());
+  const actionGenRef = useRef<Record<number, number>>({});
 
-  // Interaction (Save, Connect, Withdraw, Accept, Decline)
+  // ⚡ 0ms Optimistic UI + Sequential Queue (Send -> Withdraw -> Send works on 1st click even on slow net!)
   const handleAction = async (receiverId: number, type: string, explicitStatus?: string) => {
     const token = getToken();
     if (!token) return;
-    if (inFlightActionsRef.current.has(receiverId)) return;
-    inFlightActionsRef.current.add(receiverId);
+
+    const myGen = (actionGenRef.current[receiverId] || 0) + 1;
+    actionGenRef.current[receiverId] = myGen;
+
+    const prevSnapshot = profiles;
+    const targetUser = profiles.find(p => Number(p.userId || p.UserId) === receiverId);
+    const isCurShort = Boolean(targetUser?.isShortlisted || targetUser?.IsShortlisted);
+    const actionStat = explicitStatus || (type === 'SHORTLIST' ? (isCurShort ? 'NONE' : 'SHORTLISTED') : type === 'UNDO_INTEREST' ? 'WITHDRAWN' : 'PENDING');
+
+    // Apply 0ms optimistic flip IMMEDIATELY before API responds
+    if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {
+      saveInterestSentState(receiverId, 'WITHDRAWN');
+      setProfiles(prev => prev.map(p =>
+        Number(p.userId || p.UserId) === receiverId
+          ? { ...p, hasSentInterest: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn' }
+          : p
+      ));
+    } else if (type === 'INTEREST' && actionStat === 'ACCEPTED') {
+      saveInterestSentState(receiverId, 'ACCEPTED');
+      setProfiles(prev => prev.map(p =>
+        Number(p.userId || p.UserId) === receiverId
+          ? { ...p, isInterestReceived: false, IsInterestReceived: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Accepted', InterestStatus: 'Accepted' }
+          : p
+      ));
+    } else if (type === 'INTEREST' && actionStat === 'DECLINED') {
+      saveInterestSentState(receiverId, 'DECLINED');
+      setProfiles(prev => prev.map(p =>
+        Number(p.userId || p.UserId) === receiverId
+          ? { ...p, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Declined', InterestStatus: 'Declined' }
+          : p
+      ));
+    } else if (type === 'INTEREST') {
+      saveInterestSentState(receiverId, 'SENT');
+      setProfiles(prev => prev.map(p =>
+        Number(p.userId || p.UserId) === receiverId
+          ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
+          : p
+      ));
+    } else if (type === 'SHORTLIST') {
+      const nextVal = !Boolean(isCurShort);
+      saveShortlistState(receiverId, nextVal);
+      setProfiles(prev => prev.map(p =>
+        Number(p.userId || p.UserId) === receiverId
+          ? { ...p, isShortlisted: nextVal, IsShortlisted: nextVal }
+          : p
+      ));
+    }
 
     try {
-      const targetUser = profiles.find(p => Number(p.userId || p.UserId) === receiverId);
-      const isCurShort = Boolean(targetUser?.isShortlisted || targetUser?.IsShortlisted);
-      const actionStat = explicitStatus || (type === 'SHORTLIST' ? (isCurShort ? 'NONE' : 'SHORTLISTED') : type === 'UNDO_INTEREST' ? 'WITHDRAWN' : 'PENDING');
       const res = await handleInteractionApiCall(receiverId, type, actionStat, token);
-      if (res && res.success) {
-        if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {
-          saveInterestSentState(receiverId, 'WITHDRAWN');
-          setProfiles(prev => prev.map(p =>
-            Number(p.userId || p.UserId) === receiverId
-              ? { ...p, hasSentInterest: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn' }
-              : p
-          ));
-        } else if (type === 'INTEREST' && actionStat === 'ACCEPTED') {
-          saveInterestSentState(receiverId, 'ACCEPTED');
-          setProfiles(prev => prev.map(p =>
-            Number(p.userId || p.UserId) === receiverId
-              ? { ...p, isInterestReceived: false, IsInterestReceived: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Accepted', InterestStatus: 'Accepted' }
-              : p
-          ));
-        } else if (type === 'INTEREST' && actionStat === 'DECLINED') {
-          saveInterestSentState(receiverId, 'DECLINED');
-          setProfiles(prev => prev.map(p =>
-            Number(p.userId || p.UserId) === receiverId
-              ? { ...p, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Declined', InterestStatus: 'Declined' }
-              : p
-          ));
-        } else if (type === 'INTEREST') {
-          saveInterestSentState(receiverId, 'SENT');
-          setProfiles(prev => prev.map(p =>
-            Number(p.userId || p.UserId) === receiverId
-              ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
-              : p
-          ));
-        } else if (type === 'SHORTLIST') {
-          const nextVal = !Boolean(isCurShort);
-          saveShortlistState(receiverId, nextVal);
-          setProfiles(prev => prev.map(p =>
-            Number(p.userId || p.UserId) === receiverId
-              ? { ...p, isShortlisted: nextVal, IsShortlisted: nextVal }
-              : p
-          ));
+      if ((!res || !res.success) && actionGenRef.current[receiverId] === myGen) {
+        setProfiles(prevSnapshot);
+        if (!res?.isLimitReached && res?.message && !String(res.message).toLowerCase().includes('already sent')) {
+          toast.error(res.message, { id: 'nq-toast' });
         }
-      } else if (!res?.isLimitReached) {
-        toast.error(res?.message || "Action could not be completed.", { id: 'nq-toast' });
       }
     } catch {
-      toast.error("Failed to complete action. Please try again.", { id: 'nq-toast' });
-    } finally {
-      inFlightActionsRef.current.delete(receiverId);
+      if (actionGenRef.current[receiverId] === myGen) {
+        setProfiles(prevSnapshot);
+        toast.error("Failed to complete action. Please try again.", { id: 'nq-toast' });
+      }
     }
   };
 

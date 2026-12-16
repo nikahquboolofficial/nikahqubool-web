@@ -466,10 +466,12 @@ export default function VIPCleanDashboardPage() {
       return;
     }
 
-    // Strict per-card silent lock for Interest / Accept / Decline / Withdraw (0ms Optimistic UI — ZERO button spinner!)
-    if (shortlistInFlightRef.current.has(targetId * -1)) return;
+    // Latest-wins generation counter (0ms Optimistic UI — NEVER drops a rapid Send -> Withdraw -> Send click!)
     if (!token) return;
-    shortlistInFlightRef.current.add(targetId * -1);
+    const genKey = `int_${targetId}`;
+    const nextGen = ((shortlistInFlightRef as any).genMap?.[genKey] || 0) + 1;
+    if (!(shortlistInFlightRef as any).genMap) (shortlistInFlightRef as any).genMap = {};
+    (shortlistInFlightRef as any).genMap[genKey] = nextGen;
 
     const prevProfilesSnapshot = profiles;
     const isInterest = upperType === 'INTEREST';
@@ -520,15 +522,17 @@ export default function VIPCleanDashboardPage() {
       }
 
       if (!response || !response.success) {
-        // Gracefully roll back optimistic flip if 20-interest limit or server error occurred
-        setProfiles(prevProfilesSnapshot);
-        if (isUndoInterest) {
-          saveInterestSentState(targetId, 'SENT');
-        } else if (isInterest) {
-          saveInterestSentState(targetId, 'WITHDRAWN');
-        }
-        if (!response?.isLimitReached && response?.message) {
-          toast.error(response.message, { id: 'nq-toast' });
+        // Only roll back if this is still the user's latest click for this card
+        if ((shortlistInFlightRef as any).genMap?.[genKey] === nextGen) {
+          setProfiles(prevProfilesSnapshot);
+          if (isUndoInterest) {
+            saveInterestSentState(targetId, 'SENT');
+          } else if (isInterest) {
+            saveInterestSentState(targetId, 'WITHDRAWN');
+          }
+          if (!response?.isLimitReached && response?.message && !String(response.message).toLowerCase().includes('already sent')) {
+            toast.error(response.message, { id: 'nq-toast' });
+          }
         }
         return;
       }
@@ -554,9 +558,9 @@ export default function VIPCleanDashboardPage() {
       }
     } catch (e) {
       console.error("Interaction sync failed:", e);
-      setProfiles(prevProfilesSnapshot);
-    } finally {
-      shortlistInFlightRef.current.delete(targetId * -1);
+      if ((shortlistInFlightRef as any).genMap?.[genKey] === nextGen) {
+        setProfiles(prevProfilesSnapshot);
+      }
     }
   };
 
