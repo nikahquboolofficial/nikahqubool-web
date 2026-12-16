@@ -1847,36 +1847,47 @@ export default function ProfileDetailPage() {
               </div>
               <div className="space-y-3.5 pt-0.5">
                 {/* Degree */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <GraduationCap size={16} />
+                {/* Education */}
+                {(profileData.highestDegreeName || profileData.HighestDegreeName || profileData.highestDegree || profileData.HighestDegree || profileData.collegeName || profileData.CollegeName) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <GraduationCap size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      {(profileData.highestDegreeName || profileData.HighestDegreeName || profileData.highestDegree || profileData.HighestDegree) && (
+                        <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
+                          {profileData.highestDegreeName || profileData.HighestDegreeName || profileData.highestDegree || profileData.HighestDegree}
+                        </span>
+                      )}
+                      {(profileData.collegeName || profileData.CollegeName) && (
+                        <span className="text-xs text-slate-400 font-normal block mt-0.5">
+                          {profileData.collegeName || profileData.CollegeName}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0 pt-0.5">
-                    <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
-                      {profileData.highestDegreeName || profileData.HighestDegreeName || profileData.highestDegree || profileData.HighestDegree || "Graduate"}
-                    </span>
-                    {(profileData.collegeName || profileData.CollegeName) && (
-                      <span className="text-xs text-slate-400 font-normal block mt-0.5">
-                        {profileData.collegeName || profileData.CollegeName}
-                      </span>
-                    )}
-                  </div>
-                </div>
+                )}
 
                 {/* Profession / Sector */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <Briefcase size={16} />
+                {(profileData.designationName || profileData.DesignationName || profileData.designation || profileData.profession || profileData.employmentSectorName || profileData.EmploymentSectorName || profileData.employmentSector) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Briefcase size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      {(profileData.designationName || profileData.DesignationName || profileData.designation || profileData.profession) && (
+                        <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
+                          {profileData.designationName || profileData.DesignationName || profileData.designation || profileData.profession}
+                        </span>
+                      )}
+                      {(profileData.employmentSectorName || profileData.EmploymentSectorName || profileData.employmentSector) && (
+                        <span className="text-xs text-slate-400 font-normal block mt-0.5">
+                          {profileData.employmentSectorName || profileData.EmploymentSectorName || profileData.employmentSector}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0 pt-0.5">
-                    <span className="text-[13.5px] font-semibold text-slate-800 block font-sans">
-                      {profileData.designationName || profileData.DesignationName || profileData.designation || profileData.profession || "Working Professional"}
-                    </span>
-                    <span className="text-xs text-slate-400 font-normal block mt-0.5">
-                      {profileData.employmentSectorName || profileData.EmploymentSectorName || profileData.employmentSector || "Business / Self Employed"}
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 {/* Income */}
                 {(profileData.annualIncome || profileData.AnnualIncome) && (
@@ -1935,46 +1946,52 @@ export default function ProfileDetailPage() {
                 )}
 
                 {/* Family Background */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <Users size={16} />
+                {(profileData.familyStatusName || profileData.FamilyStatusName || profileData.familyStatus || profileData.familyTypeName || profileData.FamilyTypeName || profileData.familyType) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Users size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Family Background</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {[profileData.familyStatusName || profileData.FamilyStatusName || profileData.familyStatus, profileData.familyTypeName || profileData.FamilyTypeName || profileData.familyType].filter(Boolean).join(", ")}
+                      </span>
+                    </div>
                   </div>
-                  <div className="min-w-0 pt-0.5">
-                    <span className="text-[11.5px] text-slate-400 font-medium block">Family Background</span>
-                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                      {[profileData.familyStatusName || profileData.FamilyStatusName || "Upper Middle Class", profileData.familyTypeName || profileData.FamilyTypeName || "Joint Family"].filter(Boolean).join(", ")}
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 {/* Father's Occupation */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <Briefcase size={16} />
+                {(profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || profileData.FatherOccupation) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Briefcase size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Father&apos;s Occupation</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || profileData.FatherOccupation}
+                      </span>
+                    </div>
                   </div>
-                  <div className="min-w-0 pt-0.5">
-                    <span className="text-[11.5px] text-slate-400 font-medium block">Father&apos;s Occupation</span>
-                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                      {profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || "Business / Self Employed"}
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 {/* Mother's Occupation */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <Briefcase size={16} />
+                {(profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || profileData.MotherOccupation) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <Briefcase size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Mother&apos;s Occupation</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || profileData.MotherOccupation}
+                      </span>
+                    </div>
                   </div>
-                  <div className="min-w-0 pt-0.5">
-                    <span className="text-[11.5px] text-slate-400 font-medium block">Mother&apos;s Occupation</span>
-                    <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                      {profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || "Homemaker"}
-                    </span>
-                  </div>
-                </div>
+                )}
 
-                {/* Siblings */}
-                {((profileData.totalBrothers !== undefined && profileData.totalBrothers !== null) || (profileData.totalSisters !== undefined && profileData.totalSisters !== null)) && (
+                {/* Siblings — ONLY show when user has > 0 brothers or > 0 sisters */}
+                {(Number(profileData.totalBrothers || 0) > 0 || Number(profileData.totalSisters || 0) > 0) && (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
                       <Users size={16} />
@@ -1985,7 +2002,7 @@ export default function ProfileDetailPage() {
                         {[
                           Number(profileData.totalBrothers || 0) > 0 ? `${profileData.totalBrothers} Brother${Number(profileData.totalBrothers) > 1 ? 's' : ''}${Number(profileData.marriedBrothers || 0) > 0 ? ` (${profileData.marriedBrothers} Married)` : ''}` : null,
                           Number(profileData.totalSisters || 0) > 0 ? `${profileData.totalSisters} Sister${Number(profileData.totalSisters) > 1 ? 's' : ''}${Number(profileData.marriedSisters || 0) > 0 ? ` (${profileData.marriedSisters} Married)` : ''}` : null
-                        ].filter(Boolean).join(", ") || "No siblings specified"}
+                        ].filter(Boolean).join(", ")}
                       </span>
                     </div>
                   </div>
