@@ -1050,6 +1050,31 @@ function ActivityContent() {
             : 'pt-[68px] lg:pt-[134px]'
         }`}
       >
+        {/* WHO VIEWED YOU VIP TEASER BANNER (Profile Visits -> Viewed My Profile, ONLY for Free or Expired users) */}
+        {activeSubTab === 'visitors' && !getClientSubscriptionStatus().isPaid && profiles.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowSubscriptionModal(true)}
+            className="w-full text-left p-4 rounded-2xl bg-gradient-to-r from-[#FFF0F5] via-[#FFF6E9] to-[#FFF0F5] border border-[#E21E5B]/25 shadow-[0_6px_18px_rgba(226,30,91,0.08)] flex items-center gap-3.5 hover:shadow-[0_8px_22px_rgba(226,30,91,0.14)] active:scale-[0.99] transition-all cursor-pointer"
+          >
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#F43F5E] to-[#E11D48] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(225,29,72,0.3)]">
+              <Eye size={20} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-black text-slate-900 leading-tight">
+                Who Viewed You ({profiles.length})
+              </div>
+              <div className="text-[11.5px] font-semibold text-slate-600 mt-0.5 leading-snug">
+                {profiles.length} {profiles.length === 1 ? 'member' : 'members'} viewed your profile &bull; Upgrade to VIP to see who visited you
+              </div>
+            </div>
+            <span className="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-white text-[11px] font-black shadow-sm flex items-center gap-1 shrink-0">
+              <Crown size={12} className="fill-white" />
+              <span>VIP</span>
+            </span>
+          </button>
+        )}
+
         {/* TOP INTERESTS CAROUSEL (Proposals -> Incoming) */}
         {activeMainTab === 'interests' && activeSubTab === 'requests' && profiles.length > 0 && (
           <div className="bg-slate-50/90 p-4 rounded-3xl border border-slate-200/70 space-y-3">
@@ -1200,8 +1225,13 @@ function ActivityContent() {
 
                 const rawDate = user.interactionDate || user.InteractionDate || user.createdAt || user.CreatedAt;
                 const relativeTime = formatRelativeTime(rawDate);
-                const headlineText = getActivityHeadline(user, name);
-                const crossBadges = isBlockedTab ? [] : getCrossActivityBadges(user, activeMainTab);
+                const rawActType = String(user.activityType || user.ActivityType || user.interactionType || '').toUpperCase();
+                const isVisitorVipLocked = !isViewerPaid && (
+                  activeSubTab === 'visitors' ||
+                  (activeSubTab === 'recent-feed' && (rawActType === 'PROFILE_VISIT' || rawActType === 'VIEWED_ME' || rawActType === 'VISIT'))
+                );
+                const headlineText = isVisitorVipLocked ? 'Someone viewed your profile' : getActivityHeadline(user, name);
+                const crossBadges = (isBlockedTab || isVisitorVipLocked) ? [] : getCrossActivityBadges(user, activeMainTab);
 
                 let showDateHeader: string | null = null;
                 let inlineJumpPill: { label: string; targetMain: MainTab; targetSub: string } | null = null;
@@ -1241,14 +1271,14 @@ function ActivityContent() {
 
                     {/* AVATAR + STACKED HEADLINE & DATE ABOVE CARD */}
                     <div
-                      onClick={() => openProfileView(user)}
+                      onClick={() => isVisitorVipLocked ? setShowSubscriptionModal(true) : openProfileView(user)}
                       className="flex items-center gap-3 px-0.5 cursor-pointer group/hdr"
                     >
                       <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200 bg-[#262729] shrink-0">
                         <img
                           src={photoUrl || getFallbackPhoto(user.gender)}
-                          alt={name}
-                          className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[6px] scale-115' : ''}`}
+                          alt={isVisitorVipLocked ? 'VIP Locked Visitor' : name}
+                          className={`w-full h-full object-cover object-top ${(isPhotoHidden || isVisitorVipLocked) ? 'blur-[6px] scale-115' : ''}`}
                           onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
                         />
                       </div>
@@ -1268,10 +1298,14 @@ function ActivityContent() {
                     <div className="relative aspect-square rounded-[20px] overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.14)] bg-[#262729] border border-slate-200/70 group">
                       <img
                         src={photoUrl || getFallbackPhoto(user.gender)}
-                        alt={name}
-                        onClick={() => openProfileView(user)}
+                        alt={isVisitorVipLocked ? 'VIP Locked Visitor' : name}
+                        onClick={() => isVisitorVipLocked ? setShowSubscriptionModal(true) : openProfileView(user)}
                         className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${
-                          isPhotoHidden ? 'blur-[14px] scale-105 select-none' : 'group-hover:scale-[1.03]'
+                          isVisitorVipLocked
+                            ? 'blur-[18px] scale-115 select-none'
+                            : isPhotoHidden
+                              ? 'blur-[14px] scale-105 select-none'
+                              : 'group-hover:scale-[1.03]'
                         }`}
                         onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
                       />
@@ -1280,8 +1314,10 @@ function ActivityContent() {
                       <div
                         className="absolute inset-x-0 bottom-0 pointer-events-none"
                         style={{
-                          height: '64%',
-                          background: 'linear-gradient(rgba(0,0,0,0) 0%, rgba(0,0,0,0.42) 30%, rgba(0,0,0,0.88) 74%, #000000 100%)',
+                          height: isVisitorVipLocked ? '100%' : '64%',
+                          background: isVisitorVipLocked
+                            ? 'linear-gradient(rgba(15,23,42,0.45) 0%, rgba(15,23,42,0.72) 55%, rgba(15,23,42,0.88) 100%)'
+                            : 'linear-gradient(rgba(0,0,0,0) 0%, rgba(0,0,0,0.42) 30%, rgba(0,0,0,0.88) 74%, #000000 100%)',
                         }}
                       />
 
@@ -1313,7 +1349,7 @@ function ActivityContent() {
                       </div>
 
                       {/* Top-Left Corner Gold Crown Tag (VIP only) & Top-Right Cross-Activity Frosted Chips */}
-                      {isPremium && (
+                      {!isVisitorVipLocked && isPremium && (
                         <div className="absolute top-0 left-0 z-10 pointer-events-none w-8 h-8 rounded-br-xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-sm">
                           <Crown size={15} className="fill-white text-white" />
                         </div>
@@ -1335,8 +1371,35 @@ function ActivityContent() {
                         </div>
                       )}
 
-                      {/* Bottom Centered Details & Spacious Circular Action Buttons */}
-                      <div className="absolute bottom-0 inset-x-0 px-4 pb-5 pt-4 space-y-4 z-10">
+                      {isVisitorVipLocked ? (
+                        <div
+                          onClick={() => setShowSubscriptionModal(true)}
+                          className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-6 cursor-pointer"
+                        >
+                          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 flex items-center justify-center shadow-[0_8px_24px_rgba(245,158,11,0.5)] border-2 border-white/70 mb-3.5">
+                            <Crown size={26} className="fill-white text-white" />
+                          </div>
+                          <h4 className="text-[17px] font-black text-white tracking-tight drop-shadow-sm">
+                            See Who Viewed Your Profile
+                          </h4>
+                          <p className="text-[12px] text-white/85 font-medium mt-1.5 max-w-[240px] leading-relaxed">
+                            Photo, Name &amp; Details are hidden for Free members. Upgrade to VIP to unlock!
+                          </p>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowSubscriptionModal(true);
+                            }}
+                            className="mt-4 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#BE123C] hover:from-[#F43F5E] hover:to-[#E11D48] text-white text-[12.5px] font-black shadow-[0_8px_20px_rgba(226,30,91,0.45)] border border-white/25 inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                          >
+                            <Lock size={13} />
+                            <span>Unlock Visitors with VIP</span>
+                          </button>
+                        </div>
+                      ) : (
+                        /* Bottom Centered Details & Spacious Circular Action Buttons */
+                        <div className="absolute bottom-0 inset-x-0 px-4 pb-5 pt-4 space-y-4 z-10">
                         <div
                           onClick={() => openProfileView(user)}
                           className="text-white text-center cursor-pointer space-y-1"
@@ -1530,6 +1593,7 @@ function ActivityContent() {
                           )}
                         </div>
                       </div>
+                      )}
                     </div>
 
                     {inlineJumpPill && (

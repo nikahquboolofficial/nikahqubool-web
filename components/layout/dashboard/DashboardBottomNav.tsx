@@ -68,8 +68,8 @@ export default function DashboardBottomNav({
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[999] bg-white/98 backdrop-blur-xl border-t border-slate-200/80 lg:hidden shadow-[0_-4px_25px_rgba(0,0,0,0.08)] pb-[max(env(safe-area-inset-bottom,0px),4px)] touch-manipulation select-none pointer-events-auto">
-      <div className="grid grid-cols-5 items-center h-16 px-1">
+    <div className="fixed bottom-0 left-0 right-0 z-[999] px-3 pb-[max(env(safe-area-inset-bottom,0px),10px)] pt-1 pointer-events-none lg:hidden touch-manipulation select-none">
+      <div className="pointer-events-auto grid grid-cols-5 items-center h-[60px] px-1.5 rounded-[30px] bg-white/95 backdrop-blur-xl border border-rose-100 shadow-[0_10px_28px_rgba(226,30,91,0.14),0_2px_10px_rgba(15,23,42,0.06)]">
 
         {/* 1. HOME */}
         <Link
@@ -83,14 +83,11 @@ export default function DashboardBottomNav({
             isHome ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
-            isHome ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
-          }`}>
-            <Home size={20} className={isHome ? 'stroke-[2.5]' : 'stroke-[1.9]'} />
-          </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isHome ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+          <Home size={20} className={`pointer-events-none ${isHome ? 'stroke-[2.5] text-[#e21e5b]' : 'stroke-[1.9]'}`} />
+          <span className={`text-[10px] mt-1 tracking-tight pointer-events-none ${isHome ? 'font-extrabold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
             Home
           </span>
+          {isHome && <span className="w-4 h-[2.5px] rounded-full bg-gradient-to-r from-[#e21e5b] to-amber-400 mt-0.5" />}
         </Link>
 
         {/* 2. PROPOSALS / ACTIVITY */}
@@ -105,22 +102,21 @@ export default function DashboardBottomNav({
             isActivity ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
-            isActivity ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
-          }`}>
-            <Sparkles size={20} className={isActivity ? 'stroke-[2.5]' : 'stroke-[1.9]'} />
+          <div className="relative pointer-events-none">
+            <Sparkles size={20} className={isActivity ? 'stroke-[2.5] text-[#e21e5b]' : 'stroke-[1.9]'} />
             {unreadCount > 0 && !isActivity && (
-              <span className="absolute -top-0.5 -right-1 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
+              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isActivity ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
-            Proposals
+          <span className={`text-[10px] mt-1 tracking-tight pointer-events-none ${isActivity ? 'font-extrabold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+            Activity
           </span>
+          {isActivity && <span className="w-4 h-[2.5px] rounded-full bg-gradient-to-r from-[#e21e5b] to-amber-400 mt-0.5" />}
         </Link>
 
-        {/* 3. SEARCH */}
+        {/* 3. RAISED CENTER SEARCH SPOTLIGHT */}
         <Link
           href="/dashboard/find-match"
           prefetch={true}
@@ -128,18 +124,14 @@ export default function DashboardBottomNav({
             setActiveTabOverride('search');
             recordBrowseLocation('/dashboard/find-match');
           }}
-          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 flex flex-col items-center justify-center py-1 cursor-pointer ${
-            isSearch ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
-          }`}
+          aria-label="Find Matches"
+          className="touch-manipulation select-none active:scale-90 transition-transform duration-100 flex items-center justify-center cursor-pointer -mt-7"
         >
-          <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
-            isSearch ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
+          <div className={`w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#FF4D84] via-[#E21E5B] to-[#BE123C] text-white border-[3px] border-white flex items-center justify-center transition-all pointer-events-none ${
+            isSearch ? 'shadow-[0_10px_24px_rgba(226,30,91,0.52)] scale-105' : 'shadow-[0_8px_18px_rgba(226,30,91,0.38)]'
           }`}>
-            <Search size={20} className={isSearch ? 'stroke-[2.5]' : 'stroke-[1.9]'} />
+            <Search size={22} strokeWidth={2.5} />
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isSearch ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
-            Search
-          </span>
         </Link>
 
         {/* 4. CHAT */}
@@ -154,22 +146,21 @@ export default function DashboardBottomNav({
             isChat ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all pointer-events-none ${
-            isChat ? 'bg-[#e21e5b] text-white shadow-md shadow-rose-500/30' : ''
-          }`}>
-            <MessageCircle size={20} className={isChat ? 'stroke-[2.4]' : 'stroke-[1.9]'} />
+          <div className="relative pointer-events-none">
+            <MessageCircle size={20} className={isChat ? 'stroke-[2.5] text-[#e21e5b]' : 'stroke-[1.9]'} />
             {unreadChatCount > 0 && !isChat && (
-              <span className="absolute -top-0.5 -right-1 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
+              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
                 {unreadChatCount > 99 ? '99+' : unreadChatCount}
               </span>
             )}
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isChat ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+          <span className={`text-[10px] mt-1 tracking-tight pointer-events-none ${isChat ? 'font-extrabold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
             Chat
           </span>
+          {isChat && <span className="w-4 h-[2.5px] rounded-full bg-gradient-to-r from-[#e21e5b] to-amber-400 mt-0.5" />}
         </Link>
 
-        {/* 5. PROFILE */}
+        {/* 5. PROFILE (User's Real Circular Photo) */}
         <Link
           href="/dashboard/my-profile"
           prefetch={true}
@@ -181,25 +172,24 @@ export default function DashboardBottomNav({
             isProfile ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
-          <div className="relative w-9 h-9 flex items-center justify-center pointer-events-none">
-            <div className={`w-7 h-7 rounded-full overflow-hidden border-2 transition-all ${
-              isProfile ? 'border-[#e21e5b] ring-2 ring-[#e21e5b]/25' : 'border-slate-300'
-            }`}>
-              {mounted ? (
-                <img
-                  src={userPhoto}
-                  alt="Profile"
-                  className="w-full h-full object-cover object-top"
-                  onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-                />
-              ) : (
-                <div className="w-full h-full bg-slate-200" />
-              )}
-            </div>
+          <div className={`w-6 h-6 rounded-full overflow-hidden border-2 transition-all pointer-events-none ${
+            isProfile ? 'border-[#e21e5b] ring-2 ring-[#e21e5b]/25' : 'border-slate-300'
+          }`}>
+            {mounted ? (
+              <img
+                src={userPhoto}
+                alt="Profile"
+                className="w-full h-full object-cover object-top"
+                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+              />
+            ) : (
+              <div className="w-full h-full bg-slate-200" />
+            )}
           </div>
-          <span className={`text-[10px] mt-0.5 tracking-tight pointer-events-none ${isProfile ? 'font-bold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
+          <span className={`text-[10px] mt-1 tracking-tight pointer-events-none ${isProfile ? 'font-extrabold text-[#e21e5b]' : 'font-medium text-[#534344]'}`}>
             Profile
           </span>
+          {isProfile && <span className="w-4 h-[2.5px] rounded-full bg-gradient-to-r from-[#e21e5b] to-amber-400 mt-0.5" />}
         </Link>
 
       </div>
