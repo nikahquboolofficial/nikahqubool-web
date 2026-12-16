@@ -7,10 +7,28 @@ export const DEFAULT_MALE_AVATAR = "/images/default-male.svg";
 export const DEFAULT_FEMALE_AVATAR = "/images/default-female.svg";
 
 // 👤 Default Fallback Avatar Photos (Gender-Specific: Male -> Male Silhouette, Female -> Female Silhouette)
-export const getFallbackPhoto = (userId: number = 1, gender: string = 'Female'): string => {
+// If backend match row omits `gender`, automatically infers the opposite of the logged-in user's gender!
+export const getFallbackPhoto = (userId: number = 1, gender?: string | null): string => {
   const g = String(gender || '').trim().toLowerCase();
   if (g === 'male' || g === 'm' || g === 'groom' || g === 'boy') {
     return DEFAULT_MALE_AVATAR;
+  }
+  if (g === 'female' || g === 'f' || g === 'bride' || g === 'girl') {
+    return DEFAULT_FEMALE_AVATAR;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const userRaw = localStorage.getItem('user') || localStorage.getItem('userProfile') || '';
+      const storedGender = (localStorage.getItem('user_gender') || '').trim().toLowerCase();
+      let myGender = storedGender;
+      if (!myGender && userRaw) {
+        const parsed = JSON.parse(userRaw);
+        myGender = String(parsed?.gender || parsed?.Gender || '').trim().toLowerCase();
+      }
+      // Matrimony matches are opposite gender of logged-in member
+      if (myGender === 'female' || myGender === 'f') return DEFAULT_MALE_AVATAR;
+      if (myGender === 'male' || myGender === 'm') return DEFAULT_FEMALE_AVATAR;
+    } catch {}
   }
   return DEFAULT_FEMALE_AVATAR;
 };
@@ -22,7 +40,7 @@ export const getFallbackPhoto = (userId: number = 1, gender: string = 'Female'):
 export const getOptimizedImageUrl = (
   path?: string | null,
   userId: number = 1,
-  gender: string = 'Female'
+  gender?: string | null
 ): string => {
   if (!path || path.trim() === '' || path === '/placeholder.png' || path === 'placeholder.png' || path === 'null' || path === 'undefined') {
     return getFallbackPhoto(userId, gender);

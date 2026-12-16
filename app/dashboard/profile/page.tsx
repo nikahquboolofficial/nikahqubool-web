@@ -3,6 +3,7 @@
 import { ProfileStatusIcons, checkIsVerified, checkIsPremium } from '@/components/common/ProfileBadges';
 
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
+import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
 
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
@@ -437,6 +438,12 @@ export default function ProfileDetailPage() {
   const handleInteraction = async (e: React.MouseEvent | null, type: string, status: string = 'PENDING') => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     if (actionLoading) return;
+
+    if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+      const memberName = profileData?.fullName || profileData?.FullName || 'this member';
+      const ok = await confirmWithdrawInterest(memberName);
+      if (!ok) return;
+    }
 
     const token = getToken();
     const targetId = Number(profileData?.userId || profileData?.UserId || 0);

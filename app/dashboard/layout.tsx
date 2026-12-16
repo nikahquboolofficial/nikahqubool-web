@@ -16,6 +16,7 @@ import { Toaster } from 'sonner';
 import DashboardHeader from '@/components/layout/dashboard/DashboardHeader';
 import DashboardBottomNav from '@/components/layout/dashboard/DashboardBottomNav';
 import InterestLimitModal from '@/components/dashboard/InterestLimitModal';
+import ConfirmActionSheetHost, { confirmLogout } from '@/components/ConfirmActionSheet';
 import { fetchDashboardApi, fetchNotificationCountsApi, handleInteractionApiCall, fetchActiveSubscriptionApi, fetchPrivacySettingsApi } from '@/lib/api';
 import { formatIstActivityTime } from '@/lib/dateUtils';
 import { syncSubscriptionToStorage, getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
@@ -58,8 +59,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [pathname]);
 
-  // 🚪 LOGOUT FUNCTION
-  const handleLogout = useCallback(() => {
+  // 🚪 LOGOUT FUNCTION (with glossy confirmation bottom-sheet)
+  const handleLogout = useCallback(async () => {
+    const ok = await confirmLogout();
+    if (!ok) return;
     clearAuthCookies();
     if (typeof window !== "undefined") {
       window.location.href = '/';
@@ -914,6 +917,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
       {/* 🔒 20 DAILY INTEREST LIMIT POPUP FOR FREE MEMBERS (CROSS-PLATFORM DYNAMIC SYNC) */}
       <InterestLimitModal />
+
+      {/* 🛡️ GLOBAL GLOSSY CONFIRMATION SHEET (Withdraw Interest, Logout, etc.) */}
+      <ConfirmActionSheetHost />
 
     </div>
   );

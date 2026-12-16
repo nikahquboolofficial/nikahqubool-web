@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
 import { 
   Search, SlidersHorizontal, X, ChevronRight, ChevronDown, ChevronLeft,
   MapPin, Briefcase, GraduationCap, Heart, Loader2,
@@ -649,6 +650,12 @@ export default function FindMatchPage() {
     const targetUser = profiles.find(p => Number(p.userId || p.UserId) === receiverId);
     const isCurShort = Boolean(targetUser?.isShortlisted || targetUser?.IsShortlisted);
     const actionStat = explicitStatus || (type === 'SHORTLIST' ? (isCurShort ? 'NONE' : 'SHORTLISTED') : type === 'UNDO_INTEREST' ? 'WITHDRAWN' : 'PENDING');
+
+    if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {
+      const memberName = targetUser?.fullName || targetUser?.FullName || 'this member';
+      const ok = await confirmWithdrawInterest(memberName);
+      if (!ok) return;
+    }
 
     // Apply 0ms optimistic flip IMMEDIATELY before API responds
     if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {

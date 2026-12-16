@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
 import {
   Sparkles, Heart, Crown, Eye, Lock,
   X, Check, Bookmark, MessageCircle,
@@ -606,6 +607,13 @@ function ActivityContent() {
   ) => {
     const token = getToken();
     if (!token || actionInProgress[receiverId]) return;
+
+    if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+      const targetUser = profiles.find((p) => Number(p.userId || p.UserId) === receiverId);
+      const memberName = targetUser?.fullName || targetUser?.FullName || 'this member';
+      const ok = await confirmWithdrawInterest(memberName);
+      if (!ok) return;
+    }
 
     if ((type === 'INTEREST' && status === 'PENDING') || (type === 'INTEREST' && status === 'ACCEPTED')) {
       triggerCardBurst(receiverId, type === 'INTEREST' && status === 'ACCEPTED' ? 'check' : 'heart');

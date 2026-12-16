@@ -1,6 +1,7 @@
 "use client";
 
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
+import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
 import { getClientSubscriptionStatus, syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
 import React, { useRef,  useState, useEffect, useCallback, useMemo } from 'react';
@@ -477,6 +478,14 @@ export default function VIPCleanDashboardPage() {
     const isInterest = upperType === 'INTEREST';
     const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
     const isRemoveCard = status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests';
+
+    // Ask glossy bottom-sheet confirmation before removing/withdrawing a sent interest
+    if (isUndoInterest) {
+      const targetProfile = profiles.find((p) => Number(p.userId || p.UserId || 0) === targetId);
+      const memberName = targetProfile?.fullName || targetProfile?.FullName || 'this member';
+      const ok = await confirmWithdrawInterest(memberName);
+      if (!ok) return;
+    }
 
     const patchItem = (p: any) => {
       if (Number(p.userId || p.UserId || 0) === targetId) {
