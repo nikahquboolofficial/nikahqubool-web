@@ -287,9 +287,9 @@ export default function DesktopMatchCard({
               onClick={() => onViewProfile(userIdNum)}
               className="min-w-0 cursor-pointer group/title"
             >
-              <h3 className="text-lg font-bold text-slate-900 group-hover/title:text-[#E21E5B] transition-colors flex items-center gap-1.5 truncate">
+              <h3 className="text-lg font-bold text-slate-900 group-hover/title:text-[#E21E5B] transition-colors flex items-center gap-1.5 min-w-0">
                 <span className="truncate">{displayName}</span>
-                <ProfileStatusIcons isVerified={isVerified} isPremium={isTargetPremium} size={17} />
+                <ProfileStatusIcons profile={profile} isVerified={isVerified} isPremium={isTargetPremium} size={17} />
               </h3>
               <p className="text-xs font-medium text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-slate-700">

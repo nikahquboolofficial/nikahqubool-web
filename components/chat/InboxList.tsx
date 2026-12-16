@@ -21,7 +21,8 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   const [chats, setChats] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'online'>('all');
+  const [showSearch, setShowSearch] = useState(false);
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'requests' | 'online'>('all');
   const [connectedMatches, setConnectedMatches] = useState<any[]>([]);
   const selectedIdRef = useRef(selectedId); 
   const isFetchingInboxRef = useRef(false);
@@ -389,10 +390,17 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
 
   const safeChatList = Array.isArray(chats) ? chats : [];
   const totalUnreadThreads = safeChatList.filter(c => Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0).length;
+  const acceptedIdSet = new Set(connectedMatches.map((m: any) => Number(m.userId ?? m.UserId)));
   const filteredChats = safeChatList.filter((c) => {
     const matchesSearch = (c.fullName ?? c.FullName ?? "").toLowerCase().includes(searchTerm.toLowerCase());
     if (!matchesSearch) return false;
     if (inboxFilter === 'unread') return Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0;
+    if (inboxFilter === 'requests') {
+      const cid = Number(c.userId ?? c.UserId);
+      const isConn = Boolean(c.isConnected ?? c.IsConnected) || acceptedIdSet.has(cid);
+      const st = String(c.interestStatus ?? c.InterestStatus ?? '').toLowerCase();
+      return !isConn && st !== 'accepted';
+    }
     if (inboxFilter === 'online') {
       const cid = Number(c.userId ?? c.UserId);
       return resolvePresence(cid, Boolean(c.isOnline ?? c.IsOnline)).isOnline;
@@ -412,43 +420,50 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   return (
     <div className="flex flex-col h-full bg-white border-r border-slate-100 selection:bg-[#E21E5B] selection:text-white">
       <div className="p-4 border-b border-slate-100 bg-white/95 backdrop-blur-xl">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Messages</h2>
-            {safeChatList.length > 0 && (
-              <span className="text-[10px] font-bold bg-rose-50 text-[#E21E5B] px-2 py-0.5 rounded-full border border-rose-100">
-                {safeChatList.length}
-              </span>
-            )}
-          </div>
-          <div className="bg-rose-50 p-2 rounded-2xl text-[#E21E5B] border border-rose-100 shadow-2xs">
-            <MessageSquare size={17} />
-          </div>
-        </div>
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
-          <input 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search conversations..." 
-            className="w-full bg-slate-50 border border-slate-200/90 py-2.5 pl-10 pr-4 rounded-2xl text-xs font-medium text-slate-800 outline-none focus:bg-white focus:ring-1 focus:ring-[#E21E5B] focus:border-[#E21E5B] transition-all placeholder-slate-400 shadow-2xs" 
-          />
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-xl font-black text-slate-950 tracking-tight">Chat</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setShowSearch((prev) => {
+                if (prev) setSearchTerm("");
+                return !prev;
+              });
+            }}
+            aria-label="Search conversations"
+            className="p-2 rounded-full text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+          >
+            <Search size={19} />
+          </button>
         </div>
 
-        {/* Connected Matches Quick-Launch Avatar Strip */}
+        {showSearch && (
+          <div className="relative mb-3">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+            <input 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              autoFocus
+              placeholder="Search conversations..." 
+              className="w-full bg-slate-50 border border-slate-200/90 py-2.5 pl-10 pr-4 rounded-2xl text-xs font-medium text-slate-800 outline-none focus:bg-white focus:ring-1 focus:ring-[#E21E5B] focus:border-[#E21E5B] transition-all placeholder-slate-400 shadow-2xs" 
+            />
+          </div>
+        )}
+
+        {/* Sent & Accepted Interests Quick-Launch Avatar Strip */}
         {connectedMatches.length > 0 && (
-          <div className="mt-3 pt-2.5 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-extrabold text-slate-700 tracking-tight">Your Connections</span>
+          <div className="mt-2">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-[13.5px] font-extrabold text-slate-900 tracking-tight">Sent &amp; Accepted Interests</span>
               <button
                 type="button"
                 onClick={() => router.push('/dashboard/activity?cat=interests&tab=accepted')}
-                className="text-[11px] font-bold text-[#E21E5B] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#E21E5B] hover:underline cursor-pointer"
               >
                 See all
               </button>
             </div>
-            <div className="flex items-center gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex items-center gap-3.5 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {connectedMatches.map((m) => {
                 const mId = Number(m.userId ?? m.UserId);
                 const mName = String(m.fullName ?? m.FullName ?? 'Member');
@@ -459,20 +474,20 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
                     key={mId}
                     type="button"
                     onClick={() => onSelectUser({ userId: mId, fullName: mName, name: mName, photoUrl: m.photoUrl ?? m.PhotoUrl ?? '' })}
-                    className="flex flex-col items-center gap-1 shrink-0 group cursor-pointer"
+                    className="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer"
                   >
-                    <div className="relative p-0.5 rounded-full bg-gradient-to-tr from-[#E21E5B] to-amber-400">
+                    <div className="relative p-[2px] rounded-full border-2 border-emerald-600">
                       <img
                         src={mPhoto}
                         alt={mName}
-                        className="w-11 h-11 rounded-full object-cover object-top border-2 border-white group-hover:scale-105 transition-transform"
+                        className="w-12 h-12 rounded-full object-cover object-top group-hover:scale-105 transition-transform"
                         onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
                       />
                       {mOnline && (
                         <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
                       )}
                     </div>
-                    <span className="text-[10px] font-bold text-slate-700 max-w-[52px] truncate">
+                    <span className="text-[11px] font-semibold text-slate-700 max-w-[56px] truncate">
                       {mName.split(' ')[0]}
                     </span>
                   </button>
@@ -482,21 +497,22 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
           </div>
         )}
 
-        {/* Inbox Filter Pills (All / Unread / Online) */}
-        <div className="flex items-center gap-2 mt-3">
+        {/* Inbox Filter Pills (All / Unread / Requests / Recent Active) */}
+        <div className="flex items-center gap-2 mt-3 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {([
             { id: 'all', label: 'All' },
             { id: 'unread', label: totalUnreadThreads > 0 ? `Unread (${totalUnreadThreads})` : 'Unread' },
-            { id: 'online', label: 'Online Now' },
+            { id: 'requests', label: 'Requests' },
+            { id: 'online', label: 'Recent Active' },
           ] as const).map((pill) => (
             <button
               key={pill.id}
               type="button"
               onClick={() => setInboxFilter(pill.id)}
-              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+              className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
                 inboxFilter === pill.id
-                  ? 'bg-slate-950 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                  ? 'bg-slate-950 text-white border-slate-950 shadow-xs'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
               }`}
             >
               {pill.label}

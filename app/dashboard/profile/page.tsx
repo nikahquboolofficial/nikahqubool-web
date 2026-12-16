@@ -163,7 +163,9 @@ export default function ProfileDetailPage() {
   const [actionLoadingType, setActionLoadingType] = useState<string | null>(null);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [showThreeDotMenu, setShowThreeDotMenu] = useState(false);
-  const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const [showPhotoModal, setShowPhotoModal] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get('openGallery') === '1'
+  );
   const [activeTabId, setActiveTabId] = useState<string>('section-basic');
   const [localPhotoReqSent, setLocalPhotoReqSent] = useState<boolean>(false);
   const [isBioExpanded, setIsBioExpanded] = useState<boolean>(false);
@@ -1311,12 +1313,12 @@ export default function ProfileDetailPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap drop-shadow-md">
-                    <h2 className="font-serif font-bold text-2xl md:text-3xl tracking-wide flex items-center gap-2">
-                      <span>{fullName}, {displayAge}</span>
+                  <div className="flex items-center gap-1.5 min-w-0 drop-shadow-md">
+                    <h2 className="font-serif font-bold text-[21px] sm:text-2xl md:text-[26px] tracking-wide truncate">
+                      {fullName}, {displayAge}
                     </h2>
-                    <div className="flex items-center gap-1.5 pointer-events-auto">
-                      <ProfileStatusIcons isVerified={isVerified} isPremium={isPremium} size={22} />
+                    <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
+                      <ProfileStatusIcons profile={profileData} isVerified={isVerified} isPremium={isPremium} size={20} />
                     </div>
                   </div>
                 </div>

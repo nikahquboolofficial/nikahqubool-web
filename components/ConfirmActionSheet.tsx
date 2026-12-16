@@ -31,9 +31,9 @@ export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
 export function confirmWithdrawInterest(memberName?: string | null): Promise<boolean> {
   const cleanName = (memberName || '').trim() || 'this member';
   return confirmAction({
-    title: 'Remove Interest?',
-    subtitle: `Are you sure you want to remove the interest sent to ${cleanName}?`,
-    confirmLabel: 'Remove',
+    title: `Remove interest to ${cleanName}?`,
+    subtitle: "They won't be notified about this.",
+    confirmLabel: 'Remove interest',
     cancelLabel: 'Cancel',
     icon: 'withdraw',
   });
@@ -87,43 +87,70 @@ export default function ConfirmActionSheetHost() {
         >
           <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden" />
 
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#FFF1F2] flex items-center justify-center shrink-0">
-              <IconComp size={21} className="text-[#E21E5B]" />
+          {icon === 'withdraw' ? (
+            <div className="text-center pt-1">
+              <h3 className="text-[18px] font-extrabold text-slate-900 tracking-tight">
+                {title}
+              </h3>
+              <p className="mt-1.5 text-[13.5px] text-slate-500 font-medium">
+                {subtitle}
+              </p>
+              <button
+                type="button"
+                onClick={() => closeWith(true)}
+                className="mt-5 w-full py-3.5 rounded-full bg-[#E21E5B] hover:bg-[#BE123C] text-white text-[14.5px] font-extrabold shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+              >
+                {confirmLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => closeWith(false)}
+                className="mt-2 w-full py-2.5 text-[#E21E5B] text-[14px] font-bold hover:opacity-80 transition-opacity cursor-pointer"
+              >
+                {cancelLabel}
+              </button>
             </div>
-            <h3 className="flex-1 text-base font-extrabold text-slate-900 tracking-tight">
-              {title}
-            </h3>
-            <button
-              type="button"
-              onClick={() => closeWith(false)}
-              aria-label="Close"
-              className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <X size={20} />
-            </button>
-          </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#FFF1F2] flex items-center justify-center shrink-0">
+                  <IconComp size={21} className="text-[#E21E5B]" />
+                </div>
+                <h3 className="flex-1 text-base font-extrabold text-slate-900 tracking-tight">
+                  {title}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => closeWith(false)}
+                  aria-label="Close"
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
+              </div>
 
-          <p className="mt-2.5 text-[13.5px] text-slate-600 leading-relaxed font-medium">
-            {subtitle}
-          </p>
+              <p className="mt-2.5 text-[13.5px] text-slate-600 leading-relaxed font-medium">
+                {subtitle}
+              </p>
 
-          <div className="mt-5 flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => closeWith(false)}
-              className="flex-1 py-3 rounded-2xl border border-slate-200 text-slate-600 text-[13.5px] font-bold hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              {cancelLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => closeWith(true)}
-              className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#F43F5E] to-[#E21E5B] text-white text-[13.5px] font-extrabold shadow-md shadow-rose-500/25 hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
-            >
-              {confirmLabel}
-            </button>
-          </div>
+              <div className="mt-5 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => closeWith(false)}
+                  className="flex-1 py-3 rounded-2xl border border-slate-200 text-slate-600 text-[13.5px] font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  {cancelLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeWith(true)}
+                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#F43F5E] to-[#E21E5B] text-white text-[13.5px] font-extrabold shadow-md shadow-rose-500/25 hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  {confirmLabel}
+                </button>
+              </div>
+            </>
+          )}
         </motion.div>
       </div>
     </AnimatePresence>

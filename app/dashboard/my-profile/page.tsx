@@ -21,6 +21,7 @@ import {
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken, getStoredUserPhoto, clearAuthCookies } from '@/lib/auth';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
+import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
 
 // 🧮 100% REAL PROFILE COMPLETION CALCULATION
 export const calculateRealProfileCompletion = (p: any): number => {
@@ -479,23 +480,11 @@ export default function MyProfilePage() {
               </button>
             </div>
 
-            {/* Name + Admin Verified Seal + VIP Crown (Strictly Non-Clickable) */}
+            {/* Name + Unified 3-Badge Strip (Crown, Boost Star, Insta Verified Seal) */}
             <div className="space-y-1.5">
-              <h2 className="text-[21px] sm:text-2xl font-extrabold tracking-tight text-slate-900 flex items-center justify-center gap-1.5 select-none cursor-default leading-tight">
-                <span>{fullName}</span>
-                {isVerified && (
-                  <span
-                    title="Verified by Nikah Qubool Admin"
-                    className="inline-flex items-center justify-center shrink-0"
-                  >
-                    <BadgeCheck size={22} className="fill-[#0284C7] text-white drop-shadow-[0_1px_2px_rgba(2,132,199,0.35)]" />
-                  </span>
-                )}
-                {isPaid && (
-                  <span title="VIP Member" className="inline-flex items-center justify-center shrink-0">
-                    <Crown size={18} className="fill-amber-400 text-amber-500" />
-                  </span>
-                )}
+              <h2 className="text-[19px] sm:text-[21px] font-extrabold tracking-tight text-slate-900 flex items-center justify-center gap-1.5 select-none cursor-default leading-tight min-w-0">
+                <span className="truncate">{fullName}</span>
+                <ProfileStatusIcons profile={profileData} isVerified={isVerified} isPremium={isPaid} size={19} />
               </h2>
 
               {/* Verified Trust Pill (when admin verified) */}

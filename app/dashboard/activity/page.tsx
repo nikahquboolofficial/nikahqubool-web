@@ -21,7 +21,7 @@ import {
 import { getAuthToken } from '@/lib/auth';
 import { markNotifKeysSeen, reconcileNotifSeenCounts } from '@/lib/notificationState';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
-import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
+import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
 import { useSignalR } from '@/context/SignalRContext';
 import {
@@ -425,7 +425,26 @@ function ActivityContent() {
           ? res.data
           : (res.data?.profiles || res.data?.Profiles || (Array.isArray(res.data?.data) ? res.data.data : []));
 
-        const sorted = applyPersistedInteractions(sortActivitiesDescending(rawList));
+        const filteredList = tabName === 'recent-feed'
+          ? rawList.filter((u: any) => {
+              const st = String(u.interestStatus || u.InterestStatus || '').toLowerCase();
+              return Boolean(
+                u.isInterestReceived ||
+                u.IsInterestReceived ||
+                st === 'received' ||
+                st === 'receivedpending' ||
+                st === 'accepted' ||
+                u.hasVisitedMe ||
+                u.HasVisitedMe ||
+                u.hasShortlistedMe ||
+                u.HasShortlistedMe ||
+                u.hasRequestedMyPhoto ||
+                u.HasRequestedMyPhoto
+              );
+            })
+          : rawList;
+
+        const sorted = applyPersistedInteractions(sortActivitiesDescending(filteredList));
         if (append) {
           setProfiles((prev) => {
             const seenIds = new Set(prev.map((x) => Number(x.userId || x.UserId)));
@@ -1220,48 +1239,48 @@ function ActivityContent() {
                       </div>
                     )}
 
-                    {/* AVATAR + EVENT HEADLINE + RELATIVE TIME ABOVE CARD */}
-                    <div className="flex items-center justify-between gap-2 px-1">
-                      <div
-                        onClick={() => openProfileView(user)}
-                        className="flex items-center gap-2.5 min-w-0 cursor-pointer"
-                      >
-                        <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0">
-                          <img
-                            src={photoUrl}
-                            alt={name}
-                            className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[6px] scale-125' : ''}`}
-                            onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
-                          />
-                        </div>
-                        <div className="text-xs sm:text-[13px] font-bold text-slate-900 truncate hover:text-[#E21E5B] transition-colors">
+                    {/* AVATAR + STACKED HEADLINE & DATE ABOVE CARD */}
+                    <div
+                      onClick={() => openProfileView(user)}
+                      className="flex items-center gap-3 px-0.5 cursor-pointer group/hdr"
+                    >
+                      <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200 bg-[#262729] shrink-0">
+                        <img
+                          src={photoUrl || getFallbackPhoto(user.gender)}
+                          alt={name}
+                          className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[6px] scale-115' : ''}`}
+                          onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13.5px] font-bold text-slate-900 truncate group-hover/hdr:text-[#E21E5B] transition-colors">
                           {headlineText}
                         </div>
+                        {relativeTime && (
+                          <div className="text-[11.5px] font-medium text-slate-500">
+                            {relativeTime}
+                          </div>
+                        )}
                       </div>
-                      {relativeTime && (
-                        <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-400">
-                          {relativeTime}
-                        </span>
-                      )}
                     </div>
 
-                    {/* FULL-PHOTO 4:5 DARK-GRADIENT CARD WITH SPACIOUS CIRCULAR ACTION BUTTONS */}
-                    <div className="relative aspect-[4/5] rounded-3xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.16)] bg-slate-900 border border-slate-200/70 group">
+                    {/* COMPACT SQUARE 1:1 DARK-GRADIENT CARD WITH SPACIOUS CIRCULAR ACTION BUTTONS */}
+                    <div className="relative aspect-square rounded-[20px] overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.14)] bg-[#262729] border border-slate-200/70 group">
                       <img
-                        src={photoUrl}
+                        src={photoUrl || getFallbackPhoto(user.gender)}
                         alt={name}
                         onClick={() => openProfileView(user)}
                         className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${
-                          isPhotoHidden ? 'blur-[20px] scale-115 select-none' : 'group-hover:scale-[1.03]'
+                          isPhotoHidden ? 'blur-[14px] scale-105 select-none' : 'group-hover:scale-[1.03]'
                         }`}
-                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                        onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
                       />
 
                       {/* Seamless Dark Bottom Gradient */}
                       <div
                         className="absolute inset-x-0 bottom-0 pointer-events-none"
                         style={{
-                          height: '62%',
+                          height: '64%',
                           background: 'linear-gradient(rgba(0,0,0,0) 0%, rgba(0,0,0,0.42) 30%, rgba(0,0,0,0.88) 74%, #000000 100%)',
                         }}
                       />
@@ -1293,22 +1312,14 @@ function ActivityContent() {
                         </AnimatePresence>
                       </div>
 
-                      {/* Top-Left (VIP / Online) & Top-Right (Cross-Activity Frosted Chips) */}
-                      <div className="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2 z-10 pointer-events-none">
-                        <div className="flex items-center gap-1.5">
-                          {isPremium && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow-md">
-                              <Crown size={11} className="fill-slate-950" /> VIP
-                            </span>
-                          )}
-                          {isOnline && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white text-[10px] font-bold shadow-sm">
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Online
-                            </span>
-                          )}
+                      {/* Top-Left Corner Gold Crown Tag (VIP only) & Top-Right Cross-Activity Frosted Chips */}
+                      {isPremium && (
+                        <div className="absolute top-0 left-0 z-10 pointer-events-none w-8 h-8 rounded-br-xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-sm">
+                          <Crown size={15} className="fill-white text-white" />
                         </div>
-
-                        <div className="flex flex-col items-end gap-1.5">
+                      )}
+                      {crossBadges.length > 0 && (
+                        <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5 z-10 pointer-events-none">
                           {crossBadges.map((b) => (
                             <span
                               key={b.key}
@@ -1322,7 +1333,7 @@ function ActivityContent() {
                             </span>
                           ))}
                         </div>
-                      </div>
+                      )}
 
                       {/* Bottom Centered Details & Spacious Circular Action Buttons */}
                       <div className="absolute bottom-0 inset-x-0 px-4 pb-5 pt-4 space-y-4 z-10">
@@ -1330,9 +1341,14 @@ function ActivityContent() {
                           onClick={() => openProfileView(user)}
                           className="text-white text-center cursor-pointer space-y-1"
                         >
-                          <div className="flex items-center justify-center gap-1.5 text-lg sm:text-xl font-black tracking-tight drop-shadow-xs">
-                            <span>{name}, {age}</span>
-                            {isPremium && <Crown size={15} className="fill-amber-400 text-amber-400" />}
+                          <div className="flex items-center justify-center gap-2 text-lg sm:text-xl font-black tracking-tight drop-shadow-xs min-w-0">
+                            <span className="truncate">{name}, {age}</span>
+                            {isOnline && (
+                              <span
+                                title="Online now"
+                                className="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/35 shrink-0"
+                              />
+                            )}
                           </div>
                           <div className="text-xs text-white/90 font-medium drop-shadow-xs">
                             {location} &bull; {community}

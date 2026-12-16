@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import React, { useState } from 'react';
 import {
@@ -31,6 +32,7 @@ export default function ProfileCard({
   onViewProfile,
   onInitiateChat
 }: ProfileCardProps) {
+  const router = useRouter();
   const { resolvePresence } = useSignalR();
   const [localHearts, setLocalHearts] = useState<{ id: number; x: number }[]>([]);
   const [isImgLoaded, setIsImgLoaded] = useState<boolean>(false);
@@ -193,7 +195,7 @@ export default function ProfileCard({
           onLoad={() => setIsImgLoaded(true)}
           className={`w-full h-full object-cover object-top transition-all duration-300 ${
             isImgLoaded ? 'opacity-100' : 'opacity-0'
-          } ${isPhotoHidden ? 'blur-[20px] scale-115 select-none pointer-events-none' : 'group-hover:scale-[1.03]'}`}
+          } ${isPhotoHidden ? 'blur-[14px] scale-105 select-none pointer-events-none' : 'group-hover:scale-[1.03]'}`}
           onError={(e) => {
             const fallback = getFallbackPhoto(profile?.gender, profile?.userId || 1);
             if ((e.target as HTMLImageElement).src !== fallback) {
@@ -212,36 +214,33 @@ export default function ProfileCard({
           }}
         />
 
-        {/* Top Left: Boosted / Online */}
-        <div className="absolute top-3.5 left-3.5 z-20 pointer-events-none flex items-center gap-1.5">
-          {isProfileBoosted && (
+        {/* Top Left: Boosted only (Online sits cleanly above Name) */}
+        {isProfileBoosted && (
+          <div className="absolute top-3.5 left-3.5 z-20 pointer-events-none flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 via-rose-500 to-[#E21E5B] text-white text-[11px] font-black tracking-tight shadow-[0_2px_10px_rgba(226,30,91,0.5)] border border-white/20 animate-pulse">
               <Rocket size={12} className="fill-white" />
               Boosted
             </span>
-          )}
-          {isOnline && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white text-[11px] font-semibold tracking-tight shadow-md">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Online
-            </span>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* Top Right: Photo Count / VIP Crown */}
-        <div className="absolute top-3.5 right-3.5 z-20 pointer-events-none flex items-center gap-1.5">
-          {photosCount > 1 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white text-[11px] font-bold shadow-md">
-              <Camera size={13} className="text-white/90" />
+        {/* Top Right: Clickable Photo Count Pill -> opens Profile Details + Gallery Lightbox */}
+        {photosCount > 1 && (
+          <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/dashboard/profile?id=${userIdNum}&openGallery=1`);
+              }}
+              aria-label={`View all ${photosCount} photos`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/20 text-white text-[11.5px] font-bold shadow-md transition-colors cursor-pointer"
+            >
+              <Camera size={13} className="text-white/95" />
               {photosCount}
-            </span>
-          )}
-          {isTargetPremium && (
-            <span title="VIP Premium Member" className="w-7 h-7 rounded-full bg-black/50 backdrop-blur-md border border-amber-300/50 text-amber-300 flex items-center justify-center shadow-md">
-              <Crown size={14} className="fill-amber-300" />
-            </span>
-          )}
-        </div>
+            </button>
+          </div>
+        )}
 
         {/* Rising Hearts Celebration Burst */}
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
@@ -273,9 +272,15 @@ export default function ProfileCard({
             className="space-y-1 text-left pointer-events-auto cursor-pointer group/meta select-none active:opacity-90 transition-opacity"
             title={`View profile of ${displayName}`}
           >
-            <h4 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-              <span>{displayName}, {displayAge}</span>
-              <ProfileStatusIcons isVerified={isVerified} isPremium={isTargetPremium} size={19} />
+            {isOnline && (
+              <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span>Online</span>
+              </div>
+            )}
+            <h4 className="text-[19px] sm:text-xl font-bold tracking-tight text-white flex items-center gap-1.5 min-w-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+              <span className="truncate">{displayName}, {displayAge}</span>
+              <ProfileStatusIcons profile={profile} isVerified={isVerified} isPremium={isTargetPremium} size={19} />
             </h4>
 
             {metaLine2 && (

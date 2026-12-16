@@ -572,6 +572,12 @@ export default function ChatWindow({
 
     const hadExistingConversation = messages.some(m => !String(m.messageId).startsWith('temp-') && !m.isError);
 
+    // Auto-accept pending chat/interest request when user replies directly
+    if (proposalState === 'PENDING') {
+      setProposalState('ACCEPTED');
+      handleInteractionApiCall(receiverId, 'INTEREST', 'ACCEPTED', token).catch(() => {});
+    }
+
     // Immediately clear input for instant butter-smooth typing
     setMsg(""); 
     setShowEmojiPicker(false);
@@ -944,37 +950,65 @@ export default function ChatWindow({
         onScroll={handleScroll}
         className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 md:p-6 space-y-3.5 bg-[#F8FAFC] scroll-smooth overscroll-contain"
       >
-        {/* 💌 PROPOSAL BANNER */}
-        {proposalState === 'PENDING' && !isDeletedUser && !isDeactiveUser && !isAdminBlockedUser && (
-          <div className="bg-gradient-to-r from-rose-500 to-[#E21E5B] p-4 sm:p-5 rounded-3xl text-white shadow-lg border border-rose-300/30 text-center space-y-2.5 my-2 max-w-lg mx-auto">
-            <div className="flex items-center justify-center gap-2 text-white">
-              <Heart size={20} className="fill-white" />
-              <h4 className="text-sm sm:text-base font-bold tracking-tight">Nikah Proposal Request Received</h4>
+        {/* 💌 SLEEK MESSAGE REQUEST BANNER (Screenshot 5 Design) */}
+        {(() => {
+          const hasIncomingFromOther = messages.some(m => String(m.senderId) !== 'me' && Number(m.senderId) === Number(receiverId));
+          const hasRepliedByMe = messages.some(m => String(m.senderId) === 'me' || (m.senderId && Number(m.senderId) !== Number(receiverId)));
+          const showChatRequest =
+            !isDeletedUser &&
+            !isDeactiveUser &&
+            !isAdminBlockedUser &&
+            !isBlocked &&
+            (proposalState === 'PENDING' ||
+              (hasIncomingFromOther && !hasRepliedByMe && proposalState !== 'ACCEPTED' && proposalState !== 'DECLINED'));
+
+          if (!showChatRequest) return null;
+
+          const firstName = String(displayName || 'Member').trim().split(' ')[0];
+          const ageVal = targetProfile?.age ?? targetProfile?.Age;
+          const stateVal = targetProfile?.stateName || targetProfile?.StateName || targetProfile?.cityName || targetProfile?.CityName || '';
+          const maritalVal = targetProfile?.maritalStatusName || targetProfile?.MaritalStatusName || targetProfile?.maritalStatus || '';
+          const metaParts = [
+            ageVal ? `${ageVal} yrs` : '',
+            stateVal,
+            maritalVal && !/^\d+$/.test(String(maritalVal)) ? maritalVal : ''
+          ].filter(Boolean);
+
+          return (
+            <div className="bg-[#F8FAFC] px-4 py-4 rounded-2xl border border-slate-200/80 text-center space-y-2.5 my-1 max-w-md mx-auto">
+              <div className="space-y-0.5">
+                <h4 className="text-[14px] font-extrabold text-slate-900 tracking-tight">
+                  {firstName} wants to chat with you
+                </h4>
+                {metaParts.length > 0 && (
+                  <p className="text-xs font-medium text-slate-500">
+                    {metaParts.join(' • ')}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleProposalAction('DECLINE')}
+                  disabled={proposalLoading}
+                  className="min-w-[116px] px-4 py-2 bg-slate-200/80 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 transition active:scale-95"
+                >
+                  <X size={14} strokeWidth={2.4} />
+                  <span>Decline</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleProposalAction('ACCEPT')}
+                  disabled={proposalLoading}
+                  className="min-w-[116px] px-5 py-2 bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs rounded-full shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 transition active:scale-95"
+                >
+                  {proposalLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} strokeWidth={2.6} />}
+                  <span>Accept</span>
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-rose-100 font-medium">
-              {displayName} has sent you a rishta proposal. Accept proposal to begin halal conversation!
-            </p>
-            <div className="flex justify-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => handleProposalAction('DECLINE')}
-                disabled={proposalLoading}
-                className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold text-xs rounded-full border border-white/30 cursor-pointer transition"
-              >
-                Decline
-              </button>
-              <button
-                type="button"
-                onClick={() => handleProposalAction('ACCEPT')}
-                disabled={proposalLoading}
-                className="px-5 py-2 bg-white text-[#E21E5B] font-bold text-xs rounded-full shadow-sm hover:bg-rose-50 cursor-pointer flex items-center gap-1.5 transition active:scale-95"
-              >
-                {proposalLoading ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
-                <span>Accept Proposal</span>
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {loading && messages.length === 0 ? (
           <div className="text-center py-12 space-y-2">
@@ -1131,6 +1165,16 @@ export default function ChatWindow({
 
       {/* 📌 WHATSAPP-STYLE DOCKED INPUT PANEL + HALAL ICEBREAKERS */}
       <div className="shrink-0 bg-white/95 backdrop-blur-md border-t border-slate-100 z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] p-2.5 sm:p-3 space-y-2 pb-[max(env(safe-area-inset-bottom,0px),10px)]">
+        {!isBlocked && !isDeletedUser && !isDeactiveUser && !isAdminBlockedUser && (
+          proposalState === 'PENDING' ||
+          (messages.some(m => String(m.senderId) !== 'me' && Number(m.senderId) === Number(receiverId)) &&
+            !messages.some(m => String(m.senderId) === 'me' || (m.senderId && Number(m.senderId) !== Number(receiverId))) &&
+            proposalState !== 'ACCEPTED' && proposalState !== 'DECLINED')
+        ) && (
+          <p className="text-center text-[11.5px] font-medium text-slate-500">
+            Sending a message will also accept the request
+          </p>
+        )}
         {!isBlocked && !loading && messages.length <= 1 && (
           <div className="max-w-4xl mx-auto space-y-1.5 pb-1">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
