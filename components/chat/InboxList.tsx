@@ -22,7 +22,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [showSearch, setShowSearch] = useState(false);
-  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'requests' | 'online'>('all');
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'online'>('all');
   const [connectedMatches, setConnectedMatches] = useState<any[]>([]);
   const selectedIdRef = useRef(selectedId); 
   const isFetchingInboxRef = useRef(false);
@@ -390,17 +390,10 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
 
   const safeChatList = Array.isArray(chats) ? chats : [];
   const totalUnreadThreads = safeChatList.filter(c => Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0).length;
-  const acceptedIdSet = new Set(connectedMatches.map((m: any) => Number(m.userId ?? m.UserId)));
   const filteredChats = safeChatList.filter((c) => {
     const matchesSearch = (c.fullName ?? c.FullName ?? "").toLowerCase().includes(searchTerm.toLowerCase());
     if (!matchesSearch) return false;
     if (inboxFilter === 'unread') return Number(c.unreadCount ?? c.UnreadCount ?? 0) > 0;
-    if (inboxFilter === 'requests') {
-      const cid = Number(c.userId ?? c.UserId);
-      const isConn = Boolean(c.isConnected ?? c.IsConnected) || acceptedIdSet.has(cid);
-      const st = String(c.interestStatus ?? c.InterestStatus ?? '').toLowerCase();
-      return !isConn && st !== 'accepted';
-    }
     if (inboxFilter === 'online') {
       const cid = Number(c.userId ?? c.UserId);
       return resolvePresence(cid, Boolean(c.isOnline ?? c.IsOnline)).isOnline;
@@ -497,12 +490,11 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
           </div>
         )}
 
-        {/* Inbox Filter Pills (All / Unread / Requests / Recent Active) */}
+        {/* Inbox Filter Pills (All / Unread / Recent Active) */}
         <div className="flex items-center gap-2 mt-3 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {([
             { id: 'all', label: 'All' },
             { id: 'unread', label: totalUnreadThreads > 0 ? `Unread (${totalUnreadThreads})` : 'Unread' },
-            { id: 'requests', label: 'Requests' },
             { id: 'online', label: 'Recent Active' },
           ] as const).map((pill) => (
             <button
