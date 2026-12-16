@@ -18,7 +18,7 @@ import {
   updatePhotoPrivacyApiCall,
   MasterOption
 } from '@/lib/api';
-import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
+import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken, getStoredUserPhoto, clearAuthCookies } from '@/lib/auth';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
 import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
@@ -285,9 +285,12 @@ export default function MyProfilePage() {
   // Calculations
   const rawPhoto = profileData?.mainPhotoUrl || profileData?.photoUrl || profileData?.PhotoUrl || profileData?.mainPhoto || profileData?.photo;
   const hasRealPhoto = Boolean(rawPhoto && rawPhoto !== '/placeholder.png' && !String(rawPhoto).includes('default') && !String(rawPhoto).startsWith('data:image'));
+  const ownGender = profileData?.gender || profileData?.Gender || '';
+  const storedPhoto = mounted ? getStoredUserPhoto() : '';
+  const hasStoredReal = Boolean(storedPhoto && !storedPhoto.includes('default-female') && !storedPhoto.includes('default-male') && !storedPhoto.includes('placeholder'));
   const photo = hasRealPhoto
-    ? getOptimizedImageUrl(rawPhoto, profileData?.userId || 1, profileData?.gender)
-    : (mounted ? getStoredUserPhoto() : DEFAULT_FEMALE_AVATAR);
+    ? getOptimizedImageUrl(rawPhoto, profileData?.userId || 1, ownGender)
+    : (hasStoredReal ? storedPhoto : getFallbackPhoto(ownGender || 'Female'));
   const fullName = profileData?.fullName || 'Member Profile';
   const rawVerifStatus = String(
     profileData?.verificationStatus ??
@@ -458,7 +461,7 @@ export default function MyProfilePage() {
                       onLoad={() => setIsPhotoLoaded(true)}
                       className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105 ${hasRealPhoto && !isPhotoLoaded ? 'opacity-0' : 'opacity-100'}`}
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
+                        (e.target as HTMLImageElement).src = getFallbackPhoto(profileData?.gender || profileData?.Gender || 'Female');
                         setIsPhotoLoaded(true);
                       }}
                     />

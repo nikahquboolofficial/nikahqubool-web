@@ -6,30 +6,68 @@ export const CDN_BASE_URL = "https://cdn.nikahqubool.in";
 export const DEFAULT_MALE_AVATAR = "/images/default-male.svg";
 export const DEFAULT_FEMALE_AVATAR = "/images/default-female.svg";
 
-// 👤 Default Fallback Avatar Photos (Gender-Specific: Male -> Male Silhouette, Female -> Female Silhouette)
-// If backend match row omits `gender`, automatically infers the opposite of the logged-in user's gender!
-export const getFallbackPhoto = (userId: number = 1, gender?: string | null): string => {
-  const g = String(gender || '').trim().toLowerCase();
-  if (g === 'male' || g === 'm' || g === 'groom' || g === 'boy') {
-    return DEFAULT_MALE_AVATAR;
-  }
-  if (g === 'female' || g === 'f' || g === 'bride' || g === 'girl') {
-    return DEFAULT_FEMALE_AVATAR;
-  }
-  if (typeof window !== 'undefined') {
-    try {
-      const userRaw = localStorage.getItem('user') || localStorage.getItem('userProfile') || '';
-      const storedGender = (localStorage.getItem('user_gender') || '').trim().toLowerCase();
-      let myGender = storedGender;
-      if (!myGender && userRaw) {
-        const parsed = JSON.parse(userRaw);
-        myGender = String(parsed?.gender || parsed?.Gender || '').trim().toLowerCase();
-      }
-      // Matrimony matches are opposite gender of logged-in member
-      if (myGender === 'female' || myGender === 'f') return DEFAULT_MALE_AVATAR;
-      if (myGender === 'male' || myGender === 'm') return DEFAULT_FEMALE_AVATAR;
-    } catch {}
-  }
+function normalizeGenderValue(raw: unknown): 'male' | 'female' | '' {
+  if (raw == null) return '';
+  const g = String(raw).trim().toLowerCase();
+  if (g === 'male' || g === 'm' || g === 'groom' || g === 'boy' || g === '1') return 'male';
+  if (g === 'female' || g === 'f' || g === 'bride' || g === 'girl' || g === '2') return 'female';
+  return '';
+}
+
+function getLoggedInUserGender(): 'male' | 'female' | '' {
+  if (typeof window === 'undefined') return '';
+  try {
+    const direct = normalizeGenderValue(localStorage.getItem('user_gender') || localStorage.getItem('gender'));
+    if (direct) return direct;
+
+    const keys = ['user_details', 'user_session', 'user', 'userProfile'];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const found = normalizeGenderValue(
+          parsed?.gender ??
+          parsed?.Gender ??
+          parsed?.user?.gender ??
+          parsed?.user?.Gender ??
+          parsed?.profile?.gender ??
+          parsed?.profile?.Gender ??
+          parsed?.genderId ??
+          parsed?.GenderId
+        );
+        if (found) return found;
+      } catch {}
+    }
+  } catch {}
+  return '';
+}
+
+/**
+ * Gender-Specific Default Fallback Avatar:
+ * - Male profile -> DEFAULT_MALE_AVATAR
+ * - Female profile -> DEFAULT_FEMALE_AVATAR
+ * Accepts either (userId, gender) OR (gender, userId) safely so callers can never swap args!
+ * If target gender is omitted on a match card, infers the opposite of the logged-in user's gender.
+ */
+export const getFallbackPhoto = (
+  userIdOrGender: number | string | null | undefined = 1,
+  genderOrUserId?: string | number | null
+): string => {
+  // Check explicit gender from either argument
+  const explicitFromSecond = typeof genderOrUserId === 'string' ? normalizeGenderValue(genderOrUserId) : '';
+  if (explicitFromSecond === 'male') return DEFAULT_MALE_AVATAR;
+  if (explicitFromSecond === 'female') return DEFAULT_FEMALE_AVATAR;
+
+  const explicitFromFirst = typeof userIdOrGender === 'string' ? normalizeGenderValue(userIdOrGender) : '';
+  if (explicitFromFirst === 'male') return DEFAULT_MALE_AVATAR;
+  if (explicitFromFirst === 'female') return DEFAULT_FEMALE_AVATAR;
+
+  // Fallback for match cards where API omitted `gender`: opposite of logged-in member's gender
+  const myGender = getLoggedInUserGender();
+  if (myGender === 'female') return DEFAULT_MALE_AVATAR;
+  if (myGender === 'male') return DEFAULT_FEMALE_AVATAR;
+
   return DEFAULT_FEMALE_AVATAR;
 };
 
@@ -63,7 +101,7 @@ export const getOptimizedImageUrl = (
 export const getBlurredPhotoUrl = (
   path?: string | null,
   userId: number = 1,
-  gender: string = 'Female'
+  gender?: string | null
 ): string => {
   return getOptimizedImageUrl(path, userId, gender);
 };

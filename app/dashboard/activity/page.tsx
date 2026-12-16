@@ -1159,7 +1159,7 @@ function ActivityContent() {
                 const location = `${user.cityName || user.CityName || 'India'}${user.stateName || user.StateName ? `, ${user.stateName || user.StateName}` : ''}`;
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` • ${user.caste || user.Caste}` : ''}`;
                 const profession = user.profession || user.Profession || user.education || user.Education || 'Professional';
-                const photoUrl = getOptimizedImageUrl(user.photoUrl || user.PhotoUrl);
+                const photoUrl = getOptimizedImageUrl(user.photoUrl || user.PhotoUrl, uId, user.gender || user.Gender);
                 const rawPrivacy = String(user.photoPrivacy || user.PhotoPrivacy || 'All Members').toLowerCase().replace(/\s+/g, '');
                 const rawPhotoReqStatus = String(user.photoRequestStatus || user.PhotoRequestStatus || '').trim().toUpperCase();
                 const isPhotoApproved = rawPhotoReqStatus === 'ACCEPTED' || rawPhotoReqStatus === 'SENTACCEPTED' || rawPhotoReqStatus === 'APPROVED';

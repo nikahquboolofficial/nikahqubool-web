@@ -1,15 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" fill="none">
   <defs>
     <linearGradient id="bgDarkF" x1="200" y1="0" x2="200" y2="520" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#262729"/>
-      <stop offset="100%" stop-color="#1E1F21"/>
+      <stop offset="0%" stop-color="#282427"/>
+      <stop offset="100%" stop-color="#1E1B1D"/>
     </linearGradient>
-    <linearGradient id="silF" x1="200" y1="70" x2="200" y2="520" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#84878C"/>
-      <stop offset="65%" stop-color="#6B6E73"/>
-      <stop offset="100%" stop-color="#3E4044"/>
+    <linearGradient id="hairF" x1="200" y1="55" x2="200" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#908B92"/>
+      <stop offset="100%" stop-color="#5B565E"/>
+    </linearGradient>
+    <linearGradient id="bodyF" x1="200" y1="305" x2="200" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#757178"/>
+      <stop offset="100%" stop-color="#3C393E"/>
     </linearGradient>
   </defs>
   <rect width="400" height="520" fill="url(#bgDarkF)"/>
-  <path d="M-10 524 L-10 398 C38 358 92 334 114 316 C82 278 72 222 72 178 C72 106 118 56 200 52 C282 56 328 106 328 178 C328 222 318 278 286 316 C308 334 362 358 410 398 L410 524 Z" fill="url(#silF)"/>
+  <!-- Flowing shoulder-length hair / hijab silhouette -->
+  <path d="M84 345 C66 238 80 112 138 72 C164 54 236 54 262 72 C320 112 334 238 316 345 C296 365 270 368 258 342 L254 295 L146 295 L142 342 C130 368 104 365 84 345 Z" fill="url(#hairF)"/>
+  <!-- Modest shoulders & neckline -->
+  <path d="M18 524 C26 408 88 358 144 338 C166 364 234 364 256 338 C312 358 374 408 382 524 Z" fill="url(#bodyF)"/>
+  <!-- Soft face & neck contour inside hair -->
+  <rect x="174" y="268" width="52" height="72" rx="22" fill="#A6A1A8"/>
+  <ellipse cx="200" cy="198" rx="64" ry="78" fill="#B5B0B8"/>
+  <!-- Swooped hair fringe over forehead -->
+  <path d="M134 182 C136 122 174 106 206 112 C238 118 262 146 266 186 C244 156 226 146 212 132 C192 156 158 168 134 182 Z" fill="url(#hairF)"/>
 </svg>
