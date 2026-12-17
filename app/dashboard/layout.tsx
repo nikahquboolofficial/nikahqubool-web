@@ -17,7 +17,7 @@ import DashboardHeader from '@/components/layout/dashboard/DashboardHeader';
 import DashboardBottomNav from '@/components/layout/dashboard/DashboardBottomNav';
 import InterestLimitModal from '@/components/dashboard/InterestLimitModal';
 import ConfirmActionSheetHost, { confirmLogout } from '@/components/ConfirmActionSheet';
-import { fetchDashboardApi, fetchNotificationCountsApi, handleInteractionApiCall, fetchActiveSubscriptionApi, fetchPrivacySettingsApi } from '@/lib/api';
+import { fetchDashboardApi, fetchChatInboxApi, fetchNotificationCountsApi, fetchNotificationsListApi, prefetchMasterBundleApi, handleInteractionApiCall, fetchActiveSubscriptionApi, fetchPrivacySettingsApi } from '@/lib/api';
 import { formatIstActivityTime } from '@/lib/dateUtils';
 import { syncSubscriptionToStorage, getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
@@ -186,6 +186,47 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     // 👑 Live subscription sync on mount
     syncLiveSubscription(true);
 
+    // ⚡ SHAADI.COM-STYLE SILENT BACKGROUND PRE-WARMING (0ms Tab Switches with Zero Shimmer!)
+    const prewarmTimer = setTimeout(() => {
+      try {
+        router.prefetch('/dashboard');
+        router.prefetch('/dashboard/activity');
+        router.prefetch('/dashboard/find-match');
+        router.prefetch('/dashboard/messages');
+        router.prefetch('/dashboard/my-profile');
+
+        const token = getAuthToken();
+        // Pre-warm all 33 master dropdowns in 1 single 12KB Brotli call (cached 24h in localStorage)
+        prefetchMasterBundleApi();
+        if (!token || typeof window === 'undefined') return;
+
+        if (!sessionStorage.getItem('cached_chat_inbox')) {
+          fetchChatInboxApi(1, 20, token).then((res) => {
+            if (res?.success && Array.isArray(res.data)) {
+              try {
+                sessionStorage.setItem('cached_chat_inbox', JSON.stringify(res.data));
+                const totalUnread = res.data.reduce((s: number, c: any) => s + Number(c.unreadCount ?? c.UnreadCount ?? 0), 0);
+                setUnreadChatCount(totalUnread);
+              } catch {}
+            }
+          }).catch(() => {});
+        }
+
+        if (!sessionStorage.getItem('cached_activity_recent-feed')) {
+          fetchDashboardApi('recent-feed', 1, token).then((res) => {
+            if (res?.success && res.data) {
+              const list = Array.isArray(res.data) ? res.data : (res.data.profiles || res.data.Profiles || []);
+              if (Array.isArray(list) && list.length > 0) {
+                try {
+                  sessionStorage.setItem('cached_activity_recent-feed', JSON.stringify(list));
+                } catch {}
+              }
+            }
+          }).catch(() => {});
+        }
+      } catch {}
+    }, 1200);
+
     // 🕒 ZERO-REFRESH LIVE EXPIRY WATCHDOG:
     // Checks every 30s if a user's active plan expiry timestamp has just passed while app stayed open (e.g. 3 Dec -> 4 Dec)
     const expiryWatchdog = setInterval(() => {
@@ -233,6 +274,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     return () => {
+      clearTimeout(prewarmTimer);
       clearInterval(expiryWatchdog);
       window.removeEventListener('chat_unread_count_updated', handleChatCountUpdate);
       window.removeEventListener('global_message_received', handleGlobalMsg);
@@ -382,22 +424,34 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     lastFetchedCountsRef.current = now;
 
     if (isNotificationOpen) {
-      const [dashRes, countRes] = await Promise.all([
-        fetchDashboardApi('best-matches', 1, token),
-        fetchNotificationCountsApi(token).catch(() => null),
-      ]);
-      const cDash = dashRes?.success && dashRes?.data
-        ? (dashRes.data.tabCounts || dashRes.data.TabCounts || dashRes.data.counts || dashRes.data.Counts || {})
-        : {};
-      const cLive = countRes?.success && countRes?.data ? countRes.data : {};
+      // ⚡ Call dedicated lightweight /api/Dashboard/notifications (falls back cleanly if API not yet deployed)
+      let notifList: any[] = [];
+      let cLive: any = {};
+      let cDash: any = {};
 
-      if (dashRes?.success && dashRes?.data) {
-        let notes = dashRes.data.notifications || dashRes.data.Notifications || dashRes.data.recentNotifications || [];
-        if (notes && !Array.isArray(notes) && typeof notes === 'object') {
-          notes = Object.values(notes).flat();
+      const lightRes = await fetchNotificationsListApi(token, 25);
+      if (lightRes.success) {
+        notifList = Array.isArray(lightRes.notifications) ? lightRes.notifications : [];
+        cLive = lightRes.counts || {};
+      } else {
+        const [dashRes, countRes] = await Promise.all([
+          fetchDashboardApi('best-matches', 1, token),
+          fetchNotificationCountsApi(token).catch(() => null),
+        ]);
+        cDash = dashRes?.success && dashRes?.data
+          ? (dashRes.data.tabCounts || dashRes.data.TabCounts || dashRes.data.counts || dashRes.data.Counts || {})
+          : {};
+        cLive = countRes?.success && countRes?.data ? countRes.data : {};
+        if (dashRes?.success && dashRes?.data) {
+          let notes = dashRes.data.notifications || dashRes.data.Notifications || dashRes.data.recentNotifications || [];
+          if (notes && !Array.isArray(notes) && typeof notes === 'object') {
+            notes = Object.values(notes).flat();
+          }
+          notifList = Array.isArray(notes) ? notes : [];
         }
-        setNotificationsList(Array.isArray(notes) ? notes : []);
       }
+
+      setNotificationsList(notifList);
 
       setCounts(prev => {
         const next = {

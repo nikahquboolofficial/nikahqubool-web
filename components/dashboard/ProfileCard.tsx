@@ -185,17 +185,16 @@ export default function ProfileCard({
         />
 
         {!isImgLoaded && (
-          <div className="absolute inset-0 bg-slate-900 animate-pulse flex items-center justify-center z-0">
-            <Loader2 size={32} className="animate-spin text-slate-600" />
-          </div>
+          <div className="absolute inset-0 bg-gradient-to-br from-[#262729] via-[#323438] to-[#262729] animate-pulse z-0" />
         )}
         <img
           src={photo}
           alt={displayName}
+          decoding="async"
           onLoad={() => setIsImgLoaded(true)}
-          className={`w-full h-full object-cover object-top transition-all duration-300 ${
-            isImgLoaded ? 'opacity-100' : 'opacity-0'
-          } ${isPhotoHidden ? 'blur-[14px] scale-105 select-none pointer-events-none' : 'group-hover:scale-[1.03]'}`}
+          className={`relative z-[1] w-full h-full object-cover object-top transition-transform duration-300 ${
+            isPhotoHidden ? 'blur-[14px] scale-105 select-none pointer-events-none' : 'group-hover:scale-[1.03]'
+          }`}
           onError={(e) => {
             const fallback = getFallbackPhoto(profile?.gender, profile?.userId || 1);
             if ((e.target as HTMLImageElement).src !== fallback) {
@@ -370,11 +369,11 @@ export default function ProfileCard({
                     )}
                   </motion.button>
                   <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-semibold text-white/95'}`}>
-                    {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                    {(actionLoading && actionLoadingType === 'SHORTLIST') ? 'Processing...' : (isShortlisted ? 'Shortlisted' : 'Shortlist')}
                   </span>
                 </div>
 
-                {/* 2. Message (Indigo/Periwinkle Circle like Dashboard reference) */}
+                {/* 2. Message (Indigo/Periwinkle Circle — instant, no processing spinner) */}
                 <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                   <motion.button
                     type="button"
@@ -384,15 +383,10 @@ export default function ProfileCard({
                       e.stopPropagation();
                       if (onInitiateChat) onInitiateChat(profile);
                     }}
-                    disabled={actionLoading}
                     className="w-[58px] h-[58px] rounded-full bg-[#5B52F5] hover:bg-[#4C43E8] border border-indigo-300/35 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(91,82,245,0.42)] transition-all cursor-pointer"
                     aria-label="Message"
                   >
-                    {(actionLoading && actionLoadingType === 'CHAT') ? (
-                      <Loader2 size={21} className="animate-spin text-white" />
-                    ) : (
-                      <MessageCircle size={24} className="fill-white stroke-none" />
-                    )}
+                    <MessageCircle size={24} className="fill-white stroke-none" />
                   </motion.button>
                   <span className="text-[11px] font-semibold text-white/95">Message</span>
                 </div>
@@ -419,7 +413,9 @@ export default function ProfileCard({
                           <RotateCcw size={22} className="stroke-[2.2]" />
                         )}
                       </motion.button>
-                      <span className="text-[11px] font-semibold text-white/95">Withdraw</span>
+                      <span className="text-[11px] font-semibold text-white/95">
+                        {(actionLoading && (actionLoadingType === 'INTEREST' || actionLoadingType === 'UNDO_INTEREST')) ? 'Processing...' : 'Withdraw'}
+                      </span>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-1.5 min-w-[64px]">

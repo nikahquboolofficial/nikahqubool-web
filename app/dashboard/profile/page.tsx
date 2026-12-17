@@ -35,7 +35,7 @@ import {
   formatHeightPreference, 
   formatAgePreference 
 } from '@/lib/masterResolver';
-import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
+import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { useSignalR } from '@/context/SignalRContext';
 import IslamicBiodataModal from '@/components/dashboard/IslamicBiodataModal';
 import CompatibilityScoreModal, { calculateCompatibilityScore } from '@/components/dashboard/CompatibilityScoreModal';
@@ -182,6 +182,20 @@ export default function ProfileDetailPage() {
 
         const urlParams = new URLSearchParams(window.location.search);
         const urlId = Number(urlParams.get('userId') || urlParams.get('id') || urlParams.get('targetUserId') || 0);
+        // ⚡ 0ms Instant Hydrate from full profile detail cache (Back/Re-open = 0ms!)
+        if (urlId > 0) {
+          const cachedDetail = sessionStorage.getItem(`cached_profile_detail_${urlId}`);
+          if (cachedDetail) {
+            const parsedCache = JSON.parse(cachedDetail);
+            if (parsedCache?.profile) {
+              setProfileData(applyPersistedInteractions([parsedCache.profile])[0]);
+              if (Array.isArray(parsedCache.gallery)) setGallery(parsedCache.gallery);
+              if (parsedCache.preferences !== undefined) setPreferences(parsedCache.preferences);
+              setLoading(false);
+              return;
+            }
+          }
+        }
         const previewTarget = sessionStorage.getItem("viewing_profile_target") || localStorage.getItem("viewing_profile_target");
         if (previewTarget) {
           const parsed = JSON.parse(previewTarget);
@@ -285,8 +299,18 @@ export default function ProfileDetailPage() {
       const rawP = res.data.profile || res.data.Profile || res.data;
       const p = applyPersistedInteractions([rawP])[0];
       setProfileData(p);
-      setGallery(res.data.gallery || res.data.Gallery || []);
-      setPreferences(res.data.preferences || res.data.Preferences || null);
+      const nextGallery = res.data.gallery || res.data.Gallery || [];
+      const nextPrefs = res.data.preferences || res.data.Preferences || null;
+      setGallery(nextGallery);
+      setPreferences(nextPrefs);
+      if (typeof window !== "undefined" && targetUserId > 0) {
+        try {
+          sessionStorage.setItem(
+            `cached_profile_detail_${targetUserId}`,
+            JSON.stringify({ profile: p, gallery: nextGallery, preferences: nextPrefs, ts: Date.now() })
+          );
+        } catch {}
+      }
 
       const existingMob = p.mobileNumber || p.MobileNumber || p.mobile || p.Mobile || p.phoneNumber || p.PhoneNumber || p.contactNumber || p.phone || p.Phone;
       const existingEml = p.email || p.Email;
@@ -749,21 +773,32 @@ export default function ProfileDetailPage() {
     );
     if (hasFamily) tabs.push({ id: 'section-family', label: 'Family' });
 
-    // Religious: only if sect, maslak, caste or religious fields are filled
+    // Religious: only if actual Religious Details pills have real user-entered values
+    const isRealField = (v: any) => {
+      if (v === undefined || v === null) return false;
+      const s = String(v).trim().toLowerCase();
+      return s.length > 0 && s !== 'null' && s !== 'undefined' && s !== 'none' && s !== 'n/a' && !s.startsWith('select') && !s.includes('not specified') && !s.includes('not mentioned');
+    };
     const hasReligious = Boolean(
-      sectText || maslakText || profileData.casteName || profileData.CasteName || profileData.caste || profileData.Caste ||
-      profileData.namazHabit || profileData.NamazHabit || profileData.quranHabit || profileData.fastingHabit
+      isRealField(profileData.namazHabit || profileData.NamazHabit) ||
+      isRealField(profileData.rozaHabit || profileData.RozaHabit || profileData.fastingHabit) ||
+      isRealField(profileData.quranReading || profileData.QuranReading || profileData.quranHabit) ||
+      isRealField(profileData.zakatHabit || profileData.ZakatHabit) ||
+      isRealField(profileData.hajjUmrah || profileData.HajjUmrah) ||
+      isRealField(profileData.hijabOrBeard || profileData.HijabOrBeard)
     );
     if (hasReligious) tabs.push({ id: 'section-religious', label: 'Religious' });
 
-    // Lifestyle: only if lifestyle fields are filled
+    // Lifestyle: only if actual Lifestyle & Interest pills have real user-entered values
     const hasLifestyle = Boolean(
-      profileData.dietType || profileData.DietType || 
-      profileData.smokeHabit || profileData.SmokeHabit || 
-      profileData.drinkHabit || profileData.DrinkHabit || 
-      (profileData.canCook !== undefined && profileData.canCook !== null) || 
-      profileData.hobbies || profileData.Hobbies || 
-      profileData.interests || profileData.Interests
+      isRealField(profileData.dietType || profileData.DietType) ||
+      isRealField(profileData.smokeHabit || profileData.SmokeHabit) ||
+      isRealField(profileData.drinkHabit || profileData.DrinkHabit) ||
+      (profileData.canCook !== undefined && profileData.canCook !== null && String(profileData.canCook).trim() !== '') ||
+      isRealField(profileData.languagesKnown || profileData.LanguagesKnown) ||
+      isRealField(profileData.sports || profileData.Sports) ||
+      isRealField(profileData.hobbies || profileData.Hobbies) ||
+      isRealField(profileData.interests || profileData.Interests)
     );
     if (hasLifestyle) tabs.push({ id: 'section-lifestyle', label: 'Lifestyle' });
 
@@ -885,11 +920,11 @@ export default function ProfileDetailPage() {
         list.unshift({ photoUrl: outsideCardPhoto, isMain: true });
       }
     } else if (list.length === 0) {
-      list = [{ photoUrl: DEFAULT_FEMALE_AVATAR, isMain: true }];
+      list = [{ photoUrl: getFallbackPhoto(profileData?.userId || 1, profileData?.gender), isMain: true }];
     }
 
     return list;
-  }, [gallery, outsideCardPhoto]);
+  }, [gallery, outsideCardPhoto, profileData?.userId, profileData?.gender]);
 
   if (loading) {
     return (
@@ -1021,7 +1056,11 @@ export default function ProfileDetailPage() {
   const isPremium = checkIsPremium(profileData);
   const rawPhotoSrc = allPhotos[activePhotoIndex]?.photoUrl || outsideCardPhoto;
   const currentPhotoSrc = getOptimizedImageUrl(rawPhotoSrc, profileData.userId || 1, profileData.gender);
-  const myAvatarUrl = currentUserData?.mainPhotoUrl || currentUserData?.photoUrl || DEFAULT_FEMALE_AVATAR;
+  const myAvatarUrl = getOptimizedImageUrl(
+    currentUserData?.mainPhotoUrl || currentUserData?.photoUrl,
+    currentUserData?.userId || 1,
+    currentUserData?.gender
+  );
 
   const displayAge = profileData.age || 24;
   const maritalStatus = profileData.maritalStatusName || profileData.MaritalStatusName || profileData.maritalStatus || profileData.MaritalStatus || 'Never Married';
@@ -1704,7 +1743,7 @@ export default function ProfileDetailPage() {
                         ) : (
                           <Phone size={16} />
                         )}
-                        <span>View Contact</span>
+                        <span>{actionLoading ? 'Processing...' : 'View Contact'}</span>
                       </button>
 
                       <p className="text-xs text-slate-500 font-normal">
@@ -2020,131 +2059,166 @@ export default function ProfileDetailPage() {
             </section>
           )}
 
-          {/* 7. 🕌 RELIGIOUS DETAILS */}
-          {(sectText || maslakText || profileData.casteName || profileData.caste || profileData.namazHabit || profileData.NamazHabit || profileData.rozaHabit || profileData.RozaHabit || profileData.quranReading || profileData.QuranReading || profileData.zakatHabit || profileData.ZakatHabit || profileData.hajjUmrah || profileData.HajjUmrah || profileData.hijabOrBeard || profileData.HijabOrBeard) && (
-            <section id="section-religious" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3.5 scroll-mt-20">
-              <div className="flex items-center gap-2">
-                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
-                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Religious Details</h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                {(profileData.namazHabit || profileData.NamazHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🕌</span>
-                    <span>Namaz: {profileData.namazHabit || profileData.NamazHabit}</span>
-                  </span>
-                )}
-                {(profileData.rozaHabit || profileData.RozaHabit || profileData.fastingHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <Check size={13} className="text-emerald-600 stroke-[2.5]" />
-                    <span>Roza: {profileData.rozaHabit || profileData.RozaHabit || profileData.fastingHabit}</span>
-                  </span>
-                )}
-                {(profileData.quranReading || profileData.QuranReading || profileData.quranHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>📖</span>
-                    <span>Quran: {profileData.quranReading || profileData.QuranReading || profileData.quranHabit}</span>
-                  </span>
-                )}
-                {(profileData.zakatHabit || profileData.ZakatHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🤲</span>
-                    <span>Zakat: {profileData.zakatHabit || profileData.ZakatHabit}</span>
-                  </span>
-                )}
-                {(profileData.hajjUmrah || profileData.HajjUmrah) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🕋</span>
-                    <span>Hajj / Umrah: {profileData.hajjUmrah || profileData.HajjUmrah}</span>
-                  </span>
-                )}
-                {(profileData.hijabOrBeard || profileData.HijabOrBeard || preferences?.preferredHijabOrBeard) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>✨</span>
-                    <span>{profileData.hijabOrBeard || profileData.HijabOrBeard || preferences?.preferredHijabOrBeard}</span>
-                  </span>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* 8. 🌿 LIFESTYLE & INTEREST */}
-          {(profileData.dietType || profileData.DietType || profileData.smokeHabit || profileData.SmokeHabit || profileData.drinkHabit || profileData.DrinkHabit || (profileData.canCook !== undefined && profileData.canCook !== null) || profileData.languagesKnown || profileData.LanguagesKnown || profileData.sports || profileData.Sports || profileData.hobbies || profileData.Hobbies || profileData.interests || profileData.Interests) && (
-            <section id="section-lifestyle" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3.5 scroll-mt-20">
-              <div className="flex items-center gap-2">
-                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
-                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Lifestyle &amp; Interest</h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                {(profileData.dietType || profileData.DietType) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🍲</span>
-                    <span>Diet: {profileData.dietType || profileData.DietType}</span>
-                  </span>
-                )}
-                {(profileData.smokeHabit || profileData.SmokeHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🚭</span>
-                    <span>Smoke: {profileData.smokeHabit || profileData.SmokeHabit}</span>
-                  </span>
-                )}
-                {(profileData.drinkHabit || profileData.DrinkHabit) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🍷</span>
-                    <span>Drink: {profileData.drinkHabit || profileData.DrinkHabit}</span>
-                  </span>
-                )}
-                {(profileData.canCook !== undefined && profileData.canCook !== null && profileData.canCook !== '') && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🍳</span>
-                    <span>Can Cook: {profileData.canCook === true ? 'Yes' : (profileData.canCook === false ? 'No' : String(profileData.canCook))}</span>
-                  </span>
-                )}
-                {(profileData.languagesKnown || profileData.LanguagesKnown) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>🗣️</span>
-                    <span>Languages: {profileData.languagesKnown || profileData.LanguagesKnown}</span>
-                  </span>
-                )}
-                {(profileData.sports || profileData.Sports) && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
-                    <span>⚽</span>
-                    <span>Sports: {profileData.sports || profileData.Sports}</span>
-                  </span>
-                )}
-              </div>
-
-              {/* Hobbies / Interests chips */}
-              {((profileData.hobbies || profileData.Hobbies) || (profileData.interests || profileData.Interests)) && (
-                <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
-                  {(profileData.hobbies || profileData.Hobbies) && (
-                    <div>
-                      <span className="text-[11.5px] font-medium text-slate-400 block mb-1.5">Hobbies</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {String(profileData.hobbies || profileData.Hobbies).split(',').map((item: string, idx: number) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
-                            {item.trim()}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+          {/* 7. 🕌 RELIGIOUS DETAILS — ONLY show if user actually filled at least 1 religious field */}
+          {(() => {
+            const cleanRel = (v: any) => {
+              if (v === undefined || v === null) return '';
+              const s = String(v).trim();
+              const low = s.toLowerCase();
+              return (s.length > 0 && low !== 'null' && low !== 'undefined' && low !== 'none' && low !== 'n/a' && !low.startsWith('select') && !low.includes('not specified') && !low.includes('not mentioned')) ? s : '';
+            };
+            const namaz = cleanRel(profileData.namazHabit || profileData.NamazHabit);
+            const roza = cleanRel(profileData.rozaHabit || profileData.RozaHabit || profileData.fastingHabit);
+            const quran = cleanRel(profileData.quranReading || profileData.QuranReading || profileData.quranHabit);
+            const zakat = cleanRel(profileData.zakatHabit || profileData.ZakatHabit);
+            const hajj = cleanRel(profileData.hajjUmrah || profileData.HajjUmrah);
+            const hijab = cleanRel(profileData.hijabOrBeard || profileData.HijabOrBeard);
+            if (!namaz && !roza && !quran && !zakat && !hajj && !hijab) return null;
+            return (
+              <section id="section-religious" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3.5 scroll-mt-20">
+                <div className="flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                  <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Religious Details</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {namaz && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                      <span>🕌</span>
+                      <span>Namaz: {namaz}</span>
+                    </span>
                   )}
-                  {(profileData.interests || profileData.Interests) && (
-                    <div>
-                      <span className="text-[11.5px] font-medium text-slate-400 block mb-1.5">Music &amp; Interests</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {String(profileData.interests || profileData.Interests).split(',').map((item: string, idx: number) => (
-                          <span key={idx} className="px-3 py-1 rounded-full bg-[#FFF5F8] text-[#d91b5c] font-medium text-xs border border-rose-100">
-                            {item.trim()}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                  {roza && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                      <Check size={13} className="text-emerald-600 stroke-[2.5]" />
+                      <span>Roza: {roza}</span>
+                    </span>
+                  )}
+                  {quran && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                      <span>📖</span>
+                      <span>Quran: {quran}</span>
+                    </span>
+                  )}
+                  {zakat && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                      <span>🤲</span>
+                      <span>Zakat: {zakat}</span>
+                    </span>
+                  )}
+                  {hajj && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                      <span>🕋</span>
+                      <span>Hajj / Umrah: {hajj}</span>
+                    </span>
+                  )}
+                  {hijab && (
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                      <span>✨</span>
+                      <span>{hijab}</span>
+                    </span>
                   )}
                 </div>
-              )}
-            </section>
-          )}
+              </section>
+            );
+          })()}
+
+          {/* 8. 🌿 LIFESTYLE & INTEREST — ONLY show if user actually filled at least 1 lifestyle/hobby field */}
+          {(() => {
+            const cleanLife = (v: any) => {
+              if (v === undefined || v === null) return '';
+              const s = String(v).trim();
+              const low = s.toLowerCase();
+              return (s.length > 0 && low !== 'null' && low !== 'undefined' && low !== 'none' && low !== 'n/a' && !low.startsWith('select') && !low.includes('not specified') && !low.includes('not mentioned')) ? s : '';
+            };
+            const diet = cleanLife(profileData.dietType || profileData.DietType);
+            const smoke = cleanLife(profileData.smokeHabit || profileData.SmokeHabit);
+            const drink = cleanLife(profileData.drinkHabit || profileData.DrinkHabit);
+            const canCookRaw = profileData.canCook;
+            const hasCanCook = canCookRaw !== undefined && canCookRaw !== null && String(canCookRaw).trim() !== '';
+            const langs = cleanLife(profileData.languagesKnown || profileData.LanguagesKnown);
+            const sports = cleanLife(profileData.sports || profileData.Sports);
+            const hobbies = cleanLife(profileData.hobbies || profileData.Hobbies);
+            const interests = cleanLife(profileData.interests || profileData.Interests);
+            if (!diet && !smoke && !drink && !hasCanCook && !langs && !sports && !hobbies && !interests) return null;
+            return (
+              <section id="section-lifestyle" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-3.5 scroll-mt-20">
+                <div className="flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
+                  <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Lifestyle &amp; Interest</h3>
+                </div>
+                {(diet || smoke || drink || hasCanCook || langs || sports) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {diet && (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                        <span>🍲</span>
+                        <span>Diet: {diet}</span>
+                      </span>
+                    )}
+                    {smoke && (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                        <span>🚭</span>
+                        <span>Smoke: {smoke}</span>
+                      </span>
+                    )}
+                    {drink && (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                        <span>🍷</span>
+                        <span>Drink: {drink}</span>
+                      </span>
+                    )}
+                    {hasCanCook && (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                        <span>🍳</span>
+                        <span>Can Cook: {canCookRaw === true ? 'Yes' : (canCookRaw === false ? 'No' : String(canCookRaw))}</span>
+                      </span>
+                    )}
+                    {langs && (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                        <span>🗣️</span>
+                        <span>Languages: {langs}</span>
+                      </span>
+                    )}
+                    {sports && (
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF8FA] border border-slate-200/80 text-xs font-medium text-slate-700">
+                        <span>⚽</span>
+                        <span>Sports: {sports}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Hobbies / Interests chips */}
+                {(hobbies || interests) && (
+                  <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
+                    {hobbies && (
+                      <div>
+                        <span className="text-[11.5px] font-medium text-slate-400 block mb-1.5">Hobbies</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {hobbies.split(',').filter((x: string) => x.trim()).map((item: string, idx: number) => (
+                            <span key={idx} className="px-3 py-1 rounded-full bg-slate-50 text-slate-700 font-medium text-xs border border-slate-200/70">
+                              {item.trim()}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {interests && (
+                      <div>
+                        <span className="text-[11.5px] font-medium text-slate-400 block mb-1.5">Music &amp; Interests</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {interests.split(',').filter((x: string) => x.trim()).map((item: string, idx: number) => (
+                            <span key={idx} className="px-3 py-1 rounded-full bg-[#FFF5F8] text-[#d91b5c] font-medium text-xs border border-rose-100">
+                              {item.trim()}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           {/* 9. 🎯 PARTNER EXPECTATIONS */}
           {hasAnyPreference && (

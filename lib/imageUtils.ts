@@ -88,8 +88,15 @@ export const getOptimizedImageUrl = (
   // Strip duplicate CDN prefix if backend stored procedure prepended it to an absolute URL
   cleanPath = cleanPath.replace(/^https?:\/\/cdn\.nikahqubool\.in\/(?=https?:\/\/)/, '');
 
-  // If already absolute URL or data URI, return as-is immediately!
-  if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://') || cleanPath.startsWith('data:image/')) {
+  // If already a local Next.js public asset (e.g. /images/default-male.svg), absolute URL, or data URI, return as-is immediately!
+  if (
+    cleanPath.startsWith('/images/') ||
+    cleanPath === DEFAULT_MALE_AVATAR ||
+    cleanPath === DEFAULT_FEMALE_AVATAR ||
+    cleanPath.startsWith('http://') ||
+    cleanPath.startsWith('https://') ||
+    cleanPath.startsWith('data:image/')
+  ) {
     return cleanPath;
   }
 

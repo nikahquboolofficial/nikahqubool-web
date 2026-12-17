@@ -29,6 +29,7 @@ import {
 } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { syncUserProfilePhoto, getAuthToken } from '@/lib/auth';
+import { broadcastProfilePhotoUpdated } from '@/lib/liveSync';
 import {
   fileToDataUrl,
   PhotoGuidelinesModal,
@@ -228,6 +229,7 @@ export default function GalleryManagementPage() {
 
   const updateSessionPhoto = (mainPhotoUrl: string) => {
     syncUserProfilePhoto(mainPhotoUrl || '');
+    broadcastProfilePhotoUpdated(mainPhotoUrl || '');
   };
 
   const sortPhotosMainFirst = (rawList: any[]) => {

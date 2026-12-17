@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Search, MessageSquare, UserX, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useSignalR } from '@/context/SignalRContext';
-import { fetchChatInboxApi, markChatReadApi, blockUserApiCall, fetchDashboardApi } from '@/lib/api';
+import { fetchChatInboxApi, fetchConnectedStripApi, markChatReadApi, blockUserApiCall, fetchDashboardApi } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken } from '@/lib/auth';
 import { toast } from 'sonner';
@@ -152,11 +152,20 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
     fetchInbox(1, false);
     const token = getToken();
     if (token) {
-      fetchDashboardApi('accepted', 1, token)
+      // ⚡ Call dedicated lightweight /api/Chat/connected-strip (falls back cleanly if API not yet deployed)
+      fetchConnectedStripApi(token, 15)
         .then((res) => {
-          if (res?.success && res.data) {
-            const list = Array.isArray(res.data) ? res.data : (res.data.profiles || res.data.Profiles || []);
-            setConnectedMatches(list.slice(0, 15));
+          if (res?.success && Array.isArray(res.data)) {
+            setConnectedMatches(res.data);
+          } else {
+            fetchDashboardApi('accepted', 1, token)
+              .then((fallbackRes) => {
+                if (fallbackRes?.success && fallbackRes.data) {
+                  const list = Array.isArray(fallbackRes.data) ? fallbackRes.data : (fallbackRes.data.profiles || fallbackRes.data.Profiles || []);
+                  setConnectedMatches(list.slice(0, 15));
+                }
+              })
+              .catch(() => {});
           }
         })
         .catch(() => {});
@@ -573,13 +582,14 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
             const isBlockedByOther = Boolean(chat.isBlockedByOther ?? chat.IsBlockedByOther);
             const isBlocked = Boolean(chat.isBlocked ?? chat.IsBlocked);
             
-            let displayPreview = lastMsg;
+            let displayPreview = String(lastMsg || '').replace(/\s+/g, ' ').trim();
             if (isUserTyping) displayPreview = "typing...";
             else if (isDeleted) displayPreview = "Account Deleted";
             else if (isDeactive) displayPreview = "Account Paused";
             else if (isAdminBlocked) displayPreview = "User Unavailable";
             else if (isBlockedByMe) displayPreview = "You blocked this user";
             else if (isBlockedByOther || isBlocked) displayPreview = "User unavailable";
+            else if (displayPreview.length > 34) displayPreview = `${displayPreview.slice(0, 34).trimEnd()}...`;
 
             const rawPhoto = chat.photoUrl ?? chat.PhotoUrl;
             const pUrl = (isDeleted || isDeactive || isAdminBlocked)
@@ -622,8 +632,8 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
                     </span>
                   </div>
                   
-                  <div className="flex items-center justify-between mt-0.5 gap-2">
-                    <p className={`text-xs truncate flex-1 ${
+                  <div className="flex items-center justify-between mt-0.5 gap-3">
+                    <p className={`text-xs truncate flex-1 min-w-0 max-w-[78%] pr-2 ${
                       isUserTyping
                         ? "text-[#E21E5B] font-bold animate-pulse"
                         : (isBlockedByMe || isBlockedByOther || isBlocked)

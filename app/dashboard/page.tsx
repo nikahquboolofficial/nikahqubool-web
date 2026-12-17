@@ -754,11 +754,10 @@ export default function VIPCleanDashboardPage() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-[110px] md:pt-[116px] space-y-4">
         {/* PROFILES GRID */}
         {loading ? (
-          <div className="py-10 sm:py-16 flex items-center justify-center">
-            <ProfileAvatarLoader 
-              message="Finding Best Matches For You" 
-              subMessage="Connecting with verified halal matrimonial profiles..." 
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <ProfileCardSkeleton key={idx} />
+            ))}
           </div>
         ) : displayedProfiles.length === 0 ? (
           <div className="py-16 px-4 text-center max-w-md mx-auto space-y-4">

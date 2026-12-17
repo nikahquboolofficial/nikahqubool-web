@@ -20,6 +20,7 @@ import {
   reportUserApiCall,
   handleInteractionApiCall,
   formatLastSeen,
+  fetchMiniProfileApi,
   fetchProfileDetailsApi
 } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
@@ -121,17 +122,26 @@ export default function ChatWindow({
       }
     } catch (e) {}
 
-    // Fallback: fetch profile details
+    // Fallback: call ultra-lightweight /api/User/mini-profile/{id} (falls back cleanly if API not yet deployed)
     const token = getToken();
     if (token) {
-      fetchProfileDetailsApi(Number(receiverId), token).then((res) => {
-        if (res.success && res.data) {
-          const p = res.data.profile || res.data.Profile || res.data;
-          const freshName = p.fullName || p.FullName;
-          const freshPhoto = p.mainPhotoUrl || p.photoUrl || p.PhotoUrl;
-          if (freshName) setResolvedName(freshName);
-          if (freshPhoto) setResolvedPhoto(freshPhoto);
+      fetchMiniProfileApi(Number(receiverId), token).then((miniRes) => {
+        if (miniRes.success && miniRes.data) {
+          const p = miniRes.data;
+          if (p.fullName) setResolvedName(p.fullName);
+          if (p.photoUrl) setResolvedPhoto(p.photoUrl);
           setTargetProfile(p);
+        } else {
+          fetchProfileDetailsApi(Number(receiverId), token).then((res) => {
+            if (res.success && res.data) {
+              const p = res.data.profile || res.data.Profile || res.data;
+              const freshName = p.fullName || p.FullName;
+              const freshPhoto = p.mainPhotoUrl || p.photoUrl || p.PhotoUrl;
+              if (freshName) setResolvedName(freshName);
+              if (freshPhoto) setResolvedPhoto(freshPhoto);
+              setTargetProfile(p);
+            }
+          }).catch(() => {});
         }
       }).catch(() => {});
     }
@@ -499,22 +509,53 @@ export default function ChatWindow({
     }
   };
 
-  useEffect(() => { 
-    try {
-      scrollToBottom("auto"); 
-    } catch {}
+  const didInitialScrollRef = useRef<boolean>(false);
+  const lastMsgIdRef = useRef<string | number | null>(null);
+
+  useEffect(() => {
+    didInitialScrollRef.current = false;
+    lastMsgIdRef.current = null;
+    requestAnimationFrame(() => scrollToBottom("auto"));
   }, [receiverId]);
 
-  // 🚀 Ultra-Smooth Auto Scroll when new message arrives or typing changes
+  // 🚀 WhatsApp-Style Instant Bottom Jump on Chat Open + Smooth Auto-Scroll on New Message
   useEffect(() => {
+    if (!scrollRef.current || messages.length === 0) return;
     try {
-      if (!scrollRef.current) return;
-      const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
-      if (scrollHeight - scrollTop - clientHeight < 300) {
-        scrollToBottom("smooth");
+      const latestMsg = messages[messages.length - 1];
+      const latestId = latestMsg?.id ?? latestMsg?.messageId ?? messages.length;
+
+      // 1. First render after opening a chat: ALWAYS jump straight to the latest message!
+      if (!didInitialScrollRef.current) {
+        didInitialScrollRef.current = true;
+        lastMsgIdRef.current = latestId;
+        requestAnimationFrame(() => {
+          scrollToBottom("auto");
+          setTimeout(() => scrollToBottom("auto"), 90);
+        });
+        return;
+      }
+
+      // 2. When a NEW message is added at the end (sent by me or received from partner):
+      if (latestId !== lastMsgIdRef.current) {
+        lastMsgIdRef.current = latestId;
+        const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+        const isMine = Boolean(latestMsg?.isMe) || Number(latestMsg?.senderId) !== Number(receiverId);
+        if (isMine || scrollHeight - scrollTop - clientHeight < 420) {
+          requestAnimationFrame(() => scrollToBottom("smooth"));
+        }
+        return;
+      }
+
+      // 3. Typing indicator appeared while near bottom
+      if (isUserTyping) {
+        const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+        if (scrollHeight - scrollTop - clientHeight < 350) {
+          requestAnimationFrame(() => scrollToBottom("smooth"));
+        }
       }
     } catch {}
-  }, [messages, isUserTyping]);
+  }, [messages, isUserTyping, receiverId]);
 
   // 📱 Mobile Viewport auto-scroll when soft keyboard opens
   useEffect(() => {

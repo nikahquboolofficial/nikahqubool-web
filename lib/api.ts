@@ -161,6 +161,53 @@ export const getCachedMasterValues = (type: string): string[] => {
 };
 
 // 🔓 Public: Master Data Fetcher (No Token Needed, Instant Cached with Stale-While-Revalidate)
+// 🚀 SINGLE-CALL MASTER BUNDLE PREFETCHER (1 HTTP call hydrates ALL 33 dropdowns for 24 hours!)
+let masterBundleInFlight: Promise<boolean> | null = null;
+export const prefetchMasterBundleApi = async (): Promise<boolean> => {
+  if (typeof window === "undefined") return false;
+  const BUNDLE_TS_KEY = "cache_master_bundle_v1_time";
+  const lastTs = Number(localStorage.getItem(BUNDLE_TS_KEY) || "0");
+  if (lastTs > 0 && Date.now() - lastTs < 24 * 60 * 60 * 1000) {
+    return true;
+  }
+  if (masterBundleInFlight) return masterBundleInFlight;
+
+  masterBundleInFlight = (async () => {
+    try {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/Master/bundle`, {}, 15000);
+      if (!res.ok) return false;
+      const json = await res.json();
+      const dataObj = json?.data || json?.Data;
+      if (!dataObj || typeof dataObj !== "object") return false;
+
+      const now = Date.now();
+      Object.entries(dataObj).forEach(([key, rawList]) => {
+        if (!Array.isArray(rawList) || rawList.length === 0) return;
+        const cacheKey = `cache_master_${key.toUpperCase()}`;
+        const list: MasterOption[] = rawList.map((item: any) => ({
+          id: item.id ?? item.Id ?? item.masterId ?? item.value ?? item.Value,
+          value: item.value ?? item.Value ?? item.name ?? item.Name ?? item.text ?? item.Text ?? String(item.id || item.Id || '')
+        }));
+        masterCategoryCache[cacheKey] = list;
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(list));
+          localStorage.setItem(`${cacheKey}_time`, String(now));
+        } catch {}
+      });
+      try {
+        localStorage.setItem(BUNDLE_TS_KEY, String(now));
+      } catch {}
+      return true;
+    } catch {
+      return false;
+    } finally {
+      masterBundleInFlight = null;
+    }
+  })();
+
+  return masterBundleInFlight;
+};
+
 export const fetchMasterDataApi = async (type: string, forceFresh: boolean = false): Promise<MasterOption[]> => {
   const cacheKey = `cache_master_${type.toUpperCase()}`;
   const cacheTimeKey = `cache_master_${type.toUpperCase()}_time`;
@@ -469,6 +516,34 @@ export const fetchDashboardApi = async (activeTab: string, pageNumber: number, t
 };
 
 // ⚡ Lightweight Notification Counts API (<5ms, Zero Profile Load)
+// ⚡ Dedicated Lightweight Notifications List + Counts API (Zero 20-profile best-matches overhead!)
+export const fetchNotificationsListApi = async (token: string | null | undefined, limit: number = 25) => {
+  if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token" };
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/Dashboard/notifications?limit=${limit}`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
+    if (res.status === 401) {
+      handleSilentSessionExpiry(token);
+      return { success: false, isUnauthorized: true, message: "" };
+    }
+    if (!res.ok) return { success: false, message: `Server error (${res.status})` };
+    const json = await res.json();
+    const d = json.data || json.Data || {};
+    return {
+      success: Boolean(json.success ?? json.Success ?? true),
+      notifications: Array.isArray(d.notifications) ? d.notifications : [],
+      counts: d.counts || null,
+    };
+  } catch {
+    return { success: false, message: "Failed to load notifications" };
+  }
+};
+
 export const fetchNotificationCountsApi = async (token: string | null | undefined) => {
   if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token" };
 
@@ -872,6 +947,39 @@ export const reportUserApiCall = async (
 // ===========================================================================
 // 💬 CHAT SYSTEM APIs (Token MANDATORY)
 // ===========================================================================
+
+// ⚡ Lightweight Mini-Profile API (<2ms PK seek — ONLY name, photo, gender, badges!)
+export const fetchMiniProfileApi = async (targetUserId: number, token: string | null | undefined) => {
+  if (!token || !targetUserId) return { success: false, data: null };
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/User/mini-profile/${targetUserId}`, {
+      method: "GET",
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (!res.ok) return { success: false, data: null };
+    const json = await res.json();
+    return { success: Boolean(json?.success ?? json?.Success), data: json?.data ?? json?.Data ?? null };
+  } catch {
+    return { success: false, data: null };
+  }
+};
+
+// ⚡ Lightweight Connected Avatar Strip API (<3ms — ONLY userId, fullName, photoUrl, gender!)
+export const fetchConnectedStripApi = async (token: string | null | undefined, limit: number = 15) => {
+  if (!token) return { success: false, data: [] };
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/Chat/connected-strip?limit=${limit}`, {
+      method: "GET",
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (!res.ok) return { success: false, data: [] };
+    const json = await res.json();
+    const list = json?.data ?? json?.Data ?? [];
+    return { success: Boolean(json?.success ?? json?.Success), data: Array.isArray(list) ? list : [] };
+  } catch {
+    return { success: false, data: [] };
+  }
+};
 
 export const fetchChatInboxApi = async (page: number = 1, size: number = 20, token: string | null | undefined) => {
   if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token", data: [] };

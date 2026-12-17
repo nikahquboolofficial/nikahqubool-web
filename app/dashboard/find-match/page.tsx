@@ -458,6 +458,12 @@ export default function FindMatchPage() {
           )
         ).sort((a, b) => a.localeCompare(b));
         setAvailableCities(merged);
+        // ⚡ Auto-prune any previously selected cities that no longer belong to the remaining selected states
+        const mergedSet = new Set(merged);
+        setFilters(prev => {
+          const validCities = prev.cities.filter(c => mergedSet.has(c));
+          return validCities.length === prev.cities.length ? prev : { ...prev, cities: validCities };
+        });
       } catch {
         setAvailableCities([]);
       } finally {
@@ -467,13 +473,16 @@ export default function FindMatchPage() {
     loadCities();
   }, [filters.states, isUserPaid]);
 
-  // 4. Load Matches API Call (100% Exact Filter Logic — 1 Filter or 10 Filters, Open All when empty, VIP Locked!)
-  const loadMatches = useCallback(async (pageNum: number = 1, append: boolean = false, customFilters?: typeof filters) => {
+  // 4. Load Matches API Call (100% Exact Filter Logic — 0ms Back-Cache + Background Refresh)
+  const loadMatches = useCallback(async (pageNum: number = 1, append: boolean = false, customFilters?: typeof filters, silent: boolean = false) => {
     const token = getToken();
     if (!token) return;
 
-    if (pageNum === 1) setLoading(true);
-    else setFetchingMore(true);
+    if (pageNum === 1) {
+      if (!silent) setLoading(true);
+    } else {
+      setFetchingMore(true);
+    }
 
     const f = customFilters || filters;
     const paidAllowed = Boolean(isUserPaid || getClientSubscriptionStatus().isPaid);
@@ -517,22 +526,56 @@ export default function FindMatchPage() {
 
       const persistedList = applyPersistedInteractions(list);
       setProfiles(prev => {
-        if (!append) return persistedList;
-        const existingIds = new Set(prev.map(p => Number(p.userId || p.UserId)));
-        const newAdditions = persistedList.filter((p: any) => !existingIds.has(Number(p.userId || p.UserId)));
-        return [...prev, ...newAdditions];
+        const nextList = !append
+          ? persistedList
+          : (() => {
+              const existingIds = new Set(prev.map(p => Number(p.userId || p.UserId)));
+              const newAdditions = persistedList.filter((p: any) => !existingIds.has(Number(p.userId || p.UserId)));
+              return [...prev, ...newAdditions];
+            })();
+        if (typeof window !== 'undefined') {
+          try {
+            sessionStorage.setItem('cached_find_match_results', JSON.stringify({
+              profiles: nextList,
+              hasMore: list.length >= 20,
+              ts: Date.now(),
+            }));
+          } catch {}
+        }
+        return nextList;
       });
 
       setHasMore(list.length >= 20);
     } catch (err) {
       console.error("Error searching matches:", err);
-      if (!append) setProfiles([]);
+      if (!append && !silent) setProfiles([]);
       setHasMore(false);
     } finally {
       setLoading(false);
       setFetchingMore(false);
     }
   }, [getToken, filters, isUserPaid, targetMinAge]);
+
+  // ⚡ 0ms Back-Navigation Hydrate for Find Match (Mobile & Desktop)
+  const hydratedFromCacheRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || hydratedFromCacheRef.current) return;
+    hydratedFromCacheRef.current = true;
+    try {
+      const rawCache = sessionStorage.getItem('cached_find_match_results');
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache);
+        if (Array.isArray(parsed?.profiles) && parsed.profiles.length > 0) {
+          setProfiles(applyPersistedInteractions(parsed.profiles));
+          setHasMore(Boolean(parsed.hasMore));
+          setLoading(false);
+          if (sessionStorage.getItem('last_browse_page') === '/dashboard/find-match') {
+            setViewMode('results');
+          }
+        }
+      }
+    } catch {}
+  }, []);
 
   // Desktop Split Workspace: auto-open live results alongside sticky sidebar on laptop/desktop
   const desktopAutoLoadedRef = useRef(false);
@@ -550,7 +593,8 @@ export default function FindMatchPage() {
           }
         }
       } catch {}
-      loadMatches(1, false, initialFilters);
+      const hasCached = Boolean(sessionStorage.getItem('cached_find_match_results'));
+      loadMatches(1, false, initialFilters, hasCached);
     }
   }, [loadMatches, targetMinAge]);
 
