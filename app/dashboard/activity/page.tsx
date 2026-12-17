@@ -61,8 +61,8 @@ const SUBTABS_CONFIG: Record<MainTab, SubTabItem[]> = {
     { id: 'gallery-requests-declined', label: 'Declined' },
   ],
   shortlist: [
-    { id: 'shortlisted-by-me', label: 'My Shortlist' },
-    { id: 'shortlisted-me', label: 'Shortlisted Me' },
+    { id: 'shortlisted-by-me', label: 'Saved by Me' },
+    { id: 'shortlisted-me', label: 'Saved Me' },
   ],
 };
 
@@ -72,7 +72,7 @@ const MAIN_TABS_LIST: { id: MainTab; label: string }[] = [
   { id: 'visitors', label: 'Visitors' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'gallery', label: 'Photo Access' },
-  { id: 'shortlist', label: 'Shortlist' },
+  { id: 'shortlist', label: 'Saved' },
 ];
 
 // Global In-Memory Tab Cache (instantly wiped on any interaction so zero stale UI exists)
@@ -983,11 +983,11 @@ function ActivityContent() {
   return (
     <div className="min-h-screen bg-white lg:bg-[#F9F8FA] font-sans text-slate-900 pb-24 lg:pb-12 selection:bg-[#E21E5B] selection:text-white">
 
-      {/* FIXED CLEAN WHITE HEADER: TEXT MAIN TABS WITH UNDERLINE + PILL SUB-TABS */}
-      <div className="fixed top-0 lg:top-[60px] inset-x-0 z-40 bg-white pt-3 lg:pt-3.5 pb-2.5 lg:pb-3 px-4 lg:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-        <div className="max-w-md lg:max-w-[1260px] mx-auto space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-6">
-          {/* MAIN TAB STRIP */}
-          <div className="flex items-center gap-5 overflow-x-auto pb-1.5 border-b border-slate-100 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      {/* FIXED CLEAN WHITE HEADER: ROSE PILL MAIN TABS + CRIMSON UNDERLINE SUB-TABS */}
+      <div className="fixed top-0 lg:top-[60px] inset-x-0 z-40 bg-white/95 backdrop-blur-md pt-3 lg:pt-3.5 px-4 lg:px-6 border-b border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="max-w-md lg:max-w-[1160px] mx-auto space-y-2">
+          {/* LEVEL 1: ROSE-CRIMSON PILL MAIN TABS */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {MAIN_TABS_LIST.map((tab) => {
               const isActive = activeMainTab === tab.id;
               const unseenCount = isActive ? 0 : Math.max(0, (liveCounts[tab.id] || 0) - (seenCounts[tab.id] || 0));
@@ -999,35 +999,28 @@ function ActivityContent() {
                     e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                     handleMainTabChange(tab.id);
                   }}
-                  className={`shrink-0 pb-2 text-sm relative transition-colors cursor-pointer select-none flex items-center gap-1.5 ${
-                    isActive ? 'text-slate-950 font-black' : 'text-slate-500 font-semibold hover:text-slate-800'
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer select-none flex items-center gap-1.5 border ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#E21E5B] to-[#BE123C] text-white border-[#E21E5B] shadow-[0_4px_12px_rgba(226,30,91,0.28)]'
+                      : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-rose-200 hover:text-slate-900'
                   }`}
                 >
                   <span>{tab.label}</span>
                   {unseenCount > 0 && (
-                    <motion.span
-                      initial={{ scale: 0.6 }}
-                      animate={{ scale: 1 }}
-                      className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#E21E5B] text-white text-[10px] font-black leading-none shadow-xs"
-                    >
+                    <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-black leading-none ${
+                      isActive ? 'bg-white/25 text-white' : 'bg-[#FFE4EC] text-[#DC1E58]'
+                    }`}>
                       {unseenCount > 99 ? '99+' : unseenCount}
-                    </motion.span>
-                  )}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeMainTabBar"
-                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                      className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-slate-950"
-                    />
+                    </span>
                   )}
                 </button>
               );
             })}
           </div>
 
-          {/* SUB-TAB PILLS */}
+          {/* LEVEL 2: CLEAN CRIMSON-UNDERLINE SUB-TABS */}
           {SUBTABS_CONFIG[activeMainTab].length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex items-center gap-5 overflow-x-auto border-t border-slate-100 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {SUBTABS_CONFIG[activeMainTab].map((subTab) => {
                 const isSelected = activeSubTab === subTab.id;
                 return (
@@ -1038,10 +1031,10 @@ function ActivityContent() {
                       e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                       handleSubTabChange(subTab.id);
                     }}
-                    className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer select-none ${
+                    className={`shrink-0 py-2.5 text-xs font-bold transition-all cursor-pointer select-none border-b-2 ${
                       isSelected
-                        ? 'bg-[#1e293b] text-white shadow-xs border border-[#1e293b]'
-                        : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                        ? 'border-[#DC1E58] text-[#DC1E58]'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     {subTab.label}
