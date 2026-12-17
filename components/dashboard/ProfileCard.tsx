@@ -34,7 +34,8 @@ export default function ProfileCard({
 }: ProfileCardProps) {
   const router = useRouter();
   const { resolvePresence } = useSignalR();
-  const [localHearts, setLocalHearts] = useState<{ id: number; x: number }[]>([]);
+  const [localHearts, setLocalHearts] = useState<{ id: number; x: number; kind?: 'heart' | 'sparkle' }[]>([]);
+  const [actionToast, setActionToast] = useState<string | null>(null);
   const [isImgLoaded, setIsImgLoaded] = useState<boolean>(false);
 
   const userIdNum = Number(profile.userId || profile.UserId || 0);
@@ -147,15 +148,20 @@ export default function ProfileCard({
   };
   const displayIncome = formatIncome(rawIncome);
 
-  const triggerLocalHearts = () => {
-    const newHearts = Array.from({ length: 7 }).map((_, i) => ({
+  const triggerLocalHearts = (kind: 'heart' | 'sparkle' = 'heart') => {
+    const newHearts = Array.from({ length: kind === 'heart' ? 7 : 5 }).map((_, i) => ({
       id: Date.now() + i + Math.random(),
-      x: (Math.random() - 0.5) * 120
+      x: (Math.random() - 0.5) * 120,
+      kind,
     }));
     setLocalHearts((prev) => [...prev, ...newHearts]);
     setTimeout(() => {
       setLocalHearts((prev) => prev.filter((h) => !newHearts.some((nh) => nh.id === h.id)));
     }, 1500);
+  };
+  const showCardMicroToast = (msg: string) => {
+    setActionToast(msg);
+    setTimeout(() => setActionToast((prev) => (prev === msg ? null : prev)), 1300);
   };
 
   // Fire flying hearts ONLY after server confirms interest succeeded (never when 20-limit blocks it!)
@@ -241,7 +247,30 @@ export default function ProfileCard({
           </div>
         )}
 
-        {/* Rising Hearts Celebration Burst */}
+        {/* Connected / Matched Emerald Ribbon (Option B) */}
+        {isConnected && (
+          <div className="absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1 rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300/60 text-white text-[11px] font-extrabold shadow-[0_6px_20px_rgba(16,185,129,0.45)] flex items-center gap-1.5 whitespace-nowrap pointer-events-none">
+            <Check size={12} strokeWidth={3} />
+            <span>Connected • Matched</span>
+          </div>
+        )}
+
+        {/* Live Micro-Toast Feedback Overlay */}
+        <AnimatePresence>
+          {actionToast && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.82, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 px-4 py-2 rounded-full bg-slate-950/85 backdrop-blur-md border border-white/20 text-white text-xs font-extrabold shadow-2xl whitespace-nowrap pointer-events-none"
+            >
+              {actionToast}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Rising Hearts & Gold Sparkles Celebration Burst */}
         <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
           <AnimatePresence>
             {localHearts.map((heart) => (
@@ -255,10 +284,17 @@ export default function ProfileCard({
                   scale: [0.5, 1.4, 1.8],
                   rotate: [0, -15, 15, 0]
                 }}
-                transition={{ duration: 1.45, ease: "easeOut" }}
-                className="absolute text-[#E21E5B] filter drop-shadow-[0_4px_16px_rgba(226,30,91,0.8)]"
+                transition={{ duration: 1.4, ease: "easeOut" }}
+                className={heart.kind === 'sparkle'
+                  ? "absolute text-amber-400 filter drop-shadow-[0_4px_14px_rgba(251,191,36,0.85)]"
+                  : "absolute text-[#E21E5B] filter drop-shadow-[0_4px_16px_rgba(226,30,91,0.8)]"
+                }
               >
-                <Heart size={32} className="fill-[#E21E5B] text-[#E21E5B]" />
+                {heart.kind === 'sparkle' ? (
+                  <Bookmark size={28} className="fill-amber-400 text-amber-300" />
+                ) : (
+                  <Heart size={32} className="fill-[#E21E5B] text-[#E21E5B]" />
+                )}
               </motion.div>
             ))}
           </AnimatePresence>
@@ -341,94 +377,115 @@ export default function ProfileCard({
               </div>
             ) : (
               <>
-                {/* 1. Shortlist (Crisp Bookmark Icon) */}
+                {/* 1. Save / Saved (Option B — Frosted Glass -> Glowing Gold Orb) */}
                 <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.88 }}
+                    whileTap={{ scale: 0.86 }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onInteraction(userIdNum, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED');
+                      const nextSave = !isShortlisted;
+                      if (nextSave) {
+                        triggerLocalHearts('sparkle');
+                        showCardMicroToast('★ Saved');
+                      } else {
+                        showCardMicroToast('Removed from Saved');
+                      }
+                      onInteraction(userIdNum, 'SHORTLIST', nextSave ? 'SHORTLISTED' : 'NONE');
                     }}
                     disabled={actionLoading}
-                    className={`w-[58px] h-[58px] rounded-full backdrop-blur-md border flex items-center justify-center shadow-lg transition-all cursor-pointer ${
+                    className={`w-[58px] h-[58px] rounded-full backdrop-blur-md border-[1.5px] flex items-center justify-center transition-all cursor-pointer ${
                       isShortlisted
-                        ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-amber-400/35'
-                        : 'bg-black/45 hover:bg-black/65 text-white border-white/25'
+                        ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 border-amber-200 shadow-[0_0_22px_rgba(251,191,36,0.58)]'
+                        : 'bg-white/15 hover:bg-white/25 text-white border-white/30 shadow-lg'
                     }`}
-                    aria-label={isShortlisted ? "Shortlisted" : "Shortlist"}
+                    aria-label={isShortlisted ? "Saved" : "Save"}
                   >
                     <Bookmark
-                      size={23}
+                      size={22}
                       className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'}
                     />
                   </motion.button>
-                  <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-semibold text-white/95'}`}>
-                    {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                  <span className={`text-[11px] tracking-wide ${isShortlisted ? 'font-extrabold text-amber-300' : 'font-semibold text-white/95'}`}>
+                    {isShortlisted ? 'Saved ★' : 'Save'}
                   </span>
                 </div>
 
-                {/* 2. Message (Indigo/Periwinkle Circle — instant, no processing spinner) */}
+                {/* 2. Say Salam (Option B — Royal Indigo Glowing Orb) */}
                 <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.88 }}
+                    whileTap={{ scale: 0.86 }}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (onInitiateChat) onInitiateChat(profile);
                     }}
-                    className="w-[58px] h-[58px] rounded-full bg-[#5B52F5] hover:bg-[#4C43E8] border border-indigo-300/35 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(91,82,245,0.42)] transition-all cursor-pointer"
-                    aria-label="Message"
+                    className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#6366F1] to-[#4338CA] hover:brightness-110 border-[1.5px] border-indigo-300/45 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(99,102,241,0.48)] transition-all cursor-pointer"
+                    aria-label="Say Salam"
                   >
-                    <MessageCircle size={24} className="fill-white stroke-none" />
+                    <MessageCircle size={23} className="fill-white stroke-none" />
                   </motion.button>
-                  <span className="text-[11px] font-semibold text-white/95">Message</span>
+                  <span className="text-[11px] font-semibold text-white/95 tracking-wide">Say Salam</span>
                 </div>
 
-                {/* 3. Interest / Withdraw (Hidden when Connected!) */}
-                {!isConnected && (
-                  isInterestSent ? (
-                    <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                      <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.08 }}
-                        whileTap={{ scale: 0.88 }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onInteraction(userIdNum, 'UNDO_INTEREST', 'WITHDRAWN');
-                        }}
-                        className="w-[58px] h-[58px] rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/25 flex items-center justify-center shadow-lg backdrop-blur-md cursor-pointer transition-all"
-                        aria-label="Undo Interest"
-                      >
-                        <RotateCcw size={22} className="stroke-[2.2]" />
-                      </motion.button>
-                      <span className="text-[11px] font-semibold text-white/95">Withdraw</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                      <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.08 }}
-                        whileTap={{ scale: 0.88 }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onInteraction(userIdNum, 'INTEREST', 'PENDING');
-                        }}
-                        disabled={actionLoading}
-                        className="w-[58px] h-[58px] rounded-full bg-[#E21E5B] hover:bg-[#C9184F] text-white border border-rose-300/35 flex items-center justify-center shadow-[0_8px_24px_rgba(226,30,91,0.5)] cursor-pointer transition-all"
-                        aria-label="Interest"
-                      >
-                        {(actionLoading && (actionLoadingType === 'INTEREST' || !actionLoadingType)) ? (
-                          <Loader2 size={21} className="animate-spin text-white" />
-                        ) : (
-                          <Heart size={25} className="fill-white text-white stroke-[0]" />
-                        )}
-                      </motion.button>
-                      <span className="text-[11px] font-bold text-white">Interest</span>
-                    </div>
-                  )
+                {/* 3. Proposal / Cancel / Connected (Option B — Royal Ruby / Frosted Dark / Emerald Orb) */}
+                {isConnected ? (
+                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.86 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onInitiateChat) onInitiateChat(profile);
+                      }}
+                      className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-[1.5px] border-emerald-200/70 flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.52)] cursor-pointer transition-all"
+                      aria-label="Connected"
+                    >
+                      <Check size={25} strokeWidth={3} />
+                    </motion.button>
+                    <span className="text-[11px] font-extrabold text-emerald-300 tracking-wide">Connected</span>
+                  </div>
+                ) : isInterestSent ? (
+                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.86 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        showCardMicroToast('↺ Proposal Cancelled');
+                        onInteraction(userIdNum, 'UNDO_INTEREST', 'WITHDRAWN');
+                      }}
+                      className="w-[58px] h-[58px] rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-300 border-[1.5px] border-rose-300/70 flex items-center justify-center shadow-[0_0_18px_rgba(253,164,175,0.28)] backdrop-blur-md cursor-pointer transition-all"
+                      aria-label="Cancel Proposal"
+                    >
+                      <RotateCcw size={21} className="stroke-[2.2]" />
+                    </motion.button>
+                    <span className="text-[11px] font-bold text-rose-200 tracking-wide">Cancel</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.86 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerLocalHearts('heart');
+                        showCardMicroToast('♥ Proposal Sent!');
+                        onInteraction(userIdNum, 'INTEREST', 'PENDING');
+                      }}
+                      disabled={actionLoading}
+                      className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border-[1.5px] border-rose-300/55 flex items-center justify-center shadow-[0_10px_26px_rgba(244,63,94,0.54)] cursor-pointer transition-all"
+                      aria-label="Proposal"
+                    >
+                      <Heart size={24} className="fill-white text-white stroke-[0]" />
+                    </motion.button>
+                    <span className="text-[11px] font-extrabold text-white tracking-wide">Proposal</span>
+                  </div>
                 )}
               </>
             )}

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  X, Loader2, Sparkles, Clock
+  X, Loader2, Sparkles, Clock, Rocket
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchBoostStatusApi, fetchBoostPlansApi } from '@/lib/api';
@@ -155,48 +155,60 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
             onClick={onClose}
           />
 
-          {/* BOTTOM POPUP SHEET CONTAINER */}
+          {/* FINAL DESIGN 5: ROSE-CRIMSON 3-COLUMN BOOST PURCHASE SHEET */}
           <motion.div 
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
-            className="relative w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden z-10 p-6 sm:p-7 border border-slate-100 text-slate-900 pb-8 sm:pb-7"
+            className="relative w-full max-w-md bg-gradient-to-b from-[#FFF5F8] via-white to-white rounded-t-[30px] sm:rounded-[30px] shadow-2xl overflow-hidden z-10 px-5 pt-4 pb-7 border-t-[3px] border-t-[#E21E5B] text-slate-900 text-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* DRAG HANDLE (MOBILE BOTTOM SHEET INDICATOR) */}
-            <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden" />
+            {/* DRAG HANDLE */}
+            <div className="w-10 h-1 bg-rose-200 rounded-full mx-auto mb-3.5" />
 
             {/* TOP CLOSE BUTTON */}
             <button 
               type="button"
               onClick={onClose}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/90 hover:bg-rose-50 border border-slate-200/80 text-slate-500 hover:text-[#E21E5B] flex items-center justify-center transition-all cursor-pointer"
               aria-label="Close"
             >
               <X size={16} />
             </button>
 
-            {/* HEADLINE & SUBTITLE (EXACT SCREENSHOT LAYOUT) */}
-            <div className="text-center space-y-1 pt-1 pb-4">
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                Add boost and get 10X matches
+            {/* ANIMATED PULSING ROSE-CRIMSON ROCKET CORE */}
+            <div className="relative w-[72px] h-[72px] mx-auto mb-3 flex items-center justify-center">
+              <span className="absolute inset-0 rounded-full border-2 border-[#E21E5B]/30 animate-ping" />
+              <motion.div
+                animate={{ y: [0, -4, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                className="relative z-10 w-[56px] h-[56px] rounded-full bg-gradient-to-br from-[#FF4D84] via-[#E21E5B] to-[#BE1248] border-2 border-white shadow-[0_10px_24px_rgba(226,30,91,0.40)] flex items-center justify-center text-white"
+              >
+                <Rocket size={26} className="fill-white/20" />
+              </motion.div>
+            </div>
+
+            {/* HEADLINE & SUBTITLE */}
+            <div className="space-y-1 mb-4">
+              <h3 className="text-[19px] sm:text-[21px] font-extrabold text-slate-900 tracking-tight">
+                Add Boost &amp; Get 10x Matches
               </h3>
-              <p className="text-xs sm:text-sm text-slate-500 font-normal max-w-xs mx-auto leading-relaxed">
-                Multiply the chances of getting matches and likes
+              <p className="text-[12.5px] text-slate-500 font-medium max-w-xs mx-auto leading-relaxed">
+                Stay featured at the top of Best Matches and multiply your proposals &amp; profile visits.
               </p>
             </div>
 
             {/* ACTIVE STATUS NOTIFICATION IF ALREADY BOOSTED */}
             {boostStatus?.isBoosted && (
-              <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
+              <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-left space-y-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
                     <span className="font-bold text-emerald-900">Current Boost Active!</span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-black text-[11px] flex items-center gap-1">
-                    <Clock size={12} /> {formatRemainingTime(boostStatus.remainingMinutes)}
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[10.5px] flex items-center gap-1">
+                    <Clock size={11} /> {formatRemainingTime(boostStatus.remainingMinutes)}
                   </span>
                 </div>
                 {boostStatus.expiresAt && (
@@ -207,67 +219,62 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
               </div>
             )}
 
-            {/* PLANS SELECTION LIST WITH RADIO BUTTONS */}
-            <div className="space-y-3.5 my-3">
-              {plans.map((plan) => {
+            {/* 3-COLUMN LUXURY SELECTABLE BOOST CARDS */}
+            <div className="grid grid-cols-3 gap-2.5 my-4 pt-1">
+              {plans.map((plan, idx) => {
                 const isSelected = selectedPlanId === plan.id;
+                const boostNumMatch = String(plan.title || '').match(/\d+/);
+                const boostNum = boostNumMatch ? boostNumMatch[0] : String(idx + 1);
+                const boostWord = Number(boostNum) === 1 ? 'Boost' : 'Boosts';
                 return (
-                  <div
+                  <motion.div
                     key={plan.id}
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => setSelectedPlanId(plan.id)}
-                    className={`relative p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                    className={`relative rounded-[20px] px-2 pt-4 pb-3 border transition-all cursor-pointer flex flex-col items-center justify-between gap-1 ${
                       isSelected
-                        ? 'border-2 border-[#E21E5B] bg-white shadow-sm'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                        ? 'border-2 border-[#E21E5B] bg-gradient-to-b from-[#FFF1F5] to-white -translate-y-1 shadow-[0_10px_24px_rgba(226,30,91,0.18)]'
+                        : 'border-slate-200/90 hover:border-rose-200 bg-white shadow-2xs'
                     }`}
                   >
-                    {/* BADGE (BEST SELLER AT TOP BORDER) */}
                     {plan.badge && (
-                      <div className="absolute -top-3 left-4 px-2.5 py-0.5 rounded-full bg-[#E21E5B] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
+                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#9D174D] text-white text-[8px] font-black uppercase tracking-wider whitespace-nowrap shadow-xs">
                         {plan.badge}
-                      </div>
+                      </span>
                     )}
 
-                    {/* LEFT: RADIO CIRCLE + TITLE & SUBTITLE */}
-                    <div className="flex items-center gap-3.5">
-                      {/* RADIO BUTTON */}
-                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                        isSelected ? 'border-[#E21E5B]' : 'border-slate-300'
-                      }`}>
-                        {isSelected && (
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#E21E5B]" />
-                        )}
-                      </div>
+                    <span className={`text-[21px] font-black leading-none ${isSelected ? 'text-[#E21E5B]' : 'text-slate-900'}`}>
+                      {boostNum}
+                    </span>
+                    <span className="text-[11px] font-extrabold text-slate-700 leading-tight">
+                      {boostWord}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {plan.hours} Hours
+                    </span>
 
-                      {/* TITLE & PRICE BREAKDOWN */}
-                      <div className="text-left">
-                        <h4 className="text-sm font-bold text-slate-900 leading-tight">
-                          {plan.title}
-                        </h4>
-                        <p className="text-xs text-slate-400 font-normal mt-0.5">
-                          {plan.subtext}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* RIGHT: TOTAL PRICE */}
-                    <div className="text-right pl-3 shrink-0">
-                      <span className="text-base font-bold text-slate-900">
-                        ₹{plan.cost}
+                    <span className={`mt-1.5 px-2.5 py-0.5 rounded-full text-[13.5px] font-black transition-colors ${
+                      isSelected ? 'bg-[#E21E5B] text-white' : 'bg-slate-100 text-slate-900'
+                    }`}>
+                      ₹{plan.cost}
+                    </span>
+                    {plan.subtext && (
+                      <span className="text-[9.5px] font-medium text-slate-400 truncate max-w-full">
+                        {plan.subtext}
                       </span>
-                    </div>
-                  </div>
+                    )}
+                  </motion.div>
                 );
               })}
             </div>
 
-            {/* BOTTOM FULL-WIDTH "BUY NOW" BUTTON */}
-            <div className="pt-4">
+            {/* BOTTOM FULL-WIDTH ROSE-CRIMSON CTA */}
+            <div className="pt-2 space-y-2">
               <button
                 type="button"
                 onClick={handleBuyNow}
                 disabled={loading}
-                className="w-full py-3.5 px-6 rounded-full bg-[#E21E5B] hover:bg-[#c2154b] text-white font-bold text-base shadow-[0_4px_16px_rgba(226,30,91,0.3)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.99]"
+                className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-[#F43F5E] via-[#E21E5B] to-[#BE1248] hover:brightness-105 text-white font-extrabold text-[14.5px] shadow-[0_10px_24px_rgba(226,30,91,0.36)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
               >
                 {loading ? (
                   <>
@@ -275,8 +282,18 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
                     <span>Activating Boost...</span>
                   </>
                 ) : (
-                  <span>Buy Now</span>
+                  <>
+                    <Rocket size={16} />
+                    <span>Buy {selectedPlan.title?.replace(/^Add\s+/i, '') || 'Boost'} — ₹{selectedPlan.cost}</span>
+                  </>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full py-1 text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer transition-colors"
+              >
+                Maybe Later
               </button>
             </div>
 

@@ -910,12 +910,12 @@ export default function FindMatchPage() {
           type="button"
           disabled={!isUserPaid}
           onClick={() => toggleQuickChip(chip.key)}
-          className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1 select-none ${
+          className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all flex items-center gap-1.5 select-none ${
             !isUserPaid
               ? 'bg-slate-50 text-slate-400 border border-slate-200/80 opacity-65 cursor-not-allowed'
               : filters[chip.key]
-                ? 'bg-[#1e293b] text-white border border-[#1e293b] cursor-pointer'
-                : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 cursor-pointer'
+                ? 'bg-gradient-to-r from-[#E21E5B] to-[#9D174D] text-white border border-transparent shadow-[0_4px_12px_rgba(226,30,91,0.26)] cursor-pointer'
+                : 'bg-white text-slate-700 border border-slate-200/90 hover:border-rose-200 hover:text-[#DC1E58] cursor-pointer shadow-2xs'
           }`}
         >
           {!isUserPaid ? <Lock size={10} className="text-amber-600" /> : chip.crown ? <Crown size={11} className="text-amber-500" /> : null}
@@ -1483,10 +1483,10 @@ export default function FindMatchPage() {
 
               {/* RIGHT RESULTS AREA (Desktop Bar + Cards Grid) */}
               <div className="lg:col-span-8 xl:col-span-9 space-y-4">
-                <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/80 rounded-2xl px-5 py-3.5 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
+                <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 bg-white border border-rose-100/90 rounded-2xl px-5 py-3.5 shadow-[0_4px_20px_rgba(226,30,91,0.05)]">
                   <div>
-                    <h1 className="text-lg font-bold tracking-tight text-slate-900">Find Your Match</h1>
-                    <p className="text-xs text-slate-500">Showing {profiles.length} matching profiles</p>
+                    <h1 className="text-lg font-extrabold tracking-tight text-slate-900">Find Your Match</h1>
+                    <p className="text-xs font-medium text-slate-500">Showing <span className="text-[#DC1E58] font-bold">{profiles.length}</span> curated profiles</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {renderQuickFilterChips()}

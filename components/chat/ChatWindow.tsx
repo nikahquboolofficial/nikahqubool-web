@@ -7,7 +7,7 @@ import {
   Crown,
   Send, ArrowLeft, ChevronLeft, MoreVertical, CheckCheck, Heart, 
   ShieldAlert, UserX, Smile, ChevronDown, Loader2, 
-  CheckCircle2, ShieldCheck, Sparkles, MessageCircle, X
+  CheckCircle2, ShieldCheck, Sparkles, MessageCircle, X, CornerUpLeft
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useSignalR, playMessageChime } from '@/context/SignalRContext';
@@ -38,6 +38,20 @@ const EMOJI_CATEGORIES = {
 // ⚡ In-Memory Cache to guarantee 0ms instant display and zero message disappearance
 const globalChatHistoryCache: Record<string, any[]> = {};
 
+// 💬 Cross-platform Reply-to-Message Encoder/Decoder (100% compatible with Flutter App)
+function encodeReplyPayload(reply: { sender: string; text: string } | null, body: string): string {
+  if (!reply) return body;
+  const safeSender = reply.sender.replace(/[|⟧\r\n]/g, ' ').trim().slice(0, 40) || 'Message';
+  const safeQuote = reply.text.replace(/[|⟧\r\n]/g, ' ').trim().slice(0, 95);
+  return `⟦reply|${safeSender}|${safeQuote}⟧\n${body}`;
+}
+
+function parseReplyPayload(raw: string): { replySender: string | null; replyQuote: string | null; body: string } {
+  const match = raw.match(/^⟦reply\|([^|]*)\|([^⟧]*)⟧\n([\s\S]*)$/);
+  if (!match) return { replySender: null, replyQuote: null, body: raw };
+  return { replySender: match[1], replyQuote: match[2], body: match[3] };
+}
+
 export default function ChatWindow({ 
   receiverId, 
   userName, 
@@ -52,6 +66,7 @@ export default function ChatWindow({
   const { connection, onlineUsers, typingUsers, sendTyping, fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
 
   const [msg, setMsg] = useState("");
+  const [replyingTo, setReplyingTo] = useState<{ sender: string; text: string } | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [showMenu, setShowMenu] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -515,6 +530,7 @@ export default function ChatWindow({
   useEffect(() => {
     didInitialScrollRef.current = false;
     lastMsgIdRef.current = null;
+    setReplyingTo(null);
     requestAnimationFrame(() => scrollToBottom("auto"));
   }, [receiverId]);
 
@@ -595,8 +611,9 @@ export default function ChatWindow({
 
   // 🚀 NON-BLOCKING RAPID DISPATCH (WHATSAPP-STYLE RAPID ENTER SAFE + RAPID QUEUE)
   const handleSendText = async (textToSend: string) => {
-    const trimmed = textToSend.trim();
-    if (!trimmed || isBlocked) return;
+    const plainTrimmed = textToSend.trim();
+    if (!plainTrimmed || isBlocked) return;
+    const trimmed = encodeReplyPayload(replyingTo, plainTrimmed);
     
     // 🛡️ Prevent duplicate execution from simultaneous touch & click on same button (80ms guard)
     const nowTimestamp = Date.now();
@@ -613,8 +630,9 @@ export default function ChatWindow({
 
     const hadExistingConversation = messages.some(m => !String(m.messageId).startsWith('temp-') && !m.isError);
 
-    // Immediately clear input for instant butter-smooth typing
+    // Immediately clear input & reply strip for instant butter-smooth typing
     setMsg(""); 
+    setReplyingTo(null);
     setShowEmojiPicker(false);
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
@@ -979,11 +997,11 @@ export default function ChatWindow({
         </div>
       </div>
 
-      {/* 📜 MESSAGES SCROLL AREA */}
+      {/* 📜 MESSAGES SCROLL AREA (Luxury Alabaster Canvas + External Timestamps + Reply) */}
       <div 
         ref={scrollRef} 
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 md:p-6 space-y-3.5 bg-[#F8FAFC] scroll-smooth overscroll-contain"
+        className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 sm:px-5 md:px-6 space-y-3 bg-[#FCFBFD] scroll-smooth overscroll-contain"
       >
         {loading && messages.length === 0 ? (
           <div className="text-center py-12 space-y-2">
@@ -1002,7 +1020,7 @@ export default function ChatWindow({
 
         {!hasMoreOlder && messages.length >= 40 && (
           <div className="py-2 text-center select-none">
-            <span className="text-[11px] font-medium text-slate-400 bg-white/80 px-3.5 py-1 rounded-full border border-slate-200/60 shadow-2xs inline-flex items-center gap-1.5">
+            <span className="text-[11px] font-medium text-slate-400 bg-white/90 px-3.5 py-1 rounded-full border border-rose-100/80 shadow-2xs inline-flex items-center gap-1.5">
               <span>Beginning of conversation</span>
             </span>
           </div>
@@ -1011,7 +1029,7 @@ export default function ChatWindow({
         {Object.keys(groupedMessages).map(dateKey => (
           <div key={dateKey} className="space-y-3">
             <div className="flex justify-center my-3 sticky top-2 z-10 pointer-events-none">
-              <span className="bg-white/95 backdrop-blur-md text-slate-500 text-[10px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full shadow-2xs border border-slate-200/80">
+              <span className="bg-white/95 backdrop-blur-md text-slate-600 text-[11px] font-bold px-4 py-1 rounded-full shadow-[0_2px_8px_rgba(15,23,42,0.04)] border border-rose-100/80">
                 {formatDateLabel(dateKey)}
               </span>
             </div>
@@ -1021,33 +1039,85 @@ export default function ChatWindow({
               const isMe = String(m.senderId) === 'me' || (m.senderId && Number(m.senderId) !== Number(receiverId));
               const isMessageRead = m.isRead === 1 || m.isRead === true;
               const msgKey = m.uniqueKey || `msg-${dateKey}-${mIdx}`;
-              const textContent = typeof m.text === 'string' ? m.text : (m.text != null ? String(m.text) : '');
+              const rawContent = typeof m.text === 'string' ? m.text : (m.text != null ? String(m.text) : '');
+              const parsed = parseReplyPayload(rawContent);
+              const firstName = String(displayName || 'Member').trim().split(' ')[0];
+
+              const handleSelectReply = () => {
+                if (isBlocked) return;
+                setReplyingTo({
+                  sender: isMe ? 'You' : firstName,
+                  text: parsed.body || rawContent,
+                });
+                requestAnimationFrame(() => inputRef.current?.focus());
+              };
 
               return (
-                <div key={msgKey} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] md:max-w-[65%] p-3 px-4 text-xs sm:text-sm shadow-2xs relative transition-all ${
-                    isMe 
-                    ? 'bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white rounded-2xl rounded-tr-xs shadow-[0_2px_8px_rgba(226,30,91,0.20)] border border-rose-400/20' 
-                    : 'bg-white text-slate-900 rounded-2xl rounded-tl-xs border border-slate-200/90 shadow-2xs font-normal'
-                  }`}>
-                    <p className="font-medium leading-relaxed tracking-normal break-words">{textContent}</p>
-                    
-                    <div className="flex items-center gap-1.5 mt-1 justify-end text-[9px]">
-                      <span className={`font-semibold tracking-wider ${isMe ? 'text-white/80' : 'text-slate-400'}`}>
-                        {formatMsgTime(m.timestamp)}
-                      </span>
-                      
-                      {/* 🎯 DOUBLE TICKS: CYAN IF READ, WHITE/70 IF DELIVERED */}
-                      {isMe && (
-                        <span>
-                          {isMessageRead ? (
-                            <CheckCheck size={14} className="text-cyan-300" strokeWidth={2.5} />
-                          ) : (
-                            <CheckCheck size={14} className="text-white/70" strokeWidth={2} />
-                          )}
-                        </span>
+                <div key={msgKey} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}>
+                  <div className={`flex items-end gap-2 max-w-[88%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                    {/* Partner Avatar beside received message */}
+                    {!isMe && (
+                      <img
+                        src={displayAvatar}
+                        alt={String(displayName)}
+                        className="w-7 h-7 rounded-full object-cover object-top border border-white shadow-xs shrink-0 mb-0.5"
+                      />
+                    )}
+
+                    {/* Message Stack: Quoted Reply (if any) + Main Bubble */}
+                    <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} min-w-0`}>
+                      {parsed.replyQuote && (
+                        <div className="mb-1.5 max-w-full rounded-xl bg-gradient-to-r from-[#FFF5F8] to-[#FFF9FB] border border-rose-200/70 border-l-[3.5px] border-l-[#DC1E58] px-3 py-1.5 shadow-2xs">
+                          <span className="block text-[11px] font-bold text-[#DC1E58] leading-tight">
+                            {parsed.replySender || 'Message'}
+                          </span>
+                          <span className="block text-[12px] text-slate-600 truncate max-w-[230px] sm:max-w-[300px]">
+                            {parsed.replyQuote}
+                          </span>
+                        </div>
                       )}
+
+                      <div className={`flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                        {/* Bubble — Design 2 Royal Crimson Luxury */}
+                        <div
+                          onDoubleClick={handleSelectReply}
+                          className={`px-4 py-2.5 text-[13.5px] sm:text-[14px] leading-relaxed break-words transition-all ${
+                            isMe
+                              ? 'bg-gradient-to-br from-[#E21E5B] to-[#BE1248] text-white rounded-[20px] rounded-br-[5px] shadow-[0_4px_14px_rgba(226,30,91,0.26)] font-medium'
+                              : 'bg-white text-slate-900 rounded-[20px] rounded-bl-[5px] border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.04)] font-medium'
+                          }`}
+                        >
+                          <p className="whitespace-pre-wrap">{parsed.body}</p>
+                        </div>
+
+                        {/* Subtle Reply Arrow Button beside bubble */}
+                        {!isBlocked && (
+                          <button
+                            type="button"
+                            onClick={handleSelectReply}
+                            title="Reply"
+                            className="p-1.5 rounded-full text-rose-400/70 hover:text-[#DC1E58] hover:bg-rose-50 transition-all cursor-pointer active:scale-90 shrink-0"
+                            aria-label="Reply to message"
+                          >
+                            <CornerUpLeft size={14} strokeWidth={2.2} />
+                          </button>
+                        )}
+                      </div>
                     </div>
+                  </div>
+
+                  {/* External Timestamp & Read Receipt cleanly BELOW bubble */}
+                  <div className={`flex items-center gap-1 mt-1 text-[10.5px] text-slate-400 font-medium ${isMe ? 'pr-1' : 'pl-9'}`}>
+                    <span>{formatMsgTime(m.timestamp)}</span>
+                    {isMe && (
+                      <span>
+                        {isMessageRead ? (
+                          <CheckCheck size={13} className="text-sky-500" strokeWidth={2.3} />
+                        ) : (
+                          <CheckCheck size={13} className="text-slate-300" strokeWidth={2} />
+                        )}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -1180,7 +1250,30 @@ export default function ChatWindow({
             )}
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto bg-slate-50 focus-within:bg-white p-1.5 pl-3 rounded-full border border-slate-200/90 focus-within:border-[#E21E5B] focus-within:ring-2 focus-within:ring-[#E21E5B]/15 flex items-center gap-2 transition-all shadow-2xs">
+          <div className="max-w-4xl mx-auto space-y-2">
+            {/* 💬 REPLY PREVIEW BAR (Slides up when replying to a message) */}
+            {replyingTo && (
+              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#FFF5F8] to-[#FFF9FB] border border-rose-200/80 border-l-4 border-l-[#DC1E58] rounded-xl px-3.5 py-2 shadow-2xs animate-in fade-in slide-in-from-bottom-1 duration-150">
+                <div className="min-w-0">
+                  <span className="block text-[11.5px] font-bold text-[#DC1E58]">
+                    Replying to {replyingTo.sender}
+                  </span>
+                  <span className="block text-[12.5px] font-medium text-slate-700 truncate">
+                    {replyingTo.text}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReplyingTo(null)}
+                  className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                  aria-label="Cancel reply"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+
+            <div className="bg-white p-1.5 pl-3 rounded-full border border-slate-200 focus-within:border-[#E21E5B] focus-within:ring-2 focus-within:ring-[#E21E5B]/12 flex items-center gap-2 transition-all shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
             <button 
               type="button"
               onMouseDown={(e) => e.preventDefault()}
@@ -1225,6 +1318,7 @@ export default function ChatWindow({
             >
               <Send size={15} className="ml-0.5 text-white" />
             </button>
+            </div>
           </div>
         )}
       </div>

@@ -582,7 +582,10 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
             const isBlockedByOther = Boolean(chat.isBlockedByOther ?? chat.IsBlockedByOther);
             const isBlocked = Boolean(chat.isBlocked ?? chat.IsBlocked);
             
-            let displayPreview = String(lastMsg || '').replace(/\s+/g, ' ').trim();
+            let displayPreview = String(lastMsg || '')
+              .replace(/^⟦reply\|[^⟧]*⟧\n?/, '')
+              .replace(/\s+/g, ' ')
+              .trim();
             if (isUserTyping) displayPreview = "typing...";
             else if (isDeleted) displayPreview = "Account Deleted";
             else if (isDeactive) displayPreview = "Account Paused";

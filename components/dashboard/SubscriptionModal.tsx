@@ -13,13 +13,13 @@ interface SubscriptionModalProps {
 }
 
 /**
- * Compact, Sleek Bottom-Sheet VIP Upgrade Prompt (100% Parity with Flutter App)
+ * Style 5: Compact Crimson-Accent VIP Bottom Sheet (Professional English — 100% Parity with Flutter)
  */
 export default function SubscriptionModal({
   isOpen,
   onClose,
-  title = "Upgrade to VIP",
-  subtitle = "Upgrade to VIP to start new chats, view phone numbers, and send unlimited proposals. Free members can still reply to incoming messages."
+  title = "VIP Membership Required",
+  subtitle = "Upgrade to a VIP plan to initiate direct conversations, unlock verified contact details, and enjoy priority matchmaking."
 }: SubscriptionModalProps) {
   const router = useRouter();
 
@@ -29,65 +29,71 @@ export default function SubscriptionModal({
     <AnimatePresence>
       <div
         onClick={onClose}
-        className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[2px] sm:p-4"
+        className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[3px] sm:p-4"
       >
         <motion.div
-          initial={{ y: 80, opacity: 0 }}
+          initial={{ y: 60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 80, opacity: 0 }}
+          exit={{ y: 60, opacity: 0 }}
           transition={{ type: 'spring', damping: 28, stiffness: 340 }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-white w-full sm:max-w-md rounded-t-[26px] sm:rounded-[26px] px-5 pt-3 pb-6 shadow-2xl border-t sm:border border-slate-100 text-slate-800"
+          className="bg-white w-full sm:max-w-[400px] rounded-t-[26px] sm:rounded-[26px] px-6 pt-3.5 pb-6 shadow-2xl border-t-[3px] border-t-[#E21E5B] text-center relative"
         >
-          {/* Subtle drag handle (mobile bottom sheet feel) */}
-          <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden" />
+          {/* Subtle drag handle */}
+          <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3.5" />
 
-          {/* Compact Header Row */}
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F43F5E] via-[#E21E5B] to-[#BE185D] flex items-center justify-center shrink-0 shadow-md shadow-rose-500/25">
-              <Crown size={22} className="text-amber-200 fill-amber-200" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-base font-extrabold text-slate-900 tracking-tight truncate">
-                {title}
-              </h3>
-              <p className="text-[11px] font-bold text-[#E21E5B]">
-                Nikah Qubool Premium
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <X size={20} />
-            </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+
+          {/* Soft Rose Circular Crown Badge */}
+          <div className="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#FFF1F5] to-[#FFE4EC] border border-[#FBCFE8] flex items-center justify-center mx-auto mb-3 shadow-[0_6px_18px_rgba(226,30,91,0.14)]">
+            <Crown size={24} className="text-[#E21E5B] fill-[#E21E5B]/20" />
           </div>
 
-          {/* Crisp 2-line description */}
-          <p className="mt-3 text-[13px] text-slate-600 leading-relaxed font-medium">
+          <h3 className="text-[17px] font-extrabold text-slate-900 tracking-tight">
+            {title}
+          </h3>
+
+          <p className="mt-1.5 text-[12.5px] text-slate-500 leading-relaxed font-medium max-w-[310px] mx-auto">
             {subtitle}
           </p>
 
-          {/* Clean Action Buttons */}
-          <div className="mt-5 flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-[4] py-3 rounded-2xl border border-slate-200 text-slate-600 text-[13.5px] font-bold hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              Not Now
-            </button>
+          {/* Compact VIP Perks */}
+          <div className="mt-3.5 flex items-center justify-center flex-wrap gap-1.5">
+            {['Unlimited Salam', 'Verified Contacts', 'Who Viewed You'].map((perk) => (
+              <span
+                key={perk}
+                className="px-2.5 py-1 rounded-full bg-[#FFF1F5] text-[#DC1E58] border border-[#FBCFE8] text-[10.5px] font-bold"
+              >
+                {perk}
+              </span>
+            ))}
+          </div>
+
+          {/* Primary Pill CTA + Subtle Dismiss */}
+          <div className="mt-5 space-y-2">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 router.push('/dashboard/membership');
               }}
-              className="flex-[6] py-3 rounded-2xl bg-gradient-to-r from-[#F43F5E] to-[#E21E5B] text-white text-[13.5px] font-extrabold shadow-md shadow-rose-500/25 hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
+              className="w-full py-3 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#BE1248] text-white text-[13.5px] font-extrabold shadow-[0_8px_20px_rgba(226,30,91,0.32)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
             >
               View VIP Plans
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full py-1.5 text-[12px] font-bold text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              Not Now
             </button>
           </div>
         </motion.div>

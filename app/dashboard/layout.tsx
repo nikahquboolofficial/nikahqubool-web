@@ -757,7 +757,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
               </div>
 
               {!selectedCategory ? (
-                <div className="flex-1 flex flex-col justify-between overflow-y-auto bg-white">
+                <div className="flex-1 flex flex-col justify-between overflow-y-auto bg-[#FCFBFD]">
                   <div className="flex-1">
                     {!notifPrefs.appNotif && (
                       <div className="mx-4 mt-4 p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200/70 text-center space-y-2">
@@ -778,8 +778,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between px-5 pt-4 pb-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="flex items-center justify-between px-4 pt-4 pb-2.5">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                         Activity Alerts
                       </span>
                       <button
@@ -788,13 +788,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                           closeAll();
                           router.push('/dashboard/settings?tab=notifications');
                         }}
-                        className="text-[11px] font-bold text-[#E21E5B] hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-[#DC1E58] hover:underline cursor-pointer"
                       >
                         Manage Alerts
                       </button>
                     </div>
 
-                    <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    {/* STYLE 4: CRIMSON ACCENT CARDS */}
+                    <div className="px-3.5 pb-4 space-y-2.5">
                       {categoriesList.map((cat) => {
                         const Icon = cat.icon;
                         const hasUnread = cat.count > 0;
@@ -808,23 +809,27 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                               closeAll();
                               router.push(cat.path);
                             }}
-                            className="w-full text-left flex items-center justify-between gap-3 px-5 py-3.5 bg-white hover:bg-slate-50/90 active:bg-slate-100/70 transition-colors cursor-pointer group"
+                            className={`w-full text-left flex items-center justify-between gap-3 px-3.5 py-3 rounded-[14px] border border-l-[3.5px] transition-all cursor-pointer group shadow-[0_2px_8px_rgba(15,23,42,0.03)] ${
+                              hasUnread
+                                ? 'bg-[#FFF8FA] border-rose-200/80 border-l-[#DC1E58] hover:bg-[#FFF1F5]'
+                                : 'bg-white border-slate-100 border-l-slate-200 hover:border-rose-100 hover:border-l-[#DC1E58]'
+                            }`}
                           >
-                            <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="flex items-center gap-3 min-w-0">
                               <div
-                                className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                                   hasUnread
-                                    ? 'bg-[#FFF1F5] text-[#E21E5B] border-rose-200/80'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200/70 group-hover:bg-[#FFF1F5] group-hover:text-[#E21E5B] group-hover:border-rose-200/70'
+                                    ? 'bg-[#FFF1F5] text-[#DC1E58]'
+                                    : 'bg-slate-50 text-slate-600 group-hover:bg-[#FFF1F5] group-hover:text-[#DC1E58]'
                                 }`}
                               >
                                 <Icon size={18} className="stroke-[2]" />
                               </div>
                               <div className="min-w-0">
-                                <span className="font-semibold text-slate-900 text-[13.5px] block truncate group-hover:text-[#E21E5B] transition-colors">
+                                <span className="font-bold text-slate-900 text-[13px] block truncate group-hover:text-[#DC1E58] transition-colors">
                                   {cat.label}
                                 </span>
-                                <span className="text-[11.5px] font-normal text-slate-400 block truncate mt-0.5">
+                                <span className="text-[11px] font-medium text-slate-500 block truncate mt-0.5">
                                   {cat.desc}
                                 </span>
                               </div>
@@ -832,11 +837,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
                             <div className="flex items-center gap-2 shrink-0">
                               {hasUnread && (
-                                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#E21E5B] text-white text-[10.5px] font-bold inline-flex items-center justify-center">
+                                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#DC1E58] text-white text-[10.5px] font-extrabold inline-flex items-center justify-center shadow-xs">
                                   {cat.count > 99 ? '99+' : cat.count}
                                 </span>
                               )}
-                              <ChevronRight size={16} className="text-slate-300 group-hover:text-[#E21E5B] group-hover:translate-x-0.5 transition-all" />
+                              <ChevronRight size={15} className="text-slate-300 group-hover:text-[#DC1E58] group-hover:translate-x-0.5 transition-all" />
                             </div>
                           </button>
                         );

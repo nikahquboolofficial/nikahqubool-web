@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 import { 
   ArrowLeft, MoreVertical, Info, GraduationCap, 
   Users, Moon, Sparkles, Heart, CheckCircle2, Lock, 
-  Flag, Ban, Star, MessageCircle, Loader2, ChevronLeft, ChevronRight, Crown, Camera,
+  Flag, Ban, Star, MessageCircle, Loader2, ChevronLeft, ChevronRight, Crown, Camera, Image as ImageIcon,
   MapPin, Briefcase, Calendar, User, UserX, ShieldCheck, Check, X, Maximize2,
   BookOpen, Home, HeartHandshake, Compass, Phone, Copy, Mail, Share2, Printer, Mic,
   Ruler, Globe, Wallet, Bookmark, ChevronDown, ChevronUp, RotateCcw
@@ -1150,63 +1150,70 @@ export default function ProfileDetailPage() {
           </div>
         </div>
 
-        {/* 2-COLUMN DESKTOP WORKSPACE (Mobile renders vertical single-column unchanged) */}
-        <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start space-y-4 lg:space-y-0">
+        {/* 2-COLUMN DESKTOP WORKSPACE (Mobile renders flush vertical single-column with zero gap) */}
+        <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:items-start space-y-0 lg:space-y-0">
 
           {/* LEFT STICKY PHOTO & DESKTOP ACTIONS COLUMN */}
-          <div className="lg:col-span-5 lg:sticky lg:top-[80px] space-y-4">
+          <div className="lg:col-span-5 lg:sticky lg:top-[80px] space-y-0 lg:space-y-4">
 
             {/* 🖼️ HERO PROFILE PHOTO CONTAINER */}
-            <div className="relative w-full rounded-b-3xl md:rounded-3xl overflow-hidden bg-slate-950 shadow-lg border border-slate-200">
+            <div className="relative w-full rounded-none md:rounded-3xl overflow-hidden bg-slate-950 md:shadow-lg md:border md:border-slate-200">
               
               {/* MOBILE HEADER NAV BAR (HIDDEN ON DESKTOP) */}
-              <div className="lg:hidden absolute top-4 inset-x-4 z-30 flex items-center justify-between pointer-events-auto">
+              <div className="lg:hidden absolute top-3.5 inset-x-3.5 z-30 flex items-center justify-between pointer-events-auto">
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-transform duration-100 active:scale-95 touch-manipulation select-none"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] cursor-pointer transition-transform duration-100 active:scale-90 touch-manipulation select-none"
                   aria-label="Back"
                 >
-                  <ChevronLeft size={20} className="stroke-[2.5]" />
+                  <ChevronLeft size={28} strokeWidth={2.4} />
                 </button>
 
-                <div className="flex items-center gap-2">
-                  <button 
-                    type="button"
-                    onClick={() => setShowBiodataModal(true)}
-                    className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-all active:scale-90"
-                    title="Download Islamic Biodata (PDF)"
-                    aria-label="Download Biodata"
-                  >
-                    <Printer size={18} className="text-white" />
-                  </button>
-
+                <div className="flex items-center gap-2.5">
                   <div className="relative">
                     <button 
-                      onClick={() => setShowThreeDotMenu(!showThreeDotMenu)}
-                      className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white flex items-center justify-center border border-white/20 shadow-md cursor-pointer transition-all active:scale-90"
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowThreeDotMenu(!showThreeDotMenu);
+                      }}
+                      className="w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-800 flex items-center justify-center shadow-[0_3px_12px_rgba(0,0,0,0.22)] cursor-pointer transition-all active:scale-90"
                       aria-label="More Options"
                     >
-                      <MoreVertical size={20} />
+                      <MoreVertical size={18} />
                     </button>
 
                   <AnimatePresence>
                     {showThreeDotMenu && (
                       <motion.div 
-                        initial={{ opacity: 0, scale: 0.9, y: -10 }}
+                        initial={{ opacity: 0, scale: 0.92, y: -8 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: -10 }}
-                        className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 overflow-hidden"
+                        exit={{ opacity: 0, scale: 0.92, y: -8 }}
+                        className="absolute right-0 mt-2.5 w-48 bg-white rounded-2xl shadow-2xl border border-slate-100 py-1.5 z-50 overflow-hidden"
                       >
                         <button 
-                          onClick={handleShareProfile}
-                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-[#E21E5B] flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
+                          onClick={handleReportUser}
+                          className="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors cursor-pointer"
                         >
-                          <Share2 size={16} className="text-[#E21E5B]" />
-                          <div>
-                            <span>Share Profile</span>
-                            <span className="block text-[10px] text-slate-400 font-normal">ID: {profileMemberId}</span>
-                          </div>
+                          <Flag size={15} className="text-slate-600" />
+                          <span>Report</span>
+                        </button>
+
+                        <button 
+                          onClick={handleBlockUser}
+                          className="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center gap-3 transition-colors cursor-pointer"
+                        >
+                          <Ban size={15} className="text-slate-600" />
+                          <span>Block</span>
+                        </button>
+
+                        <button 
+                          onClick={handleShareProfile}
+                          className="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-rose-50 hover:text-[#E21E5B] flex items-center gap-3 transition-colors cursor-pointer"
+                        >
+                          <Share2 size={15} className="text-slate-600" />
+                          <span>Share Profile</span>
                         </button>
 
                         <button 
@@ -1214,41 +1221,41 @@ export default function ProfileDetailPage() {
                             setShowThreeDotMenu(false);
                             setShowBiodataModal(true);
                           }}
-                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-stone-800 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
+                          className="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-3 transition-colors cursor-pointer border-t border-slate-100"
                         >
-                          <Printer size={16} className="text-amber-700" />
-                          <div>
-                            <span>Download Biodata (PDF)</span>
-                            <span className="block text-[10px] text-stone-400 font-normal">Official Islamic Format</span>
-                          </div>
-                        </button>
-
-                        <button 
-                          onClick={handleReportUser}
-                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer border-b border-slate-100"
-                        >
-                          <Flag size={16} className="text-amber-500" />
-                          <span>Report Profile</span>
-                        </button>
-
-                        <button 
-                          onClick={handleBlockUser}
-                          className="w-full px-4 py-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                        >
-                          <Ban size={16} className="text-rose-600" />
-                          <span>Block Profile</span>
+                          <Printer size={15} className="text-slate-600" />
+                          <span>Biodata PDF</span>
                         </button>
                       </motion.div>
                     )}
                   </AnimatePresence>
+                  </div>
+
+                  {/* White Circle Gallery Button with Pink Count Badge (Default 1+) */}
+                  {!isPhotoHidden && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowPhotoModal(true);
+                      }}
+                      className="relative w-9 h-9 rounded-full bg-white hover:bg-slate-50 text-slate-800 flex items-center justify-center shadow-[0_3px_12px_rgba(0,0,0,0.22)] cursor-pointer transition-all active:scale-90"
+                      title="View Photo Gallery"
+                      aria-label="View Photo Gallery"
+                    >
+                      <ImageIcon size={18} strokeWidth={1.9} />
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E21E5B] text-white text-[10px] font-extrabold flex items-center justify-center border-[1.5px] border-white leading-none shadow-xs">
+                        {Math.max(1, allPhotos.length)}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
-            </div>
 
               {/* MAIN PHOTO FRAME */}
               <div 
                 onClick={() => !isPhotoHidden && setShowPhotoModal(true)}
-                className="relative aspect-[4/5] md:aspect-[16/10] lg:aspect-[4/4.6] w-full bg-slate-950 cursor-pointer overflow-hidden"
+                className="relative aspect-[4/4.85] md:aspect-[16/10] lg:aspect-[4/4.6] w-full bg-slate-950 cursor-pointer overflow-hidden"
               >
                 <img 
                   src={currentPhotoSrc}
@@ -1256,19 +1263,22 @@ export default function ProfileDetailPage() {
                   className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[22px] scale-115 select-none pointer-events-none' : ''}`}
                 />
 
-                {/* PHOTO COUNT BADGE + DIRECT MULTI-IMAGE ARROWS & DOTS */}
+                {/* DESKTOP GALLERY COUNT BADGE + DIRECT MULTI-IMAGE ARROWS */}
                 {!isPhotoHidden && (
                   <>
                     <button 
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setShowPhotoModal(true);
                       }}
-                      className="absolute top-4 right-28 lg:right-4 z-30 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md text-white flex items-center gap-1.5 border border-white/20 shadow-md cursor-pointer transition-all text-xs font-bold"
+                      className="hidden lg:flex absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-white hover:bg-slate-50 text-slate-800 items-center justify-center shadow-[0_3px_12px_rgba(0,0,0,0.22)] cursor-pointer transition-all active:scale-90"
                       title="View Full Photo Gallery"
                     >
-                      <Camera size={14} />
-                      <span>{activePhotoIndex + 1} / {allPhotos.length}</span>
+                      <ImageIcon size={19} strokeWidth={1.9} />
+                      <span className="absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-[#E21E5B] text-white text-[10px] font-extrabold flex items-center justify-center border-[1.5px] border-white leading-none shadow-xs">
+                        {Math.max(1, allPhotos.length)}
+                      </span>
                     </button>
 
                     {allPhotos.length > 1 && (
@@ -1339,21 +1349,19 @@ export default function ProfileDetailPage() {
                 )}
 
                 {/* GRADIENT OVERLAY */}
-                <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent pointer-events-none z-20" />
+                <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none z-20" />
 
                 {/* CANDIDATE INFO OVERLAY */}
-                <div className="absolute bottom-4 inset-x-5 z-30 text-white pointer-events-none space-y-1">
-                  <div className="flex items-center gap-2">
-                    {isOnline && (
-                      <span className="flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        <span>Online</span>
-                      </span>
-                    )}
-                  </div>
+                <div className="absolute bottom-4 inset-x-4 z-30 text-white pointer-events-none space-y-0.5">
+                  {isOnline && (
+                    <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+                      <span>Online</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(74,222,128,0.85)]" />
+                    </div>
+                  )}
 
-                  <div className="flex items-center gap-1.5 min-w-0 drop-shadow-md">
-                    <h2 className="font-serif font-bold text-[21px] sm:text-2xl md:text-[26px] tracking-wide truncate">
+                  <div className="flex items-center gap-1.5 min-w-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+                    <h2 className="font-sans font-extrabold text-[22px] md:text-[25px] tracking-tight truncate">
                       {fullName}, {displayAge}
                     </h2>
                     <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
@@ -1485,9 +1493,9 @@ export default function ProfileDetailPage() {
           {/* RIGHT SCROLLABLE BIODATA COLUMN */}
           <div className="lg:col-span-7 space-y-4 min-w-0">
 
-            {/* 🚀 HORIZONTAL UNDERLINE TABS BAR (STICKY WITH SCROLL-SPY) */}
+            {/* 🚀 HORIZONTAL UNDERLINE TABS BAR (FLUSH STICKY AT TOP:0 WITH ZERO GAP) */}
             {availableTabs.length > 0 && (
-              <div className="sticky top-0 lg:top-[64px] z-30 bg-white border-b border-slate-200 px-4 py-0 shadow-xs -mx-2 md:mx-0 md:rounded-2xl transition-all">
+              <div className="sticky top-0 lg:top-[64px] z-40 bg-white border-b border-slate-200/90 px-4 py-0 md:rounded-2xl transition-all">
                 <div className="flex items-center gap-6 overflow-x-auto no-scrollbar scroll-smooth">
                   {availableTabs.map((tab) => {
                     const isActive = activeTabId === tab.id;
@@ -1495,7 +1503,7 @@ export default function ProfileDetailPage() {
                       <button
                         key={tab.id}
                         onClick={() => scrollToSection(tab.id)}
-                        className={`py-3 text-sm whitespace-nowrap transition-all duration-200 cursor-pointer border-b-2 font-bold ${
+                        className={`py-3.5 text-[13.5px] whitespace-nowrap transition-all duration-200 cursor-pointer border-b-2 font-bold ${
                           isActive
                             ? 'border-[#E21E5B] text-[#E21E5B]'
                             : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -1510,7 +1518,62 @@ export default function ProfileDetailPage() {
             )}
 
             {/* 📋 PROFILE SECTIONS STACK */}
-            <div className="space-y-4 px-2 md:px-0">
+            <div className="space-y-4 px-3.5 pt-4 pb-28 md:px-0 md:pt-0 lg:pb-6">
+
+          {/* ✨ IDEA 1: QUICK HIGHLIGHTS RIBBON (Only real filled values!) */}
+          {(() => {
+            const hlHeight = String(profileData.height || profileData.Height || '').trim();
+            const hlCity = String(profileData.currentCityName || profileData.CurrentCityName || profileData.cityName || '').trim();
+            const hlCareer = String(profileData.occupationName || profileData.OccupationName || profileData.occupation || '').trim().split(' ').slice(0, 2).join(' ');
+            const items = [
+              displayAge ? { val: `${displayAge} yrs`, lbl: 'Age' } : null,
+              hlHeight ? { val: hlHeight, lbl: 'Height' } : null,
+              hlCity ? { val: hlCity, lbl: 'City' } : null,
+              hlCareer ? { val: hlCareer, lbl: 'Career' } : null,
+            ].filter(Boolean) as { val: string; lbl: string }[];
+            if (items.length === 0) return null;
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-gradient-to-br from-[#FFF5F8] via-white to-[#FFFBEB] border border-[#FBCFE8] rounded-2xl p-3 shadow-[0_4px_16px_rgba(220,30,88,0.06)]">
+                {items.map((item, idx) => (
+                  <div
+                    key={item.lbl}
+                    className={`flex flex-col items-center justify-center text-center px-1.5 py-0.5 ${
+                      idx < items.length - 1 ? 'sm:border-r sm:border-rose-100' : ''
+                    }`}
+                  >
+                    <span className="text-[13px] font-extrabold text-slate-900 truncate max-w-full">
+                      {item.val}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {item.lbl}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
+          {/* 🛡️ IDEA 2: TRUST & VERIFICATION STRIP */}
+          <div className="bg-gradient-to-r from-[#F0FDF4] via-white to-[#FFFBEB] border border-emerald-100 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_2px_10px_rgba(16,185,129,0.05)]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 whitespace-nowrap">
+              <span className="w-[18px] h-[18px] rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center shrink-0">
+                <Check size={11} strokeWidth={3} />
+              </span>
+              <span>Mobile Verified</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 whitespace-nowrap">
+              <span className="w-[18px] h-[18px] rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center shrink-0">
+                <Check size={11} strokeWidth={3} />
+              </span>
+              <span>{isVerified ? 'ID Verified' : 'Photo Verified'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 whitespace-nowrap">
+              <span className="w-[18px] h-[18px] rounded-full bg-amber-100 text-amber-600 inline-flex items-center justify-center shrink-0">
+                <Sparkles size={10} />
+              </span>
+              <span>{isOnline ? 'Online Now' : 'Active Profile'}</span>
+            </span>
+          </div>
 
           {/* 1. 👤 BASIC DETAILS */}
           <section id="section-basic" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
@@ -1680,201 +1743,128 @@ export default function ProfileDetailPage() {
           )}
 
           {/* 3. 📱 DIRECT CANDIDATE CONTACT DETAILS CARD */}
-          <section id="section-contact" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-rose-100/90 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
-                <h3 className="font-semibold text-[15.5px] md:text-base text-slate-800 tracking-tight">Contact Details</h3>
-              </div>
-              {contactData ? (
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
-                  <CheckCircle2 size={13} className="text-emerald-600" />
-                  <span>Unlocked</span>
-                </span>
-              ) : isUserPaid ? (
-                <span className="text-[11px] font-semibold text-[#d91b5c] bg-[#FFF5F8] px-3 py-1 rounded-full border border-rose-200/80">
-                  {remainingContactsCount} Contacts Left
-                </span>
-              ) : null}
-            </div>
+          <section id="section-contact" className="space-y-3">
+            <h3 className="font-bold text-[17px] md:text-[18px] text-slate-900 tracking-tight px-0.5">
+              Contact Details
+            </h3>
 
-            {!contactData ? (
-              /* MASKED CONTACT CARD */
-              <div className="space-y-3.5 pt-1">
-                {/* Masked Phone Row */}
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-[#FFF5F8] border border-rose-100 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <Phone size={17} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[14px] font-semibold text-slate-700 tracking-wide font-sans block">
+            <div className="bg-white rounded-2xl p-5 md:p-6 border border-[#FBCFE8] shadow-[0_4px_18px_rgba(226,30,91,0.06)]">
+              {!contactData ? (
+                /* MASKED CONTACT CARD */
+                <div className="space-y-3.5">
+                  {/* Masked Phone Row */}
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#8B6B43] shrink-0">
+                      <Phone size={18} strokeWidth={1.7} />
+                    </div>
+                    <span className="text-[14.5px] font-bold text-slate-900 tracking-wide">
                       {maskedPhoneDisplay}
                     </span>
                   </div>
-                </div>
 
-                {/* Masked Email Row */}
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-[#FFF5F8] border border-rose-100 flex items-center justify-center text-[#d91b5c] shrink-0">
-                    <Mail size={17} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[14px] font-semibold text-slate-700 tracking-wide font-sans block">
+                  {/* Masked Email Row */}
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#8B6B43] shrink-0">
+                      <Mail size={18} strokeWidth={1.7} />
+                    </div>
+                    <span className="text-[14.5px] font-bold text-slate-900 tracking-wide truncate">
                       {maskedEmailDisplay}
                     </span>
                   </div>
-                </div>
 
-                {/* Divider & Action Area */}
-                <div className="border-t border-slate-100 pt-4 text-center space-y-3">
-                  {isUserPaid ? (
-                    <>
-                      <p className="text-xs font-semibold text-slate-600">
-                        View contact details
-                      </p>
+                  {/* Hairline Divider & CTA */}
+                  <div className="border-t border-slate-100 pt-4 mt-4 text-center space-y-3">
+                    <p className="text-[15px] font-bold text-slate-900">
+                      View contact details
+                    </p>
 
-                      <button
-                        onClick={handleUnlockContact}
-                        disabled={actionLoading}
-                        className="w-full max-w-xs mx-auto py-3 px-8 rounded-full bg-[#E21E5B] hover:bg-[#c2154b] text-white font-bold text-sm shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-                      >
-                        {actionLoading && actionLoadingType === 'VIEW_CONTACT' ? (
-                          <Loader2 size={17} className="animate-spin text-white" />
-                        ) : (
-                          <Phone size={16} />
-                        )}
-                        <span>{actionLoading ? 'Processing...' : 'View Contact'}</span>
-                      </button>
+                    {isUserPaid ? (
+                      <>
+                        <button
+                          onClick={handleUnlockContact}
+                          disabled={actionLoading}
+                          className="w-full max-w-[290px] mx-auto py-3 px-8 rounded-full bg-[#DC1E58] hover:bg-[#BE1248] text-white font-bold text-[14.5px] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70"
+                        >
+                          {actionLoading && actionLoadingType === 'VIEW_CONTACT' && (
+                            <Loader2 size={17} className="animate-spin text-white" />
+                          )}
+                          <span>{actionLoading && actionLoadingType === 'VIEW_CONTACT' ? 'Unlocking...' : 'View Contact'}</span>
+                        </button>
 
-                      <p className="text-xs text-slate-500 font-normal">
-                        You currently have <span className="text-[#d91b5c] font-semibold">{remainingContactsCount} contacts left</span>
-                      </p>
-                    </>
-                  ) : (
-                    /* 🔒 FREE UNPAID USER */
-                    <div className="py-2 space-y-3">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold">
-                        <Lock size={13} />
-                        <span>Premium Feature</span>
-                      </div>
-                      <p className="text-xs text-slate-500 font-normal">
-                        Upgrade to Premium to view contact details
-                      </p>
-                      <button
-                        onClick={() => {
-                          setSubscriptionModalTitle("VIP Membership Required");
-                          setSubscriptionModalSubtitle("Upgrade to a VIP plan to view verified candidate and family contact details.");
-                          setShowSubscriptionModal(true);
-                        }}
-                        className="w-full max-w-xs mx-auto py-2.5 px-6 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] hover:brightness-105 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-                      >
-                        <Crown size={14} className="text-amber-200 fill-amber-200" />
-                        <span>Upgrade to View Contact</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              /* UNLOCKED CONTACT DETAILS */
-              <div className="space-y-3 pt-1">
-                {/* Phone Unlocked */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                      <Phone size={16} />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[11px] text-slate-400 font-medium block">Phone Number</span>
-                      <span className="text-[13.5px] font-semibold text-slate-800 block truncate font-mono">
-                        {contactData.mobile}
-                      </span>
-                    </div>
+                        <p className="text-[13px] text-slate-500 font-normal pt-0.5">
+                          You currently have <span className="text-[#DC1E58] font-bold">{remainingContactsCount} contacts left</span>
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            setSubscriptionModalTitle("VIP Membership Required");
+                            setSubscriptionModalSubtitle("Upgrade to a VIP plan to view verified candidate and family contact details.");
+                            setShowSubscriptionModal(true);
+                          }}
+                          className="w-full max-w-[290px] mx-auto py-3 px-8 rounded-full bg-[#DC1E58] hover:bg-[#BE1248] text-white font-bold text-[14.5px] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                        >
+                          <Crown size={15} className="text-amber-200 fill-amber-200" />
+                          <span>Upgrade to View Contact</span>
+                        </button>
+
+                        <p className="text-[13px] text-slate-500 font-normal pt-0.5">
+                          Upgrade to VIP to unlock verified phone & email
+                        </p>
+                      </>
+                    )}
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                </div>
+              ) : (
+                /* UNLOCKED CONTACT DETAILS — Ultra-clean 2-row card matching reference */
+                <div className="space-y-3.5">
+                  {/* Phone Unlocked */}
+                  <div className="flex items-center justify-between gap-3">
                     <a
                       href={`tel:${contactData.mobile}`}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-all cursor-pointer"
-                      title="Call"
+                      className="flex items-center gap-3.5 min-w-0 group"
                     >
-                      <Phone size={15} />
-                    </a>
-                    <a
-                      href={`https://wa.me/${contactData.mobile.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-all cursor-pointer"
-                      title="WhatsApp"
-                    >
-                      <MessageCircle size={15} />
+                      <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#8B6B43] shrink-0">
+                        <Phone size={18} strokeWidth={1.7} />
+                      </div>
+                      <span className="text-[15px] font-bold text-slate-900 tracking-wide truncate group-hover:text-[#DC1E58] transition-colors">
+                        {contactData.mobile}
+                      </span>
                     </a>
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(contactData.mobile);
-                      }}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#E21E5B] hover:border-rose-200 transition-all cursor-pointer"
+                      onClick={() => navigator.clipboard.writeText(contactData.mobile)}
+                      className="p-1.5 rounded-lg text-slate-300 hover:text-[#DC1E58] hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
                       title="Copy Number"
                     >
                       <Copy size={15} />
                     </button>
                   </div>
-                </div>
 
-                {/* Email Unlocked */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                      <Mail size={16} />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[11px] text-slate-400 font-medium block">Email Address</span>
-                      <span className="text-[13.5px] font-semibold text-slate-800 block truncate font-mono">
-                        {contactData.email}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  {/* Email Unlocked */}
+                  <div className="flex items-center justify-between gap-3">
                     <a
                       href={`mailto:${contactData.email}`}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-all cursor-pointer"
-                      title="Send Email"
+                      className="flex items-center gap-3.5 min-w-0 group"
                     >
-                      <Mail size={15} />
+                      <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#8B6B43] shrink-0">
+                        <Mail size={18} strokeWidth={1.7} />
+                      </div>
+                      <span className="text-[14.5px] font-bold text-slate-900 truncate group-hover:text-[#DC1E58] transition-colors">
+                        {contactData.email}
+                      </span>
                     </a>
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(contactData.email);
-                      }}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#E21E5B] hover:border-rose-200 transition-all cursor-pointer"
+                      onClick={() => navigator.clipboard.writeText(contactData.email)}
+                      className="p-1.5 rounded-lg text-slate-300 hover:text-[#DC1E58] hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
                       title="Copy Email"
                     >
                       <Copy size={15} />
                     </button>
                   </div>
                 </div>
-
-                {/* 📲 1-CLICK DIRECT WHATSAPP CONNECT */}
-                {contactData.mobile && contactData.mobile !== 'Not Disclosed' && (
-                  <a
-                    href={`https://api.whatsapp.com/send?phone=${contactData.mobile.replace(/\D/g, '')}&text=${encodeURIComponent(
-                      `Assalamu Alaikum! I viewed your profile on Nikah Qubool (Member ID: ${profileData?.memberId || 'NQ' + (profileData?.userId || '')}). We liked your profile and would like to connect regarding the matrimonial alliance. JazakAllah Khair.`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs shadow-sm transition-all active:scale-95 cursor-pointer mt-1"
-                  >
-                    <MessageCircle size={17} className="fill-white" />
-                    <span>Chat on WhatsApp Directly</span>
-                  </a>
-                )}
-
-                {isUserPaid && (
-                  <p className="text-[11px] text-center text-slate-400 font-normal pt-1">
-                    Remaining contacts quota: <span className="text-[#d91b5c] font-semibold">{remainingContactsCount}</span>
-                  </p>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </section>
 
           {/* 5. 🎓 EDUCATION & CAREER */}
@@ -2412,9 +2402,8 @@ export default function ProfileDetailPage() {
             </section>
           )}
 
-          {/* 10. 🏷️ MEMBER PROFILE ID & CIRCULAR ACTION BUTTONS (MOBILE ONLY — Desktop has left sticky bar) */}
-          <div className="lg:hidden bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 text-center space-y-6 pt-6 pb-8">
-            {/* Member Profile ID */}
+          {/* 10. 🏷️ MEMBER PROFILE ID CARD (MOBILE ONLY — Floating circular actions stay fixed transparently below!) */}
+          <div className="lg:hidden bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 text-center">
             <div className="inline-flex items-center gap-2">
               <span className="text-xs sm:text-sm font-bold text-slate-700">
                 Member Profile ID: <strong className="font-mono text-slate-900 uppercase">{profileMemberId}</strong>
@@ -2433,138 +2422,129 @@ export default function ProfileDetailPage() {
                 <Copy size={15} />
               </button>
             </div>
-
-            {/* Spacious Circular Action Buttons */}
-            <div className="flex items-center justify-center gap-8 sm:gap-10 pt-3 max-w-md mx-auto">
-              {isInterestReceived ? (
-                <>
-                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.07 }}
-                      whileTap={{ scale: 0.88 }}
-                      onClick={(e) => handleInteraction(e, 'INTEREST', 'DECLINED')}
-                      disabled={actionLoading}
-                      className="w-[58px] h-[58px] rounded-full bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 flex items-center justify-center shadow-md cursor-pointer transition-all"
-                      aria-label="Decline interest"
-                    >
-                      {actionLoading && actionLoadingType === 'DECLINED' ? <Loader2 size={20} className="animate-spin" /> : <X size={24} className="stroke-[2.5]" />}
-                    </motion.button>
-                    <span className="text-[11px] font-bold text-slate-700">Decline</span>
-                  </div>
-
-                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.07 }}
-                      whileTap={{ scale: 0.88 }}
-                      onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
-                      disabled={actionLoading}
-                      className="w-[58px] h-[58px] rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/30 flex items-center justify-center shadow-[0_8px_22px_rgba(16,185,129,0.38)] cursor-pointer transition-all"
-                      aria-label="Accept interest"
-                    >
-                      {actionLoading && actionLoadingType === 'ACCEPTED' ? <Loader2 size={20} className="animate-spin" /> : <Check size={26} className="stroke-[3]" />}
-                    </motion.button>
-                    <span className="text-[11px] font-bold text-slate-900">Accept</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/* 1. Shortlist */}
-                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.07 }}
-                      whileTap={{ scale: 0.88 }}
-                      onClick={(e) => handleInteraction(e, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
-                      disabled={actionLoading}
-                      className={`w-[58px] h-[58px] rounded-full border flex items-center justify-center shadow-md transition-all cursor-pointer ${
-                        isShortlisted
-                          ? 'bg-amber-400 border-amber-300 text-slate-950 shadow-amber-400/30'
-                          : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'
-                      }`}
-                      aria-label={isShortlisted ? "Shortlisted" : "Shortlist"}
-                    >
-                      {actionLoading && actionLoadingType === 'SHORTLIST' ? (
-                        <Loader2 size={20} className="animate-spin text-amber-400" />
-                      ) : (
-                        <Bookmark size={22} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
-                      )}
-                    </motion.button>
-                    <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-600' : 'font-semibold text-slate-700'}`}>
-                      {isShortlisted ? 'Shortlisted' : 'Shortlist'}
-                    </span>
-                  </div>
-
-                  {/* 2. Message */}
-                  <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.07 }}
-                      whileTap={{ scale: 0.88 }}
-                      onClick={handleInitiateChat}
-                      disabled={actionLoading}
-                      className="w-[58px] h-[58px] rounded-full bg-[#5B52F5] hover:bg-[#4C43E8] text-white border border-indigo-300/30 flex items-center justify-center shadow-[0_8px_22px_rgba(91,82,245,0.38)] transition-all cursor-pointer"
-                      aria-label="Message"
-                    >
-                      {actionLoading && actionLoadingType === 'CHAT' ? (
-                        <Loader2 size={20} className="animate-spin" />
-                      ) : (
-                        <MessageCircle size={23} className="fill-white stroke-none" />
-                      )}
-                    </motion.button>
-                    <span className="text-[11px] font-semibold text-slate-700">Message</span>
-                  </div>
-
-                  {/* 3. Send Interest / Withdraw (Hidden when Connected) */}
-                  {!isConnected && (
-                    isInterestSent ? (
-                      <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.07 }}
-                          whileTap={{ scale: 0.88 }}
-                          onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
-                          disabled={actionLoading}
-                          className="w-[58px] h-[58px] rounded-full bg-slate-800 hover:bg-slate-900 text-white border border-slate-700 flex items-center justify-center shadow-md cursor-pointer transition-all"
-                          aria-label="Withdraw interest"
-                        >
-                          {actionLoading && (actionLoadingType === 'UNDO_INTEREST' || actionLoadingType === 'INTEREST') ? (
-                            <Loader2 size={20} className="animate-spin" />
-                          ) : (
-                            <RotateCcw size={21} className="stroke-[2.2]" />
-                          )}
-                        </motion.button>
-                        <span className="text-[11px] font-semibold text-slate-700">Withdraw</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.07 }}
-                          whileTap={{ scale: 0.88 }}
-                          onClick={(e) => handleInteraction(e, 'INTEREST', 'PENDING')}
-                          disabled={actionLoading}
-                          className="w-[58px] h-[58px] rounded-full bg-[#E21E5B] hover:bg-[#C9184F] text-white border border-rose-300/35 flex items-center justify-center shadow-[0_8px_22px_rgba(226,30,91,0.42)] cursor-pointer transition-all"
-                          aria-label="Send Interest"
-                        >
-                          {actionLoading && actionLoadingType === 'INTEREST' ? (
-                            <Loader2 size={20} className="animate-spin" />
-                          ) : (
-                            <Heart size={24} className="fill-white stroke-none" />
-                          )}
-                        </motion.button>
-                        <span className="text-[11px] font-bold text-slate-900">Interest</span>
-                      </div>
-                    )
-                  )}
-                </>
-              )}
-            </div>
           </div>
 
           </div>
         </div>
+        </div>
+      </div>
+
+      {/* ✨ IDEA 3: TRANSPARENT FLOATING BOTTOM CIRCULAR ACTION BAR (MOBILE ONLY) */}
+      <div className="lg:hidden fixed bottom-3 inset-x-0 z-40 pointer-events-none px-6 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="flex items-center justify-center gap-8 sm:gap-10 max-w-md mx-auto">
+          {isInterestReceived ? (
+            <>
+              <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={(e) => handleInteraction(e, 'INTEREST', 'DECLINED')}
+                  disabled={actionLoading}
+                  className="w-[54px] h-[54px] rounded-full bg-slate-900/95 hover:bg-slate-900 text-white border border-slate-700 flex items-center justify-center shadow-[0_8px_22px_rgba(15,23,42,0.28)] cursor-pointer transition-all"
+                  aria-label="Decline interest"
+                >
+                  <X size={23} className="stroke-[2.5]" />
+                </motion.button>
+                <span className="text-[10.5px] font-bold text-slate-700 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs">Decline</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
+                  disabled={actionLoading}
+                  className="w-[54px] h-[54px] rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/40 flex items-center justify-center shadow-[0_8px_22px_rgba(16,185,129,0.40)] cursor-pointer transition-all"
+                  aria-label="Accept interest"
+                >
+                  <Check size={24} className="stroke-[3]" />
+                </motion.button>
+                <span className="text-[10.5px] font-bold text-emerald-700 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs">Accept</span>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* 1. Save / Saved */}
+              <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={(e) => handleInteraction(e, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
+                  disabled={actionLoading}
+                  className={`w-[54px] h-[54px] rounded-full border flex items-center justify-center shadow-[0_8px_22px_rgba(15,23,42,0.20)] transition-all cursor-pointer ${
+                    isShortlisted
+                      ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-200 text-slate-950 shadow-amber-400/45'
+                      : 'bg-white/95 hover:bg-white border-slate-200 text-slate-800'
+                  }`}
+                  aria-label={isShortlisted ? "Saved" : "Save"}
+                >
+                  <Bookmark size={21} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
+                </motion.button>
+                <span className={`text-[10.5px] bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs ${isShortlisted ? 'font-bold text-amber-600' : 'font-semibold text-slate-700'}`}>
+                  {isShortlisted ? 'Saved ★' : 'Save'}
+                </span>
+              </div>
+
+              {/* 2. Say Salam */}
+              <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={handleInitiateChat}
+                  disabled={actionLoading}
+                  className="w-[54px] h-[54px] rounded-full bg-gradient-to-br from-[#6366F1] to-[#4338CA] hover:brightness-110 text-white border border-indigo-300/45 flex items-center justify-center shadow-[0_8px_22px_rgba(99,102,241,0.45)] transition-all cursor-pointer"
+                  aria-label="Say Salam"
+                >
+                  <MessageCircle size={22} className="fill-white stroke-none" />
+                </motion.button>
+                <span className="text-[10.5px] font-bold text-[#4F46E5] bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs">Say Salam</span>
+              </div>
+
+              {/* 3. Proposal / Cancel / Connected */}
+              {isConnected ? (
+                <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88 }}
+                    onClick={handleInitiateChat}
+                    className="w-[54px] h-[54px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border border-emerald-300/50 flex items-center justify-center shadow-[0_8px_22px_rgba(16,185,129,0.45)] cursor-pointer transition-all"
+                    aria-label="Connected"
+                  >
+                    <Check size={23} strokeWidth={3} />
+                  </motion.button>
+                  <span className="text-[10.5px] font-bold text-emerald-700 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs">Connected</span>
+                </div>
+              ) : isInterestSent ? (
+                <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88 }}
+                    onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
+                    disabled={actionLoading}
+                    className="w-[54px] h-[54px] rounded-full bg-slate-950/85 hover:bg-slate-900 text-rose-300 border border-rose-300/70 flex items-center justify-center shadow-[0_8px_22px_rgba(15,23,42,0.28)] cursor-pointer transition-all"
+                    aria-label="Cancel proposal"
+                  >
+                    <RotateCcw size={20} className="stroke-[2.2]" />
+                  </motion.button>
+                  <span className="text-[10.5px] font-bold text-[#E21E5B] bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs">Cancel</span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-1 pointer-events-auto">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88 }}
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'PENDING')}
+                    disabled={actionLoading}
+                    className="w-[54px] h-[54px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border border-rose-300/50 flex items-center justify-center shadow-[0_8px_24px_rgba(244,63,94,0.48)] cursor-pointer transition-all"
+                    aria-label="Send Proposal"
+                  >
+                    <Heart size={23} className="fill-white stroke-none" />
+                  </motion.button>
+                  <span className="text-[10.5px] font-bold text-[#E21E5B] bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-2xs">Proposal</span>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -2584,7 +2564,7 @@ export default function ProfileDetailPage() {
             </button>
 
             <span className="text-sm font-bold text-white tracking-wider">
-              {activePhotoIndex + 1} / {allPhotos.length}
+              {activePhotoIndex + 1} / {Math.max(1, allPhotos.length)}
             </span>
           </div>
 

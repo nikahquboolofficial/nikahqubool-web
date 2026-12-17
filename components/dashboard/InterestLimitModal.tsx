@@ -72,7 +72,7 @@ export default function InterestLimitModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+      <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-[3px]">
         {/* Backdrop click to dismiss */}
         <motion.div 
           initial={{ opacity: 0 }}
@@ -82,70 +82,74 @@ export default function InterestLimitModal({
           className="absolute inset-0"
         />
 
-        {/* Modal Card: Compact, Pure White & Champagne Gold Accents */}
+        {/* Style 1: Compact Pure White Bottom Sheet (Professional English) */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: 15 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-sm w-full p-6 text-center z-10 overflow-hidden"
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 50 }}
+          transition={{ type: 'spring', damping: 28, stiffness: 340 }}
+          className="relative bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-slate-100 sm:max-w-[400px] w-full px-6 pt-3.5 pb-6 text-center z-10 overflow-hidden"
         >
-          {/* Close button */}
+          <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3.5" />
+
           <button
             type="button"
             onClick={handleClose}
-            className="absolute top-3.5 right-3.5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X size={18} />
           </button>
 
-          {/* Top Decorative Icon */}
-          <div className="relative mx-auto w-14 h-14 rounded-full bg-gradient-to-tr from-rose-50 to-amber-50 border border-rose-200/60 flex items-center justify-center mb-3.5 shadow-xs">
-            <Heart size={26} className="text-[#d91b5c] fill-[#d91b5c]/20" />
-            <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-900 rounded-full p-1 shadow-xs">
-              <Crown size={12} className="fill-slate-900" />
-            </span>
+          {/* Soft Rose Circular Heart Badge */}
+          <div className="mx-auto w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#FFF1F5] to-[#FFE4EC] border border-[#FBCFE8] flex items-center justify-center mb-3 shadow-[0_6px_18px_rgba(226,30,91,0.14)]">
+            <Heart size={24} className="text-[#E21E5B] fill-[#E21E5B]/20" />
           </div>
 
-          {/* Title */}
-          <h3 className="text-base sm:text-lg font-serif font-extrabold text-slate-900 tracking-tight mb-1">
-            Daily Interest Limit Reached
+          <h3 className="text-[17px] font-extrabold text-slate-900 tracking-tight mb-1.5">
+            Daily Proposal Limit Reached
           </h3>
 
-          <p className="text-xs text-slate-600 font-medium leading-relaxed mb-4">
-            Free members can send up to <span className="font-bold text-slate-800">20 interests</span> in 24 hours. Your limit will reset automatically at midnight IST.
+          <p className="text-[12.5px] text-slate-500 font-medium leading-relaxed max-w-[310px] mx-auto mb-3.5">
+            You have used all 20 complimentary proposals for today. Upgrade to a VIP plan to send unlimited proposals without interruption.
           </p>
 
-          {/* Live Countdown Timer */}
-          <div className="bg-gradient-to-r from-amber-50 via-rose-50/40 to-amber-50 border border-amber-200/80 rounded-xl py-2 px-3 flex items-center justify-center gap-2 text-amber-900 mb-4 shadow-2xs">
-            <Clock size={15} className="text-amber-600 animate-pulse" />
-            <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">Resets in:</span>
-            <span className="text-xs font-black font-mono tracking-widest text-[#d91b5c]">
+          {/* Clean Live Countdown Pill */}
+          <div className="bg-slate-50 border border-slate-200/80 rounded-full py-1.5 px-4 inline-flex items-center justify-center gap-2 mb-3.5">
+            <Clock size={13} className="text-[#DC1E58]" />
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Resets in</span>
+            <span className="text-xs font-black font-mono tracking-wider text-[#DC1E58]">
               {formatTimeRemaining(remainingMs)}
             </span>
           </div>
 
-          {/* VIP Upgrade Pitch */}
-          <p className="text-[11px] text-slate-500 font-medium mb-4">
-            Want to connect without daily limits? Upgrade to VIP for <span className="text-emerald-700 font-semibold">unlimited interests</span> & direct phone numbers.
-          </p>
+          {/* Compact VIP Perks */}
+          <div className="flex items-center justify-center flex-wrap gap-1.5 mb-5">
+            {['Unlimited Proposals', 'Direct Chat', 'Verified Contacts'].map((perk) => (
+              <span
+                key={perk}
+                className="px-2.5 py-1 rounded-full bg-[#FFF1F5] text-[#DC1E58] border border-[#FBCFE8] text-[10.5px] font-bold"
+              >
+                {perk}
+              </span>
+            ))}
+          </div>
 
           {/* Action Buttons */}
           <div className="space-y-2">
             <Link
               href="/dashboard/membership"
               onClick={handleClose}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-amber-500 via-rose-500 to-[#d91b5c] hover:brightness-110 shadow-md shadow-rose-500/20 active:scale-[0.98] transition-all cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full text-[13.5px] font-extrabold text-white bg-gradient-to-r from-[#E21E5B] to-[#BE1248] hover:brightness-105 shadow-[0_8px_20px_rgba(226,30,91,0.32)] active:scale-[0.98] transition-all cursor-pointer"
             >
-              <Crown size={14} className="fill-white" />
-              <span>Upgrade to VIP</span>
+              <Crown size={15} className="fill-amber-200 text-amber-200" />
+              <span>Upgrade to VIP Now</span>
             </Link>
 
             <button
               type="button"
               onClick={handleClose}
-              className="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+              className="w-full py-1.5 text-[12px] font-bold text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
             >
               Maybe Later
             </button>
