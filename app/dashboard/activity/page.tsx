@@ -19,7 +19,18 @@ import {
   getCurrentUserId
 } from '@/lib/interactionStore';
 import { getAuthToken } from '@/lib/auth';
-import { markNotifKeysSeen, reconcileNotifSeenCounts } from '@/lib/notificationState';
+import {
+  EMPTY_NOTIF_COUNTS,
+  NOTIF_SEEN_EVENT,
+  NotifCountsMap,
+  NotifCountKey,
+  formatBadgeCount,
+  getNotifSeenStorageKey,
+  getUnreadCount,
+  loadNotifSeenCounts,
+  markNotifKeysSeen,
+  reconcileNotifSeenCounts,
+} from '@/lib/notificationState';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
@@ -94,35 +105,6 @@ function normalizeMainTab(raw: string | null): MainTab {
 function getDefaultSubTab(mainTab: MainTab): string {
   if (mainTab === 'recent') return 'recent-feed';
   return SUBTABS_CONFIG[mainTab][0].id;
-}
-
-function getSeenCountsStorageKey(): string {
-  const uid = getCurrentUserId();
-  return `nq_activity_seen_counts_${uid || 'active'}`;
-}
-
-function loadSeenCounts(): Record<MainTab, number> {
-  const fallback: Record<MainTab, number> = {
-    recent: 0,
-    interests: 0,
-    visitors: 0,
-    contacts: 0,
-    gallery: 0,
-    shortlist: 0,
-  };
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const raw = localStorage.getItem(getSeenCountsStorageKey());
-    if (raw) return { ...fallback, ...JSON.parse(raw) };
-  } catch {}
-  return fallback;
-}
-
-function persistSeenCounts(counts: Record<MainTab, number>) {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(getSeenCountsStorageKey(), JSON.stringify(counts));
-  } catch {}
 }
 
 function parseDateSafe(dateInput: any): Date | null {
@@ -224,27 +206,27 @@ function ActivityContent() {
     shortlist: 'shortlisted-by-me',
   });
 
-  const [liveCounts, setLiveCounts] = useState<Record<MainTab, number>>({
-    recent: 0,
-    interests: 0,
-    visitors: 0,
-    contacts: 0,
-    gallery: 0,
-    shortlist: 0,
-  });
-  const [seenCounts, setSeenCounts] = useState<Record<MainTab, number>>({
-    recent: 0,
-    interests: 0,
-    visitors: 0,
-    contacts: 0,
-    gallery: 0,
-    shortlist: 0,
-  });
-
-  useEffect(() => {
-    setSeenCounts(loadSeenCounts());
-  }, []);
+  const [rawLive, setRawLive] = useState<NotifCountsMap>(() => ({ ...EMPTY_NOTIF_COUNTS }));
+  const [notifSeen, setNotifSeen] = useState<NotifCountsMap>(() => ({ ...EMPTY_NOTIF_COUNTS }));
   const [countsLoaded, setCountsLoaded] = useState(false);
+
+  // Single source of truth synced with layout.tsx (Header Bell + Notification Drawer)
+  useEffect(() => {
+    setNotifSeen(loadNotifSeenCounts());
+    const onSeenSync = (e: Event) => {
+      const custom = e as CustomEvent<NotifCountsMap>;
+      setNotifSeen(custom?.detail ? custom.detail : loadNotifSeenCounts());
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === getNotifSeenStorageKey()) setNotifSeen(loadNotifSeenCounts());
+    };
+    window.addEventListener(NOTIF_SEEN_EVENT, onSeenSync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(NOTIF_SEEN_EVENT, onSeenSync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const subTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -294,65 +276,37 @@ function ActivityContent() {
       const res = await fetchNotificationCountsApi(token);
       if (res?.success && res.data) {
         const d = res.data;
-        const reqC = Number(d.requestsCount ?? d.RequestsCount ?? 0);
-        const accC = Number(d.acceptedCount ?? d.AcceptedCount ?? 0);
-        const galC = Number(d.photosCount ?? d.PhotosCount ?? 0);
-        const visC = Number(d.visitorsCount ?? d.VisitorsCount ?? 0);
-        const conC = Number(d.contactViewsReceivedCount ?? d.ContactViewsReceivedCount ?? 0);
-        const shoC = Number(d.shortlistedMeCount ?? d.ShortlistedMeCount ?? 0);
+        const nextLiveMap: NotifCountsMap = {
+          requestsCount: Math.max(0, Number(d.requestsCount ?? d.RequestsCount ?? 0)),
+          acceptedCount: Math.max(0, Number(d.acceptedCount ?? d.AcceptedCount ?? 0)),
+          photosCount: Math.max(0, Number(d.photosCount ?? d.PhotosCount ?? 0)),
+          visitorsCount: Math.max(0, Number(d.visitorsCount ?? d.VisitorsCount ?? 0)),
+          contactViewsReceivedCount: Math.max(0, Number(d.contactViewsReceivedCount ?? d.ContactViewsReceivedCount ?? 0)),
+          shortlistedMeCount: Math.max(0, Number(d.shortlistedMeCount ?? d.ShortlistedMeCount ?? 0)),
+        };
 
-        reconcileNotifSeenCounts({
-          requestsCount: reqC,
-          acceptedCount: accC,
-          photosCount: galC,
-          visitorsCount: visC,
-          contactViewsReceivedCount: conC,
-          shortlistedMeCount: shoC,
-        });
+        let mergedSeen = reconcileNotifSeenCounts(nextLiveMap);
 
         const curMain = activeMainTabRef.current;
         const curSub = activeSubTabRef.current;
         if (curMain === 'interests' && curSub === 'accepted') {
-          markNotifKeysSeen({ acceptedCount: accC });
+          mergedSeen = markNotifKeysSeen({ acceptedCount: nextLiveMap.acceptedCount });
         } else if (curMain === 'interests') {
-          markNotifKeysSeen({ requestsCount: reqC });
+          mergedSeen = markNotifKeysSeen({ requestsCount: nextLiveMap.requestsCount });
         } else if (curMain === 'gallery') {
-          markNotifKeysSeen({ photosCount: galC });
+          mergedSeen = markNotifKeysSeen({ photosCount: nextLiveMap.photosCount });
         } else if (curMain === 'visitors') {
-          markNotifKeysSeen({ visitorsCount: visC });
+          mergedSeen = markNotifKeysSeen({ visitorsCount: nextLiveMap.visitorsCount });
         } else if (curMain === 'contacts') {
-          markNotifKeysSeen({ contactViewsReceivedCount: conC });
-        } else if (curMain === 'shortlist') {
-          markNotifKeysSeen({ shortlistedMeCount: shoC });
+          mergedSeen = markNotifKeysSeen({ contactViewsReceivedCount: nextLiveMap.contactViewsReceivedCount });
+        } else if (curMain === 'shortlist' && curSub === 'shortlisted-me') {
+          mergedSeen = markNotifKeysSeen({ shortlistedMeCount: nextLiveMap.shortlistedMeCount });
         } else if (curMain === 'recent') {
-          markNotifKeysSeen({
-            requestsCount: reqC,
-            acceptedCount: accC,
-            photosCount: galC,
-            visitorsCount: visC,
-            contactViewsReceivedCount: conC,
-            shortlistedMeCount: shoC,
-          });
+          mergedSeen = markNotifKeysSeen(nextLiveMap);
         }
 
-        const nextLive: Record<MainTab, number> = {
-          recent: reqC + galC + visC + conC + shoC,
-          interests: reqC,
-          visitors: visC,
-          contacts: conC,
-          gallery: galC,
-          shortlist: shoC,
-        };
-        setLiveCounts(nextLive);
-        setSeenCounts((prev) => {
-          const updated = { ...prev };
-          (Object.keys(nextLive) as MainTab[]).forEach((k) => {
-            if (nextLive[k] < updated[k]) updated[k] = nextLive[k];
-          });
-          updated[activeMainTabRef.current] = nextLive[activeMainTabRef.current];
-          persistSeenCounts(updated);
-          return updated;
-        });
+        setRawLive(nextLiveMap);
+        setNotifSeen(mergedSeen);
         setCountsLoaded(true);
       }
     } catch {}
@@ -364,24 +318,22 @@ function ActivityContent() {
 
   useEffect(() => {
     if (!countsLoaded) return;
-    setSeenCounts((prev) => {
-      if (prev[activeMainTab] === liveCounts[activeMainTab]) return prev;
-      const updated = { ...prev, [activeMainTab]: liveCounts[activeMainTab] };
-      persistSeenCounts(updated);
-      return updated;
-    });
-    if (activeMainTab === 'interests' && activeSubTab !== 'accepted') {
-      markNotifKeysSeen({ requestsCount: liveCounts.interests });
+    if (activeMainTab === 'interests' && activeSubTab === 'accepted') {
+      setNotifSeen(markNotifKeysSeen({ acceptedCount: rawLive.acceptedCount }));
+    } else if (activeMainTab === 'interests') {
+      setNotifSeen(markNotifKeysSeen({ requestsCount: rawLive.requestsCount }));
     } else if (activeMainTab === 'gallery') {
-      markNotifKeysSeen({ photosCount: liveCounts.gallery });
+      setNotifSeen(markNotifKeysSeen({ photosCount: rawLive.photosCount }));
     } else if (activeMainTab === 'visitors') {
-      markNotifKeysSeen({ visitorsCount: liveCounts.visitors });
+      setNotifSeen(markNotifKeysSeen({ visitorsCount: rawLive.visitorsCount }));
     } else if (activeMainTab === 'contacts') {
-      markNotifKeysSeen({ contactViewsReceivedCount: liveCounts.contacts });
-    } else if (activeMainTab === 'shortlist') {
-      markNotifKeysSeen({ shortlistedMeCount: liveCounts.shortlist });
+      setNotifSeen(markNotifKeysSeen({ contactViewsReceivedCount: rawLive.contactViewsReceivedCount }));
+    } else if (activeMainTab === 'shortlist' && activeSubTab === 'shortlisted-me') {
+      setNotifSeen(markNotifKeysSeen({ shortlistedMeCount: rawLive.shortlistedMeCount }));
+    } else if (activeMainTab === 'recent') {
+      setNotifSeen(markNotifKeysSeen(rawLive));
     }
-  }, [activeMainTab, activeSubTab, liveCounts, countsLoaded]);
+  }, [activeMainTab, activeSubTab, rawLive, countsLoaded]);
 
   useEffect(() => {
     const catParam = searchParams.get('cat');
@@ -454,6 +406,20 @@ function ActivityContent() {
         } else {
           setProfiles(sorted);
           activityTabCache[tabName] = { profiles: sorted, timestamp: Date.now() };
+          // If an incoming tab actually loaded 0 rows on page 1, immediately clear any ghost badge for it
+          const tabToKey: Partial<Record<string, NotifCountKey>> = {
+            requests: 'requestsCount',
+            accepted: 'acceptedCount',
+            'gallery-requests-received': 'photosCount',
+            visitors: 'visitorsCount',
+            'contact-views-received': 'contactViewsReceivedCount',
+            'shortlisted-me': 'shortlistedMeCount',
+          };
+          const matchedKey = tabToKey[tabName];
+          if (matchedKey && sorted.length === 0) {
+            setRawLive((prev) => (prev[matchedKey] === 0 ? prev : { ...prev, [matchedKey]: 0 }));
+            setNotifSeen(reconcileNotifSeenCounts({ [matchedKey]: 0 }));
+          }
         }
         setHasMore(rawList.length >= 20);
       }
@@ -606,8 +572,22 @@ function ActivityContent() {
   }, []);
 
   const handleMainTabChange = (mainTab: MainTab, explicitSubTab?: string) => {
+    let nextSub = explicitSubTab || lastSubTabMapRef.current[mainTab] || getDefaultSubTab(mainTab);
+    // If tapping a tab that has unseen incoming items on a non-default sub-tab, jump straight to it!
+    if (!explicitSubTab) {
+      if (mainTab === 'shortlist' && getUnreadCount(rawLive.shortlistedMeCount, notifSeen.shortlistedMeCount) > 0) {
+        nextSub = 'shortlisted-me';
+      } else if (
+        mainTab === 'interests' &&
+        getUnreadCount(rawLive.acceptedCount, notifSeen.acceptedCount) > 0 &&
+        getUnreadCount(rawLive.requestsCount, notifSeen.requestsCount) === 0
+      ) {
+        nextSub = 'accepted';
+      }
+    }
+    activeMainTabRef.current = mainTab;
+    activeSubTabRef.current = nextSub;
     setActiveMainTab(mainTab);
-    const nextSub = explicitSubTab || lastSubTabMapRef.current[mainTab] || getDefaultSubTab(mainTab);
     lastSubTabMapRef.current[mainTab] = nextSub;
     setActiveSubTab(nextSub);
     router.replace(`/dashboard/activity?cat=${mainTab}&tab=${nextSub}`);
@@ -990,7 +970,23 @@ function ActivityContent() {
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {MAIN_TABS_LIST.map((tab) => {
               const isActive = activeMainTab === tab.id;
-              const unseenCount = isActive ? 0 : Math.max(0, (liveCounts[tab.id] || 0) - (seenCounts[tab.id] || 0));
+              const unseenByTab: Record<MainTab, number> = {
+                recent:
+                  getUnreadCount(rawLive.requestsCount, notifSeen.requestsCount) +
+                  getUnreadCount(rawLive.acceptedCount, notifSeen.acceptedCount) +
+                  getUnreadCount(rawLive.photosCount, notifSeen.photosCount) +
+                  getUnreadCount(rawLive.visitorsCount, notifSeen.visitorsCount) +
+                  getUnreadCount(rawLive.contactViewsReceivedCount, notifSeen.contactViewsReceivedCount) +
+                  getUnreadCount(rawLive.shortlistedMeCount, notifSeen.shortlistedMeCount),
+                interests:
+                  getUnreadCount(rawLive.requestsCount, notifSeen.requestsCount) +
+                  getUnreadCount(rawLive.acceptedCount, notifSeen.acceptedCount),
+                visitors: getUnreadCount(rawLive.visitorsCount, notifSeen.visitorsCount),
+                contacts: getUnreadCount(rawLive.contactViewsReceivedCount, notifSeen.contactViewsReceivedCount),
+                gallery: getUnreadCount(rawLive.photosCount, notifSeen.photosCount),
+                shortlist: getUnreadCount(rawLive.shortlistedMeCount, notifSeen.shortlistedMeCount),
+              };
+              const unseenCount = (!countsLoaded || isActive) ? 0 : unseenByTab[tab.id];
               return (
                 <button
                   key={tab.id}
@@ -1010,7 +1006,7 @@ function ActivityContent() {
                     <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-black leading-none ${
                       isActive ? 'bg-white/25 text-white' : 'bg-[#FFE4EC] text-[#DC1E58]'
                     }`}>
-                      {unseenCount > 99 ? '99+' : unseenCount}
+                      {formatBadgeCount(unseenCount)}
                     </span>
                   )}
                 </button>

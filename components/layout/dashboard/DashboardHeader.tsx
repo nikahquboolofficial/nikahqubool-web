@@ -272,7 +272,7 @@ export default function DashboardHeader({
           <Bell size={20} />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 min-w-[17px] h-[17px] bg-[#d91b5c] text-white text-[9px] font-black rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs animate-pulse">
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </button>

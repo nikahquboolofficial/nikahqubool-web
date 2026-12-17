@@ -95,6 +95,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [notificationsList, setNotificationsList] = useState<any[]>([]);
   const [seenCounts, setSeenCounts] = useState<NotifCountsMap>(() => ({ ...EMPTY_NOTIF_COUNTS }));
+  const [hasHydratedSeen, setHasHydratedSeen] = useState(false);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [notifPrefs, setNotifPrefs] = useState<{ emailNotif: boolean; appNotif: boolean; matchAlerts: boolean; soundAlerts: boolean }>({
     emailNotif: true,
@@ -318,6 +319,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setSeenCounts(loadNotifSeenCounts());
+    setHasHydratedSeen(true);
 
     const handleSeenSync = (e: Event) => {
       const custom = e as CustomEvent<NotifCountsMap>;
@@ -614,7 +616,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }, [selectedCategory, activeNotifications]);
 
   // TOTAL UNREAD NOTIFICATIONS COUNT ACROSS ALL CATEGORIES (Exact real sum, honors appNotif & matchAlerts)
-  const unreadTotal = !notifPrefs.appNotif
+  const unreadTotal = (!hasHydratedSeen || !notifPrefs.appNotif)
     ? 0
     : unreadRequests
       + unreadAccepted
@@ -722,7 +724,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                         </h3>
                         {!selectedCategory && unreadTotal > 0 && (
                           <span className="px-2 py-0.5 rounded-full bg-[#FFF1F5] text-[#E21E5B] border border-rose-200/80 text-[10px] font-extrabold leading-none">
-                            {unreadTotal > 99 ? '99+' : unreadTotal}
+                            {unreadTotal > 9 ? '9+' : unreadTotal}
                           </span>
                         )}
                       </div>
@@ -838,7 +840,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                             <div className="flex items-center gap-2 shrink-0">
                               {hasUnread && (
                                 <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#DC1E58] text-white text-[10.5px] font-extrabold inline-flex items-center justify-center shadow-xs">
-                                  {cat.count > 99 ? '99+' : cat.count}
+                                  {cat.count > 9 ? '9+' : cat.count}
                                 </span>
                               )}
                               <ChevronRight size={15} className="text-slate-300 group-hover:text-[#DC1E58] group-hover:translate-x-0.5 transition-all" />

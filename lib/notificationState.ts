@@ -35,10 +35,25 @@ export function getNotifSeenStorageKey(): string {
   return `nq_notif_seen_counts_${uid || 'active'}`;
 }
 
+export function formatBadgeCount(count: number): string {
+  const n = Math.max(0, Number(count || 0));
+  return n > 9 ? '9+' : String(n);
+}
+
 export function loadNotifSeenCounts(): NotifCountsMap {
   if (typeof window === 'undefined') return { ...EMPTY_NOTIF_COUNTS };
   try {
-    const raw = localStorage.getItem(getNotifSeenStorageKey());
+    const uid = getCurrentUserId();
+    const key = `nq_notif_seen_counts_${uid || 'active'}`;
+    let raw = localStorage.getItem(key);
+    // One-time migration if seen counts were saved before userId hydrated
+    if (!raw && uid > 0) {
+      const legacy = localStorage.getItem('nq_notif_seen_counts_active');
+      if (legacy) {
+        raw = legacy;
+        localStorage.setItem(key, legacy);
+      }
+    }
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
@@ -71,12 +86,16 @@ export function saveNotifSeenCounts(counts: NotifCountsMap, broadcast = true): N
  * so any future new notification immediately increments unread count accurately.
  */
 export function reconcileNotifSeenCounts(live: Partial<NotifCountsMap>): NotifCountsMap {
+  // Never wipe stored seen counts if userId hasn't hydrated yet
+  if (typeof window === 'undefined' || getCurrentUserId() <= 0) {
+    return loadNotifSeenCounts();
+  }
   const current = loadNotifSeenCounts();
   let changed = false;
   const next: NotifCountsMap = { ...current };
 
   for (const key of NOTIF_COUNT_KEYS) {
-    if (live[key] !== undefined) {
+    if (live[key] !== undefined && live[key] !== null) {
       const liveVal = Math.max(0, Number(live[key] || 0));
       if (liveVal < next[key]) {
         next[key] = liveVal;
@@ -97,10 +116,12 @@ export function markNotifKeysSeen(updates: Partial<NotifCountsMap>): NotifCounts
   const next: NotifCountsMap = { ...current };
 
   for (const key of NOTIF_COUNT_KEYS) {
-    if (updates[key] !== undefined) {
+    if (updates[key] !== undefined && updates[key] !== null) {
       const val = Math.max(0, Number(updates[key] || 0));
-      if (next[key] !== val) {
-        next[key] = val;
+      // Strictly monotonic: never let a stale 0 from initial mount reset seen count downward
+      const merged = Math.max(next[key], val);
+      if (next[key] !== merged) {
+        next[key] = merged;
         changed = true;
       }
     }

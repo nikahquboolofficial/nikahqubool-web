@@ -106,7 +106,7 @@ export default function DashboardBottomNav({
             <Sparkles size={20} className={isActivity ? 'stroke-[2.5] text-[#e21e5b]' : 'stroke-[1.9]'} />
             {unreadCount > 0 && !isActivity && (
               <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
-                {unreadCount > 99 ? '99+' : unreadCount}
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </div>
@@ -150,7 +150,7 @@ export default function DashboardBottomNav({
             <MessageCircle size={20} className={isChat ? 'stroke-[2.5] text-[#e21e5b]' : 'stroke-[1.9]'} />
             {unreadChatCount > 0 && !isChat && (
               <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] bg-[#e21e5b] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5 border-2 border-white shadow-xs">
-                {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                {unreadChatCount > 9 ? '9+' : unreadChatCount}
               </span>
             )}
           </div>
