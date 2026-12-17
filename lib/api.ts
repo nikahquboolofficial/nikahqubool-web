@@ -624,48 +624,13 @@ export const formatRelativeTime = (dateInput: any): string => {
 // ALWAYS reaches the backend in exact click order (never out-of-order / "already sent"!)
 const _interactionQueues = new Map<number, Promise<any>>();
 
-// ⚡ Slow-net floating "Processing..." pill (ONLY appears if request takes > 350ms!)
-let _slowNetActiveCount = 0;
-let _slowNetPillEl: HTMLDivElement | null = null;
-
-function _showSlowNetPill() {
-  if (typeof document === 'undefined' || _slowNetPillEl) return;
-  const el = document.createElement('div');
-  el.id = 'nq-slownet-processing-pill';
-  el.style.cssText =
-    'position:fixed;bottom:86px;left:50%;transform:translateX(-50%);z-index:10060;background:rgba(15,23,42,0.92);color:#fff;padding:8px 16px;border-radius:9999px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.22);pointer-events:none;backdrop-filter:blur(8px);';
-  el.innerHTML =
-    '<span style="width:12px;height:12px;border:2px solid #F43F5E;border-top-color:transparent;border-radius:50%;display:inline-block;animation:spin 0.7s linear infinite;"></span><span>Processing...</span>';
-  document.body.appendChild(el);
-  _slowNetPillEl = el;
-}
-
-function _hideSlowNetPill() {
-  if (_slowNetPillEl) {
-    _slowNetPillEl.remove();
-    _slowNetPillEl = null;
-  }
-}
-
 // 🔒 Protected: Dashboard Interactions API (Token MANDATORY)
 export const handleInteractionApiCall = async (receiverUserId: number, interactionType: string, actionStatus: string, token: string | null | undefined) => {
   const uid = Number(receiverUserId) || 0;
   const prev = _interactionQueues.get(uid) || Promise.resolve();
   const nextPromise = prev
     .catch(() => {})
-    .then(async () => {
-      _slowNetActiveCount++;
-      const t = typeof window !== 'undefined' ? window.setTimeout(() => {
-        if (_slowNetActiveCount > 0) _showSlowNetPill();
-      }, 350) : null;
-      try {
-        return await _executeInteractionApiCall(receiverUserId, interactionType, actionStatus, token);
-      } finally {
-        if (t !== null) window.clearTimeout(t);
-        _slowNetActiveCount = Math.max(0, _slowNetActiveCount - 1);
-        if (_slowNetActiveCount === 0) _hideSlowNetPill();
-      }
-    });
+    .then(() => _executeInteractionApiCall(receiverUserId, interactionType, actionStatus, token));
   _interactionQueues.set(uid, nextPromise);
   return nextPromise;
 };
