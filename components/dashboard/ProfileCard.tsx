@@ -220,14 +220,6 @@ export default function ProfileCard({
           </div>
         )}
 
-        {/* Connected / Matched Emerald Ribbon (Option B) */}
-        {isConnected && (
-          <div className="absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1 rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300/60 text-white text-[11px] font-extrabold shadow-[0_6px_20px_rgba(16,185,129,0.45)] flex items-center gap-1.5 whitespace-nowrap pointer-events-none">
-            <Check size={12} strokeWidth={3} />
-            <span>Connected • Matched</span>
-          </div>
-        )}
-
         {/* Bottom Details & Spacious Circular Action Buttons */}
         <div className="absolute bottom-0 inset-x-0 p-4 pb-5 z-20 flex flex-col justify-end text-white space-y-3.5 pointer-events-auto">
           <div
