@@ -3,6 +3,7 @@
 import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { 
   Crown,
   Send, ArrowLeft, ChevronLeft, MoreVertical, CheckCheck, Heart, 
@@ -50,6 +51,68 @@ function parseReplyPayload(raw: string): { replySender: string | null; replyQuot
   const match = raw.match(/^⟦reply\|([^|]*)\|([^⟧]*)⟧\n([\s\S]*)$/);
   if (!match) return { replySender: null, replyQuote: null, body: raw };
   return { replySender: match[1], replyQuote: match[2], body: match[3] };
+}
+
+// 💬 WhatsApp-style Left-to-Right Swipe-to-Reply Wrapper (zero default reply icon clutter!)
+function SwipeToReplyRow({
+  disabled,
+  onReply,
+  children,
+}: {
+  disabled: boolean;
+  onReply: () => void;
+  children: React.ReactNode;
+}) {
+  const x = useMotionValue(0);
+  const iconOpacity = useTransform(x, [8, 40], [0, 1]);
+  const iconScale = useTransform(x, [8, 44, 64], [0.5, 1.05, 1.15]);
+  const triggeredRef = useRef(false);
+  const [armed, setArmed] = useState(false);
+
+  return (
+    <div className="relative w-full">
+      {/* Reply circle hidden by default; smoothly fades & pops in while swiping left -> right */}
+      {!disabled && (
+        <motion.div
+          style={{ opacity: iconOpacity, scale: iconScale }}
+          className={`pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 z-0 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors duration-100 ${
+            armed
+              ? 'bg-[#E21E5B] text-white shadow-[0_4px_12px_rgba(226,30,91,0.4)]'
+              : 'bg-white border border-rose-200 text-[#E21E5B]'
+          }`}
+          aria-hidden="true"
+        >
+          <CornerUpLeft size={15} strokeWidth={2.4} />
+        </motion.div>
+      )}
+      <motion.div
+        style={{ x, touchAction: 'pan-y' }}
+        drag={disabled ? false : 'x'}
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 64 }}
+        dragElastic={{ left: 0, right: 0.25 }}
+        dragSnapToOrigin
+        dragTransition={{ bounceStiffness: 520, bounceDamping: 32 }}
+        onDrag={(_, info) => {
+          if (disabled) return;
+          const reached = info.offset.x >= 44;
+          if (reached !== armed) setArmed(reached);
+          if (reached) triggeredRef.current = true;
+        }}
+        onDragEnd={(_, info) => {
+          const shouldReply = !disabled && (triggeredRef.current || info.offset.x >= 44);
+          triggeredRef.current = false;
+          setArmed(false);
+          if (shouldReply) {
+            onReply();
+          }
+        }}
+        className="relative z-10 w-full select-none"
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
 }
 
 export default function ChatWindow({ 
@@ -1053,7 +1116,8 @@ export default function ChatWindow({
               };
 
               return (
-                <div key={msgKey} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}>
+                <SwipeToReplyRow key={msgKey} disabled={Boolean(isBlocked)} onReply={handleSelectReply}>
+                <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}>
                   <div className={`flex items-end gap-2 max-w-[88%] md:max-w-[70%] ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
                     {/* Partner Avatar beside received message */}
                     {!isMe && (
@@ -1077,31 +1141,16 @@ export default function ChatWindow({
                         </div>
                       )}
 
-                      <div className={`flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
-                        {/* Bubble — Design 2 Royal Crimson Luxury */}
-                        <div
-                          onDoubleClick={handleSelectReply}
-                          className={`px-4 py-2.5 text-[13.5px] sm:text-[14px] leading-relaxed break-words transition-all ${
-                            isMe
-                              ? 'bg-gradient-to-br from-[#E21E5B] to-[#BE1248] text-white rounded-[20px] rounded-br-[5px] shadow-[0_4px_14px_rgba(226,30,91,0.26)] font-medium'
-                              : 'bg-white text-slate-900 rounded-[20px] rounded-bl-[5px] border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.04)] font-medium'
-                          }`}
-                        >
-                          <p className="whitespace-pre-wrap">{parsed.body}</p>
-                        </div>
-
-                        {/* Subtle Reply Arrow Button beside bubble */}
-                        {!isBlocked && (
-                          <button
-                            type="button"
-                            onClick={handleSelectReply}
-                            title="Reply"
-                            className="p-1.5 rounded-full text-rose-400/70 hover:text-[#DC1E58] hover:bg-rose-50 transition-all cursor-pointer active:scale-90 shrink-0"
-                            aria-label="Reply to message"
-                          >
-                            <CornerUpLeft size={14} strokeWidth={2.2} />
-                          </button>
-                        )}
+                      {/* Bubble — Design 2 Royal Crimson Luxury (Swipe right to reply like WhatsApp) */}
+                      <div
+                        onDoubleClick={handleSelectReply}
+                        className={`px-4 py-2.5 text-[13.5px] sm:text-[14px] leading-relaxed break-words transition-all cursor-grab active:cursor-grabbing ${
+                          isMe
+                            ? 'bg-gradient-to-br from-[#E21E5B] to-[#BE1248] text-white rounded-[20px] rounded-br-[5px] shadow-[0_4px_14px_rgba(226,30,91,0.26)] font-medium'
+                            : 'bg-white text-slate-900 rounded-[20px] rounded-bl-[5px] border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.04)] font-medium'
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap">{parsed.body}</p>
                       </div>
                     </div>
                   </div>
@@ -1120,6 +1169,7 @@ export default function ChatWindow({
                     )}
                   </div>
                 </div>
+                </SwipeToReplyRow>
               );
             })}
           </div>

@@ -5,8 +5,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Phone, ArrowLeft, X, Loader2, ChevronDown, 
-  ShieldCheck, Users, Heart, Sparkles, CheckCircle2 
+  ArrowLeft, X, Loader2, 
+  ShieldCheck, Users, Heart, Sparkles, CheckCircle2, Lock, AlertCircle
 } from 'lucide-react';
 import { sendOtpApi, verifyOtpApi, sanitizeErrorMessage } from '@/lib/api';
 import { handleAuthSuccessRedirect } from '@/lib/auth';
@@ -235,53 +235,47 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
           </div>
         </div>
 
-        {/* 📱 RIGHT COLUMN: MOBILE INPUT & 6-DIGIT OTP (NIKAH FOREVER STYLE) */}
+        {/* 📱 RIGHT COLUMN: MOBILE INPUT & 6-DIGIT OTP (100% FLUTTER APP LOGO-FREE MATCH) */}
         <div className="w-full md:w-[52%] p-6 sm:p-10 flex flex-col justify-center min-h-[460px] bg-white">
           
-          {/* Brand Logo Header */}
-          <div className="mb-6 flex items-center justify-between">
-            <img 
-              src="/nikah-qubool-logo.png" 
-              alt="Nikah Qubool" 
-              className="h-9 sm:h-11 w-auto object-contain"
-            />
+          {/* Subtle Top Security Tag (No Logo — matches Flutter App) */}
+          <div className="mb-6 flex items-center justify-between pr-8">
+            <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#94A3B8]">
+              <Lock size={12.5} className="text-[#059669]" />
+              <span>Private &amp; Secure</span>
+            </span>
           </div>
 
           <AnimatePresence mode="wait">
             {step === 1 ? (
-              /* ========================================================
-                 SCREEN 1: ENTER MOBILE NUMBER
-                 ======================================================== */
               <motion.div
                 key="step-mobile"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.2 }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18 }}
                 className="space-y-6"
               >
-                <div className="space-y-1">
-                  <h3 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
+                <div className="space-y-1.5 text-left">
+                  <h3 className="text-[26px] sm:text-3xl font-serif font-black text-[#0F172A] tracking-tight leading-tight">
                     Enter your mobile number
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    We'll send you an OTP to verify your number.
+                  <p className="text-[13.5px] text-[#64748B] font-medium">
+                    We&apos;ll send you a 6-digit OTP to verify your number.
                   </p>
                 </div>
 
-                {/* Country Flag + Mobile Input Container */}
-                <div className="space-y-2">
-                  <div className={`flex items-center border-2 rounded-2xl overflow-hidden transition-all bg-slate-50/70 ${
-                    error ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200 focus-within:border-[#d91b5c] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#d91b5c]/10'
+                {/* Unified IN +91 + Mobile Input (Flutter Match) */}
+                <div className="space-y-2.5 text-left">
+                  <div className={`flex items-center h-[56px] rounded-[14px] overflow-hidden transition-all duration-150 ${
+                    error || apiMessage
+                      ? 'border-[1.4px] border-[#FB7185] bg-[#FFF1F2]/45'
+                      : 'border-[1.2px] border-[#CBD5E1] bg-[#F8FAFC] focus-within:border-[1.8px] focus-within:border-[#d91b5c] focus-within:bg-white focus-within:shadow-[0_3px_12px_rgba(217,27,92,0.14)] focus-within:ring-[2px] focus-within:ring-[#d91b5c]/15'
                   }`}>
-                    {/* Country Code Pill */}
-                    <div className="flex items-center gap-1.5 px-3.5 py-3.5 bg-slate-100/80 border-r border-slate-200 text-xs font-black text-slate-800 shrink-0 select-none">
-                      <span className="text-base leading-none">🇮🇳</span>
-                      <span>+91</span>
-                      <ChevronDown size={14} className="text-slate-400" />
+                    <div className="h-full flex items-center px-3.5 bg-[#F1F5F9] border-r border-[#E2E8F0] text-[13.5px] font-extrabold text-[#1E293B] shrink-0 select-none">
+                      IN +91
                     </div>
 
-                    {/* 10-Digit Mobile Input */}
                     <input
                       ref={mobileInputRef}
                       type="tel"
@@ -293,18 +287,41 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                           handleSendOtp();
                         }
                       }}
-                      placeholder="Mobile number"
+                      placeholder="10-digit mobile number"
                       maxLength={10}
-                      autoComplete="tel"
-                      className="w-full px-4 py-3.5 text-base sm:text-lg font-bold text-slate-900 tracking-wider outline-none bg-transparent placeholder-slate-400"
+                      autoComplete="tel-national"
+                      className="w-full h-full px-3.5 text-[18px] font-bold text-[#0F172A] tracking-[0.07em] outline-none bg-transparent placeholder:text-[15px] placeholder:font-medium placeholder:text-[#94A3B8] placeholder:tracking-normal caret-[#d91b5c]"
                     />
+
+                    {mobile.length > 0 && (
+                      <div className="flex items-center pr-2 gap-0.5 shrink-0">
+                        {mobile.length === 10 && /^[6-9]\d{9}$/.test(mobile) && (
+                          <CheckCircle2 size={18} className="text-[#059669] mr-0.5" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobile('');
+                            setError('');
+                            setApiMessage('');
+                            mobileInputRef.current?.focus();
+                          }}
+                          className="p-1.5 rounded-full text-[#94A3B8] hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                          aria-label="Clear mobile number"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  {error && (
-                    <p className="text-xs font-bold text-rose-600 px-1">{error}</p>
-                  )}
-                  {apiMessage && (
-                    <p className="text-xs font-bold text-rose-600 px-1">{apiMessage}</p>
+                  {(error || apiMessage) && (
+                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-[10px] bg-[#FFF1F2] border border-[#FECDD3]">
+                      <AlertCircle size={15} className="text-[#E11D48] shrink-0 mt-0.5" />
+                      <p className="text-[12.5px] font-semibold text-[#BE123C] leading-snug">
+                        {error || apiMessage}
+                      </p>
+                    </div>
                   )}
                 </div>
 
@@ -381,34 +398,48 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                   </p>
                 </div>
 
-                {/* 6-DIGIT OTP BOXES (IMAGE 3 MATCH) */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-1.5 sm:gap-2.5">
+                {/* 6-DIGIT OTP BOXES (Flutter OtpVerificationScreen Match) */}
+                <div className="space-y-4">
+                  <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
                     {otp.map((digit, idx) => (
                       <input
                         key={idx}
                         ref={(el) => { otpRefs.current[idx] = el; }}
                         type="tel"
                         inputMode="numeric"
+                        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
                         maxLength={1}
                         value={digit}
                         onChange={(e) => handleOtpChange(e.target.value, idx)}
                         onKeyDown={(e) => handleOtpKeyDown(e, idx)}
                         onPaste={handleOtpPaste}
-                        className={`w-11 h-13 sm:w-13 sm:h-15 text-center text-xl sm:text-2xl font-black rounded-2xl border-2 transition-all outline-none ${
-                          digit 
-                            ? 'border-[#d91b5c] bg-rose-50/50 text-[#d91b5c] shadow-xs' 
-                            : 'border-slate-200 bg-slate-50/70 text-slate-900 focus:border-[#d91b5c] focus:bg-white focus:ring-4 focus:ring-[#d91b5c]/10'
+                        className={`w-full h-[52px] sm:h-[56px] text-center text-[22px] font-black rounded-[14px] transition-all duration-150 outline-none caret-[#d91b5c] ${
+                          error || apiMessage
+                            ? 'border-[1.4px] border-[#FB7185] bg-[#FFF1F2]/50 text-[#d91b5c]'
+                            : digit 
+                            ? 'border-[1.6px] border-[#d91b5c] bg-[#FFF1F2]/60 text-[#d91b5c]' 
+                            : 'border-[1.2px] border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] focus:border-[2px] focus:border-[#d91b5c] focus:bg-white focus:shadow-[0_2px_10px_rgba(217,27,92,0.16)] focus:ring-[1.5px] focus:ring-[#d91b5c]/15'
                         }`}
                       />
                     ))}
                   </div>
 
-                  {error && (
-                    <p className="text-xs font-bold text-rose-600 px-1">{error}</p>
+                  {loading && (
+                    <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FFF1F2]/75 border border-[#FECDD3]">
+                      <Loader2 size={15} className="animate-spin text-[#d91b5c]" />
+                      <span className="text-[12.5px] font-bold text-[#d91b5c]">
+                        Verifying your OTP securely...
+                      </span>
+                    </div>
                   )}
-                  {apiMessage && (
-                    <p className="text-xs font-bold text-rose-600 px-1">{apiMessage}</p>
+
+                  {(error || apiMessage) && !loading && (
+                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-[10px] bg-[#FFF1F2] border border-[#FECDD3] text-left">
+                      <AlertCircle size={15} className="text-[#E11D48] shrink-0 mt-0.5" />
+                      <p className="text-[12.5px] font-semibold text-[#BE123C] leading-snug">
+                        {error || apiMessage}
+                      </p>
+                    </div>
                   )}
 
                   {/* Resend OTP Timer Row */}

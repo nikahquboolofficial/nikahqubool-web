@@ -7,11 +7,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
   Loader2,
-  ChevronDown,
   ShieldCheck,
   Heart,
   Sparkles,
   Lock,
+  CheckCircle2,
+  X,
+  AlertCircle,
 } from 'lucide-react';
 import { sendOtpApi, verifyOtpApi, sanitizeErrorMessage } from '@/lib/api';
 import { handleAuthSuccessRedirect } from '@/lib/auth';
@@ -304,69 +306,72 @@ function LoginContent() {
         </div>
       </div>
 
-      {/* RIGHT COLUMN: CLEAN FORM PANEL (EXACT ORIGINAL LAYOUT: INPUTS AT TOP, BUTTON PINNED AT BOTTOM) */}
+      {/* RIGHT COLUMN: CLEAN LOGO-FREE FORM PANEL (100% PARITY WITH FLUTTER APP) */}
       <div className="w-full md:w-1/2 lg:w-[46%] min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-white">
-        {/* 1. TOP SECTION: BRAND LOGO + FORM INPUTS */}
-        <div className="w-full max-w-md mx-auto flex-1 flex flex-col pt-1 sm:pt-4">
-          {/* Mobile Back-to-Home Row (Hidden on Desktop where Left Panel has it) */}
-          <div className="flex md:hidden items-center justify-between pb-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-[#d91b5c] transition-colors"
-            >
-              <ArrowLeft size={14} />
-              <span>Home</span>
-            </Link>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-              <Lock size={11} className="text-emerald-600" />
+        {/* 1. TOP SECTION: SUBTLE TOP BAR + FORM INPUTS (NO LOGO) */}
+        <div className="w-full max-w-md mx-auto flex-1 flex flex-col pt-1 sm:pt-3">
+          {/* Subtle Top Bar (Back + Private & Secure) matching Flutter App */}
+          <div className="flex items-center justify-between pb-8 sm:pb-10">
+            {step === 2 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep(1);
+                  setError('');
+                  setApiMessage('');
+                }}
+                className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#64748B] hover:text-[#d91b5c] transition-colors cursor-pointer"
+              >
+                <ArrowLeft size={16} />
+                <span>Back</span>
+              </button>
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#64748B] hover:text-[#d91b5c] transition-colors"
+              >
+                <ArrowLeft size={16} />
+                <span>Back</span>
+              </Link>
+            )}
+            <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#94A3B8]">
+              <Lock size={12.5} className="text-[#059669]" />
               <span>Private &amp; Secure</span>
             </span>
-          </div>
-
-          {/* Centered Brand Logo */}
-          <div className="flex items-center justify-center pb-8 sm:pb-12">
-            <Link href="/" className="inline-block">
-              <img
-                src="/nikah-qubool-logo.png"
-                alt="Nikah Qubool"
-                className="h-9 sm:h-11 w-auto object-contain cursor-pointer"
-              />
-            </Link>
           </div>
 
           {/* Form Content */}
           <AnimatePresence mode="wait">
             {step === 1 ? (
-              /* SCREEN 1: ENTER MOBILE NUMBER */
+              /* SCREEN 1: ENTER MOBILE NUMBER (Flutter MobileLoginScreen Match) */
               <motion.div
                 key="step-mobile"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
-                className="space-y-6"
+                className="space-y-7"
               >
                 <div className="space-y-1.5 text-left">
-                  <h1 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
+                  <h1 className="text-[27px] sm:text-3xl font-serif font-black text-[#0F172A] tracking-tight leading-tight">
                     Enter your mobile number
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium">
+                  <p className="text-[13.5px] text-[#64748B] font-medium leading-relaxed">
                     We&apos;ll send you a 6-digit OTP to verify your number.
                   </p>
                 </div>
 
-                {/* Country Code + Mobile Input */}
-                <div className="space-y-2 text-left">
+                {/* Unified Country Code + Mobile Input (Flutter Match) */}
+                <div className="space-y-2.5 text-left">
                   <div
-                    className={`flex items-center border rounded-xl overflow-hidden transition-all bg-slate-50/50 ${
-                      error
-                        ? 'border-rose-400 bg-rose-50/30'
-                        : 'border-slate-300 focus-within:border-[#d91b5c] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#d91b5c]/20'
+                    className={`flex items-center h-[58px] rounded-[14px] overflow-hidden transition-all duration-150 ${
+                      error || apiMessage
+                        ? 'border-[1.4px] border-[#FB7185] bg-[#FFF1F2]/45'
+                        : 'border-[1.2px] border-[#CBD5E1] bg-[#F8FAFC] shadow-[0_2px_6px_rgba(15,23,42,0.03)] focus-within:border-[1.8px] focus-within:border-[#d91b5c] focus-within:bg-white focus-within:shadow-[0_3px_12px_rgba(217,27,92,0.14)] focus-within:ring-[2px] focus-within:ring-[#d91b5c]/15'
                     }`}
                   >
-                    <div className="flex items-center gap-1 px-3 py-3.5 bg-slate-100/70 border-r border-slate-300 text-xs font-bold text-slate-800 shrink-0 select-none">
-                      <span>IN +91</span>
-                      <ChevronDown size={14} className="text-slate-400" />
+                    <div className="h-full flex items-center px-3.5 bg-[#F1F5F9] border-r border-[#E2E8F0] text-[13.5px] font-extrabold text-[#1E293B] shrink-0 select-none">
+                      IN +91
                     </div>
 
                     <input
@@ -380,57 +385,76 @@ function LoginContent() {
                           handleSendOtp();
                         }
                       }}
-                      placeholder="Mobile number"
+                      placeholder="10-digit mobile number"
                       maxLength={10}
-                      autoComplete="tel"
-                      className="w-full px-4 py-3.5 text-base sm:text-lg font-bold text-slate-900 outline-none bg-transparent placeholder-slate-400 caret-[#d91b5c]"
+                      autoComplete="tel-national"
+                      className="w-full h-full px-3.5 text-[18px] font-bold text-[#0F172A] tracking-[0.07em] outline-none bg-transparent placeholder:text-[15px] placeholder:font-medium placeholder:text-[#94A3B8] placeholder:tracking-normal caret-[#d91b5c]"
                     />
+
+                    {mobile.length > 0 && (
+                      <div className="flex items-center pr-2 gap-0.5 shrink-0">
+                        {mobile.length === 10 && /^[6-9]\d{9}$/.test(mobile) && (
+                          <CheckCircle2 size={18} className="text-[#059669] mr-0.5" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobile('');
+                            setError('');
+                            setApiMessage('');
+                            mobileInputRef.current?.focus();
+                          }}
+                          className="p-1.5 rounded-full text-[#94A3B8] hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                          aria-label="Clear mobile number"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  {error && <p className="text-xs font-bold text-rose-600 px-1">{error}</p>}
-                  {apiMessage && <p className="text-xs font-bold text-rose-600 px-1">{apiMessage}</p>}
+                  {(error || apiMessage) && (
+                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-[10px] bg-[#FFF1F2] border border-[#FECDD3]">
+                      <AlertCircle size={15} className="text-[#E11D48] shrink-0 mt-0.5" />
+                      <p className="text-[12.5px] font-semibold text-[#BE123C] leading-snug">
+                        {error || apiMessage}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </motion.div>
             ) : (
-              /* SCREEN 2: ENTER OTP */
+              /* SCREEN 2: ENTER OTP (Flutter OtpVerificationScreen Match) */
               <motion.div
                 key="step-otp"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
-                className="space-y-6"
+                className="space-y-7"
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep(1);
-                    setError('');
-                    setApiMessage('');
-                  }}
-                  className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft size={18} />
-                </button>
-
                 <div className="space-y-1.5 text-left">
-                  <h1 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
+                  <h1 className="text-[27px] sm:text-3xl font-serif font-black text-[#0F172A] tracking-tight leading-tight">
                     Enter the OTP
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium">
+                  <p className="text-[13.5px] text-[#64748B] font-medium">
                     Sent to +91 {mobile}{' '}
                     <button
                       type="button"
-                      onClick={() => setStep(1)}
-                      className="text-[#d91b5c] font-black underline hover:text-rose-700 cursor-pointer ml-1"
+                      onClick={() => {
+                        setStep(1);
+                        setError('');
+                        setApiMessage('');
+                      }}
+                      className="text-[#d91b5c] font-extrabold underline decoration-[#d91b5c] hover:text-rose-700 cursor-pointer ml-0.5"
                     >
                       Change
                     </button>
                   </p>
                 </div>
 
-                {/* 6-DIGIT OTP BOXES */}
-                <div className="space-y-3">
+                {/* 6 Smooth Animated Rounded OTP Boxes */}
+                <div className="space-y-4">
                   <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
                     {otp.map((digit, idx) => (
                       <input
@@ -449,31 +473,47 @@ function LoginContent() {
                         onChange={(e) => handleOtpChange(e.target.value, idx)}
                         onKeyDown={(e) => handleOtpKeyDown(e, idx)}
                         onPaste={handleOtpPaste}
-                        className={`w-full h-12 sm:h-14 text-center text-xl sm:text-2xl font-black rounded-xl border transition-all outline-none caret-[#d91b5c] ${
-                          digit
-                            ? 'border-[#d91b5c] bg-rose-50/50 text-[#d91b5c]'
-                            : 'border-slate-300 bg-slate-50/70 text-slate-900 focus:border-[#d91b5c] focus:bg-white focus:ring-2 focus:ring-[#d91b5c]/20'
+                        className={`w-full h-[54px] sm:h-[58px] text-center text-[22px] font-black rounded-[14px] transition-all duration-150 outline-none caret-[#d91b5c] ${
+                          error || apiMessage
+                            ? 'border-[1.4px] border-[#FB7185] bg-[#FFF1F2]/50 text-[#d91b5c]'
+                            : digit
+                            ? 'border-[1.6px] border-[#d91b5c] bg-[#FFF1F2]/60 text-[#d91b5c] shadow-[0_1px_4px_rgba(15,23,42,0.03)]'
+                            : 'border-[1.2px] border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] shadow-[0_1px_4px_rgba(15,23,42,0.025)] focus:border-[2px] focus:border-[#d91b5c] focus:bg-white focus:shadow-[0_2px_10px_rgba(217,27,92,0.16)] focus:ring-[1.5px] focus:ring-[#d91b5c]/15'
                         }`}
                       />
                     ))}
                   </div>
 
-                  {error && <p className="text-xs font-bold text-rose-600 px-1 text-left">{error}</p>}
-                  {apiMessage && (
-                    <p className="text-xs font-bold text-rose-600 px-1 text-left">{apiMessage}</p>
+                  {/* Polished Inline Verifying Loader Pill */}
+                  {loading && (
+                    <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FFF1F2]/75 border border-[#FECDD3]">
+                      <Loader2 size={15} className="animate-spin text-[#d91b5c]" />
+                      <span className="text-[12.5px] font-bold text-[#d91b5c]">
+                        Verifying your OTP securely...
+                      </span>
+                    </div>
+                  )}
+
+                  {(error || apiMessage) && !loading && (
+                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-[10px] bg-[#FFF1F2] border border-[#FECDD3] text-left">
+                      <AlertCircle size={15} className="text-[#E11D48] shrink-0 mt-0.5" />
+                      <p className="text-[12.5px] font-semibold text-[#BE123C] leading-snug">
+                        {error || apiMessage}
+                      </p>
+                    </div>
                   )}
 
                   {/* Resend OTP Timer Row */}
-                  <div className="flex items-center justify-between pt-1 text-xs">
+                  <div className="flex items-center justify-between pt-0.5">
                     {timer > 0 ? (
-                      <span className="text-slate-400 font-bold">
-                        Resend OTP in <strong className="text-slate-700">{timer}s</strong>
+                      <span className="text-[12.5px] text-[#94A3B8] font-bold">
+                        Resend OTP in <strong className="text-[#334155] font-extrabold">{timer}s</strong>
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={handleSendOtp}
-                        className="text-[#d91b5c] font-black underline hover:text-rose-700 cursor-pointer"
+                        className="text-[13px] text-[#d91b5c] font-extrabold underline decoration-[#d91b5c] hover:text-rose-700 cursor-pointer"
                       >
                         Resend OTP
                       </button>

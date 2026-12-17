@@ -886,7 +886,7 @@ function ActivityContent() {
     return `${firstName} interacted with your profile`;
   };
 
-  // Spacious Circular Overlay Action Buttons (matches Dashboard ProfileCard & Nikah Forever sleek circular icon style)
+  // Option B Royal Velvet Circular Overlay Action Buttons (100% identical to Dashboard ProfileCard & Flutter App)
   const renderCircularActionRow = (
     user: any,
     uId: number,
@@ -896,85 +896,94 @@ function ActivityContent() {
     isDeclinedByOther: boolean
   ) => (
     <>
-      {/* 1. Shortlist */}
+      {/* 1. Save / Saved */}
       <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
         <motion.button
           type="button"
           whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.88 }}
+          whileTap={{ scale: 0.86 }}
           onClick={() => handleInteraction(uId, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
-          className={`w-[58px] h-[58px] rounded-full backdrop-blur-md border flex items-center justify-center shadow-lg transition-all cursor-pointer ${
+          className={`w-[58px] h-[58px] rounded-full backdrop-blur-md border-[1.5px] flex items-center justify-center transition-all cursor-pointer ${
             isShortlisted
-              ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-amber-400/35'
-              : 'bg-black/45 hover:bg-black/65 text-white border-white/25'
+              ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 border-amber-200 shadow-[0_0_22px_rgba(251,191,36,0.58)]'
+              : 'bg-white/15 hover:bg-white/25 text-white border-white/30 shadow-lg'
           }`}
-          aria-label={isShortlisted ? 'Shortlisted' : 'Shortlist'}
+          aria-label={isShortlisted ? 'Saved' : 'Save'}
         >
-          <Bookmark size={23} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
+          <Bookmark size={22} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
         </motion.button>
-        <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-semibold text-white/95'}`}>
-          {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+        <span className={`text-[11px] tracking-wide ${isShortlisted ? 'font-extrabold text-amber-300' : 'font-semibold text-white/95'}`}>
+          {isShortlisted ? 'Saved ★' : 'Save'}
         </span>
       </div>
 
-      {/* 2. Message */}
+      {/* 2. Say Salam */}
       <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
         <motion.button
           type="button"
           whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.88 }}
+          whileTap={{ scale: 0.86 }}
           onClick={() => startChat(user)}
-          className="w-[58px] h-[58px] rounded-full bg-[#5B52F5] hover:bg-[#4C43E8] border border-indigo-300/35 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(91,82,245,0.42)] transition-all cursor-pointer"
-          aria-label="Message"
+          className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#6366F1] to-[#4338CA] hover:brightness-110 border-[1.5px] border-indigo-300/45 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(99,102,241,0.48)] transition-all cursor-pointer"
+          aria-label="Say Salam"
         >
-          <MessageCircle size={24} className="fill-white stroke-none" />
+          <MessageCircle size={23} className="fill-white stroke-none" />
         </motion.button>
-        <span className="text-[11px] font-semibold text-white/95">Message</span>
+        <span className="text-[11px] font-semibold text-white/95 tracking-wide">Say Salam</span>
       </div>
 
-      {/* 3. Interest / Withdraw (Hidden when Connected!) */}
-      {!isConnected && (
-        isDeclinedByOther ? (
-          <div className="flex flex-col items-center gap-1.5 min-w-[64px] opacity-65">
-            <div className="w-[58px] h-[58px] rounded-full bg-white/15 text-white/80 border border-white/20 flex items-center justify-center backdrop-blur-md cursor-not-allowed">
-              <Ban size={22} />
-            </div>
-            <span className="text-[11px] font-semibold text-white/80">Declined</span>
+      {/* 3. Proposal / Cancel / Connected / Declined */}
+      {isConnected ? (
+        <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.86 }}
+            onClick={() => startChat(user)}
+            className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-[1.5px] border-emerald-200/70 flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.52)] cursor-pointer transition-all"
+            aria-label="Connected"
+          >
+            <Check size={25} strokeWidth={3} />
+          </motion.button>
+          <span className="text-[11px] font-extrabold text-emerald-300 tracking-wide">Connected</span>
+        </div>
+      ) : isDeclinedByOther ? (
+        <div className="flex flex-col items-center gap-1.5 min-w-[64px] opacity-70">
+          <div className="w-[58px] h-[58px] rounded-full bg-white/15 text-white/80 border border-white/20 flex items-center justify-center backdrop-blur-md cursor-not-allowed">
+            <Ban size={22} />
           </div>
-        ) : isInterestSent ? (
-          <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.88 }}
-              disabled={actionInProgress[uId]}
-              onClick={() => handleInteraction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
-              className="w-[58px] h-[58px] rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/25 flex items-center justify-center shadow-lg backdrop-blur-md cursor-pointer transition-all"
-              title="Withdraw sent interest"
-              aria-label="Withdraw interest"
-            >
-              {actionInProgress[uId] ? <Loader2 size={21} className="animate-spin text-white" /> : <RotateCcw size={22} className="stroke-[2.2]" />}
-            </motion.button>
-            <span className="text-[11px] font-semibold text-white/95">Withdraw</span>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.88 }}
-              disabled={actionInProgress[uId]}
-              onClick={() => handleInteraction(uId, 'INTEREST', 'PENDING')}
-              className="w-[58px] h-[58px] rounded-full bg-[#E21E5B] hover:bg-[#C9184F] text-white border border-rose-300/35 flex items-center justify-center shadow-[0_8px_24px_rgba(226,30,91,0.5)] cursor-pointer transition-all"
-              aria-label="Send Interest"
-            >
-              {actionInProgress[uId] ? <Loader2 size={21} className="animate-spin text-white" /> : <Heart size={25} className="fill-white stroke-none" />}
-            </motion.button>
-            <span className="text-[11px] font-bold text-white">
-              {activeSubTab === 'withdrawn' ? 'Resend' : 'Interest'}
-            </span>
-          </div>
-        )
+          <span className="text-[11px] font-semibold text-white/80">Declined</span>
+        </div>
+      ) : isInterestSent ? (
+        <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.86 }}
+            onClick={() => handleInteraction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
+            className="w-[58px] h-[58px] rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-300 border-[1.5px] border-rose-300/70 flex items-center justify-center shadow-[0_0_18px_rgba(253,164,175,0.28)] backdrop-blur-md cursor-pointer transition-all"
+            aria-label="Cancel proposal"
+          >
+            <RotateCcw size={21} className="stroke-[2.2]" />
+          </motion.button>
+          <span className="text-[11px] font-bold text-rose-200 tracking-wide">Cancel</span>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.86 }}
+            onClick={() => handleInteraction(uId, 'INTEREST', 'PENDING')}
+            className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border-[1.5px] border-rose-300/55 flex items-center justify-center shadow-[0_10px_26px_rgba(244,63,94,0.54)] cursor-pointer transition-all"
+            aria-label="Proposal"
+          >
+            <Heart size={24} className="fill-white text-white stroke-[0]" />
+          </motion.button>
+          <span className="text-[11px] font-extrabold text-white tracking-wide">
+            {activeSubTab === 'withdrawn' ? 'Resend' : 'Proposal'}
+          </span>
+        </div>
       )}
     </>
   );
@@ -1004,8 +1013,8 @@ function ActivityContent() {
                   }}
                   className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer select-none flex items-center gap-1.5 border ${
                     isActive
-                      ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
-                      : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-[#E21E5B] to-[#BE123C] text-white border-[#E21E5B] shadow-[0_4px_12px_rgba(226,30,91,0.28)]'
+                      : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-rose-200 hover:text-slate-900'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -1142,20 +1151,11 @@ function ActivityContent() {
           </div>
         )}
 
-        {/* FULL-PHOTO DARK-GRADIENT CARD FEED */}
+        {/* FULL-PHOTO DARK-GRADIENT CARD FEED (100% Parity with Flutter App & Dashboard) */}
         {loading ? (
-          <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 pt-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-1">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="space-y-2.5">
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-slate-200 animate-pulse" />
-                    <div className="h-3.5 w-44 bg-slate-200 rounded animate-pulse" />
-                  </div>
-                  <div className="h-3 w-12 bg-slate-100 rounded animate-pulse" />
-                </div>
-                <div className="aspect-[4/5] rounded-3xl shimmer-luxury shadow-sm border border-slate-100" />
-              </div>
+              <div key={i} className="h-[460px] rounded-[24px] shimmer-luxury shadow-sm border border-slate-100" />
             ))}
           </div>
         ) : profiles.length === 0 ? (
@@ -1179,7 +1179,7 @@ function ActivityContent() {
             </button>
           </motion.div>
         ) : (
-          <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 pt-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-1">
             <AnimatePresence mode="popLayout">
               {profiles.map((user, idx) => {
                 const uId = Number(user.userId || user.UserId);
@@ -1275,220 +1275,224 @@ function ActivityContent() {
                       </div>
                     )}
 
-                    {/* DESIGN 1: OBSIDIAN SPLIT LUXURY HORIZONTAL CARD */}
+                    {/* DESIGN 2: FULL-BLEED PORTRAIT ORBS CARD (100% Parity with Flutter App & Dashboard) */}
                     {isVisitorVipLocked ? (
                       <div
                         onClick={() => setShowSubscriptionModal(true)}
-                        className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 p-4 border border-amber-300/40 shadow-[0_6px_20px_rgba(15,23,42,0.12)] flex items-center gap-3.5 cursor-pointer"
+                        className="relative h-[440px] sm:h-[470px] rounded-[24px] overflow-hidden bg-slate-950 border border-amber-300/40 shadow-[0_10px_28px_rgba(15,23,42,0.18)] cursor-pointer group"
                       >
-                        <div className="w-[76px] h-[94px] rounded-xl overflow-hidden bg-slate-800 shrink-0 relative border border-white/15">
-                          <img
-                            src={photoUrl || getFallbackPhoto(user.gender)}
-                            alt="VIP Locked Visitor"
-                            className="w-full h-full object-cover object-top blur-[14px] scale-125 select-none"
-                            onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
-                          />
-                          <div className="absolute inset-0 bg-slate-950/45 flex items-center justify-center">
-                            <Crown size={20} className="fill-amber-400 text-amber-300" />
+                        <img
+                          src={photoUrl || getFallbackPhoto(user.gender)}
+                          alt="VIP Locked Visitor"
+                          className="w-full h-full object-cover object-top blur-[18px] scale-125 select-none"
+                          onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/35 flex flex-col items-center justify-center p-6 text-center space-y-3">
+                          <div className="w-16 h-16 rounded-full bg-amber-400/20 border border-amber-300/50 flex items-center justify-center shadow-[0_0_28px_rgba(251,191,36,0.35)]">
+                            <Crown size={28} className="fill-amber-400 text-amber-300" />
                           </div>
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold">
-                            <Lock size={10} /> VIP Locked
+                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-extrabold border border-amber-300/35">
+                            <Lock size={11} /> VIP Locked
                           </span>
-                          <div className="text-sm font-black text-white truncate">Someone viewed your profile</div>
-                          <p className="text-[11px] text-slate-300 line-clamp-2">Upgrade to VIP to unlock visitor photo, name &amp; contact details.</p>
+                          <div className="text-lg font-black text-white leading-tight">Someone viewed your profile</div>
+                          <p className="text-xs text-slate-300 max-w-[240px]">
+                            Upgrade to VIP to unlock visitor photo, name &amp; contact details.
+                          </p>
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setShowSubscriptionModal(true); }}
-                            className="mt-1 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#BE123C] text-white text-[11px] font-extrabold shadow-sm cursor-pointer"
+                            className="mt-1 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#BE123C] text-white text-xs font-extrabold shadow-[0_8px_22px_rgba(226,30,91,0.45)] cursor-pointer hover:brightness-110 transition"
                           >
                             Unlock with VIP
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="bg-white rounded-[20px] p-3 border border-slate-200/80 hover:border-rose-200 shadow-[0_4px_16px_rgba(15,23,42,0.05)] transition-all flex gap-3.5 relative">
-                        {/* Left Rounded Portrait Thumbnail */}
+                      <div className="relative h-[460px] sm:h-[490px] rounded-[24px] overflow-hidden bg-[#14111D] shadow-[0_10px_28px_rgba(15,23,42,0.16)] border border-slate-800/30 group select-none">
+                        {/* Clickable Full-Bleed Portrait */}
                         <div
                           onClick={() => openProfileView(user)}
-                          className="relative w-[92px] h-[118px] rounded-2xl overflow-hidden bg-slate-900 shrink-0 cursor-pointer group/img"
+                          className="absolute inset-0 cursor-pointer"
                         >
                           <img
                             src={photoUrl || getFallbackPhoto(user.gender)}
                             alt={name}
                             className={`w-full h-full object-cover object-top transition-transform duration-300 ${
-                              isPhotoHidden ? 'blur-[12px] scale-115 select-none' : 'group-hover/img:scale-105'
+                              isPhotoHidden ? 'blur-[16px] scale-115 select-none pointer-events-none' : 'group-hover:scale-[1.03]'
                             }`}
                             onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}
                           />
-                          {isPremium && (
-                            <div className="absolute top-0 left-0 w-6 h-6 rounded-br-lg bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-xs">
-                              <Crown size={11} className="fill-white text-white" />
-                            </div>
+                        </div>
+
+                        {/* Deep Luxury Bottom Scrim */}
+                        <div
+                          className="absolute inset-x-0 bottom-0 pointer-events-none"
+                          style={{
+                            height: '66%',
+                            background: 'linear-gradient(rgba(8,6,14,0) 0%, rgba(8,6,14,0.45) 35%, rgba(8,6,14,0.90) 76%, rgba(8,6,14,0.98) 100%)',
+                          }}
+                        />
+
+                        {/* Top-Left Status Badge + Top-Right Time Pill */}
+                        <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                          <span className="truncate px-3 py-1 rounded-full bg-[#DC1E58]/90 backdrop-blur-md text-white text-[11px] font-extrabold border border-white/25 shadow-sm">
+                            {headlineText}
+                          </span>
+                          {relativeTime && (
+                            <span className="shrink-0 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white/95 text-[10.5px] font-bold border border-white/20">
+                              {relativeTime}
+                            </span>
                           )}
                         </div>
 
-                        {/* Right Details & Sleek Pill Actions */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="inline-block max-w-[78%] truncate px-2.5 py-0.5 rounded-full bg-[#FFF1F5] text-[#DC1E58] text-[10px] font-extrabold border border-rose-100">
-                                {headlineText}
-                              </span>
-                              {relativeTime && (
-                                <span className="text-[10px] font-semibold text-slate-400 shrink-0">
-                                  {relativeTime}
+                        {/* Connected / Matched Emerald Ribbon */}
+                        {isConnected && (
+                          <div className="absolute top-12 left-3 z-20 px-3 py-0.5 rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300/60 text-white text-[10.5px] font-extrabold shadow-md inline-flex items-center gap-1 pointer-events-none">
+                            <Check size={11} strokeWidth={3} />
+                            <span>Connected • Matched</span>
+                          </div>
+                        )}
+
+                        {/* Bottom Metadata + Circular Action Orbs */}
+                        <div className="absolute inset-x-0 bottom-0 z-20 p-4 pb-5 flex flex-col justify-end text-white space-y-3.5">
+                          <div
+                            onClick={() => openProfileView(user)}
+                            className="space-y-0.5 text-left cursor-pointer active:opacity-90"
+                          >
+                            {isOnline && (
+                              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/95 drop-shadow">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                <span>Online</span>
+                              </div>
+                            )}
+                            <h4 className="text-[19px] font-bold tracking-tight text-white flex items-center gap-1.5 min-w-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]">
+                              <span className="truncate">{name}, {age}</span>
+                              {isPremium && (
+                                <span className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 inline-flex items-center justify-center shrink-0">
+                                  <Crown size={11} className="fill-white text-white" />
                                 </span>
                               )}
-                            </div>
-
-                            <div
-                              onClick={() => openProfileView(user)}
-                              className="cursor-pointer"
-                            >
-                              <div className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900 truncate">
-                                <span className="truncate">{name}, {age}</span>
-                                {isOnline && (
-                                  <span
-                                    title="Online now"
-                                    className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25 shrink-0"
-                                  />
-                                )}
-                              </div>
-                              <div className="text-[11.5px] font-medium text-slate-500 truncate mt-0.5">
-                                {profession} &bull; {location}
-                              </div>
-                              <div className="text-[11px] font-medium text-slate-400 truncate">
-                                {community}
-                              </div>
-                            </div>
+                            </h4>
+                            <p className="text-xs text-white/90 font-medium truncate drop-shadow">
+                              {profession} &bull; {location}
+                            </p>
+                            <p className="text-[11.5px] text-white/75 font-medium truncate drop-shadow">
+                              {community}
+                            </p>
                           </div>
 
-                          {/* Design 1 Sleek Pill Actions */}
-                          <div className="flex items-center gap-2 mt-2.5">
+                          {/* Spacious Circular Action Buttons */}
+                          <div
+                            className="pt-0.5 flex items-center justify-center gap-8"
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                          >
                             {isBlockedTab ? (
-                              <button
+                              <motion.button
                                 type="button"
-                                disabled={actionInProgress[uId]}
+                                whileTap={{ scale: 0.94 }}
                                 onClick={() => handleInteraction(uId, 'UNBLOCK', 'UNBLOCKED')}
-                                className="flex-1 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                                className="px-7 h-11 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
                               >
-                                <ShieldOff size={14} />
-                                <span>Unblock</span>
-                              </button>
+                                <ShieldOff size={15} />
+                                <span>Unblock Member</span>
+                              </motion.button>
                             ) : isGalleryIncoming ? (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={actionInProgress[uId]}
-                                  onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'DECLINED')}
-                                  className="flex-1 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer transition"
-                                >
-                                  <X size={14} />
-                                  <span>Deny</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={actionInProgress[uId]}
-                                  onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'ACCEPTED')}
-                                  className="flex-[1.25] h-9 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-105 text-white text-xs font-extrabold shadow-xs flex items-center justify-center gap-1 cursor-pointer transition"
-                                >
-                                  <Check size={14} strokeWidth={3} />
-                                  <span>Allow</span>
-                                </button>
+                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                  <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.08 }}
+                                    whileTap={{ scale: 0.86 }}
+                                    onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'DECLINED')}
+                                    className="w-[58px] h-[58px] rounded-full bg-slate-900/80 hover:bg-slate-900 border border-white/25 text-white flex items-center justify-center backdrop-blur-md shadow-lg cursor-pointer transition"
+                                    aria-label="Deny photo request"
+                                  >
+                                    <X size={24} strokeWidth={2.5} />
+                                  </motion.button>
+                                  <span className="text-[11px] font-semibold text-white/95">Deny</span>
+                                </div>
+                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                  <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.08 }}
+                                    whileTap={{ scale: 0.86 }}
+                                    onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'ACCEPTED')}
+                                    className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 hover:brightness-110 border border-emerald-200/50 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.5)] cursor-pointer transition"
+                                    aria-label="Allow photo request"
+                                  >
+                                    <Check size={25} strokeWidth={3} />
+                                  </motion.button>
+                                  <span className="text-[11px] font-bold text-white">Allow</span>
+                                </div>
                               </>
                             ) : isGalleryDeclined && isPhotoDeclinedByMe ? (
-                              <button
+                              <motion.button
                                 type="button"
-                                disabled={actionInProgress[uId]}
+                                whileTap={{ scale: 0.94 }}
                                 onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'ACCEPTED')}
-                                className="flex-1 h-9 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                                className="px-7 h-11 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-xs font-extrabold shadow-lg flex items-center justify-center gap-1.5 cursor-pointer transition"
                               >
-                                <Check size={14} strokeWidth={3} />
+                                <Check size={15} strokeWidth={3} />
                                 <span>Allow Photo</span>
-                              </button>
+                              </motion.button>
                             ) : isInterestDeclinedTab ? (
                               isInterestDeclinedByMe ? (
-                                <button
-                                  type="button"
-                                  disabled={actionInProgress[uId]}
-                                  onClick={() => handleInteraction(uId, 'INTEREST', 'ACCEPTED')}
-                                  className="flex-1 h-9 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition"
-                                >
-                                  <Check size={14} strokeWidth={3} />
-                                  <span>Accept Now</span>
-                                </button>
+                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                  <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.08 }}
+                                    whileTap={{ scale: 0.86 }}
+                                    onClick={() => handleInteraction(uId, 'INTEREST', 'ACCEPTED')}
+                                    className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 border border-emerald-200/50 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.5)] cursor-pointer transition"
+                                    aria-label="Accept Now"
+                                  >
+                                    <Check size={25} strokeWidth={3} />
+                                  </motion.button>
+                                  <span className="text-[11px] font-bold text-emerald-300">Accept Now</span>
+                                </div>
                               ) : (
-                                <span className="flex-1 h-9 rounded-full bg-slate-100 text-slate-400 text-xs font-bold flex items-center justify-center gap-1">
+                                <span className="px-6 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white/80 text-xs font-bold inline-flex items-center gap-1.5">
                                   <Ban size={13} /> Declined
                                 </span>
                               )
                             ) : isPendingInterestReceived ? (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={actionInProgress[uId]}
-                                  onClick={() => handleInteraction(uId, 'INTEREST', 'DECLINED')}
-                                  className="flex-1 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer transition"
-                                >
-                                  <X size={14} />
-                                  <span>Decline</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={actionInProgress[uId]}
-                                  onClick={() => handleInteraction(uId, 'INTEREST', 'ACCEPTED')}
-                                  className="flex-[1.25] h-9 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-105 text-white text-xs font-extrabold shadow-[0_4px_12px_rgba(16,185,129,0.28)] flex items-center justify-center gap-1 cursor-pointer transition"
-                                >
-                                  <Check size={14} strokeWidth={3} />
-                                  <span>Accept</span>
-                                </button>
+                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                  <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.08 }}
+                                    whileTap={{ scale: 0.86 }}
+                                    onClick={() => handleInteraction(uId, 'INTEREST', 'DECLINED')}
+                                    className="w-[60px] h-[60px] rounded-full bg-slate-900/80 hover:bg-slate-900 border border-white/25 text-white flex items-center justify-center backdrop-blur-md shadow-lg cursor-pointer transition"
+                                    aria-label="Decline proposal"
+                                  >
+                                    <X size={25} strokeWidth={2.5} />
+                                  </motion.button>
+                                  <span className="text-[11px] font-semibold text-white/95">Decline</span>
+                                </div>
+                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                  <motion.button
+                                    type="button"
+                                    whileHover={{ scale: 1.08 }}
+                                    whileTap={{ scale: 0.86 }}
+                                    onClick={() => handleInteraction(uId, 'INTEREST', 'ACCEPTED')}
+                                    className="w-[60px] h-[60px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 hover:brightness-110 border border-emerald-200/50 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.5)] cursor-pointer transition"
+                                    aria-label="Accept proposal"
+                                  >
+                                    <Check size={27} strokeWidth={3} />
+                                  </motion.button>
+                                  <span className="text-[11px] font-bold text-white">Accept</span>
+                                </div>
                               </>
                             ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleInteraction(uId, 'SHORTLIST', isShortlisted ? 'NONE' : 'SHORTLISTED')}
-                                  className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition ${
-                                    isShortlisted
-                                      ? 'bg-amber-400 border-amber-300 text-slate-950'
-                                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
-                                  }`}
-                                  title={isShortlisted ? 'Saved' : 'Save'}
-                                >
-                                  <Bookmark size={15} className={isShortlisted ? 'fill-slate-950' : ''} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => startChat(user)}
-                                  className="flex-1 h-9 rounded-full bg-gradient-to-r from-[#6366F1] to-[#4338CA] hover:brightness-105 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition"
-                                >
-                                  <MessageCircle size={14} className="fill-white" />
-                                  <span>Say Salam</span>
-                                </button>
-                                {!isConnected && (
-                                  isInterestSent ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleInteraction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
-                                      className="flex-1 h-9 rounded-full bg-[#FFF1F5] hover:bg-rose-100 border border-rose-200 text-[#DC1E58] text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer transition"
-                                    >
-                                      <RotateCcw size={13} />
-                                      <span>Cancel</span>
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleInteraction(uId, 'INTEREST', 'PENDING')}
-                                      className="flex-1 h-9 rounded-full bg-gradient-to-r from-[#F43F5E] to-[#BE123C] hover:brightness-105 text-white text-xs font-extrabold shadow-xs flex items-center justify-center gap-1 cursor-pointer transition"
-                                    >
-                                      <Heart size={13} className="fill-white" />
-                                      <span>Proposal</span>
-                                    </button>
-                                  )
-                                )}
-                              </>
+                              renderCircularActionRow(
+                                user,
+                                uId,
+                                isShortlisted,
+                                isConnected,
+                                isInterestSent,
+                                isInterestDeclined && !isInterestDeclinedByMe
+                              )
                             )}
                           </div>
                         </div>
