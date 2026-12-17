@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
+import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
 import { 
   Search, SlidersHorizontal, X, ChevronRight, ChevronDown, ChevronLeft,
   MapPin, Briefcase, GraduationCap, Heart, Loader2,
@@ -704,6 +704,7 @@ export default function FindMatchPage() {
     // Apply 0ms optimistic flip IMMEDIATELY before API responds
     if (type === 'UNDO_INTEREST' || actionStat === 'WITHDRAWN') {
       saveInterestSentState(receiverId, 'WITHDRAWN');
+      showActionFeedback('Proposal Removed', 'undo');
       setProfiles(prev => prev.map(p =>
         Number(p.userId || p.UserId) === receiverId
           ? { ...p, hasSentInterest: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Withdrawn', InterestStatus: 'Withdrawn' }
@@ -711,6 +712,7 @@ export default function FindMatchPage() {
       ));
     } else if (type === 'INTEREST' && actionStat === 'ACCEPTED') {
       saveInterestSentState(receiverId, 'ACCEPTED');
+      showActionFeedback('Proposal Accepted!', 'accept');
       setProfiles(prev => prev.map(p =>
         Number(p.userId || p.UserId) === receiverId
           ? { ...p, isInterestReceived: false, IsInterestReceived: false, isInterestSent: false, IsInterestSent: false, interestStatus: 'Accepted', InterestStatus: 'Accepted' }
@@ -718,6 +720,7 @@ export default function FindMatchPage() {
       ));
     } else if (type === 'INTEREST' && actionStat === 'DECLINED') {
       saveInterestSentState(receiverId, 'DECLINED');
+      showActionFeedback('Proposal Declined', 'neutral');
       setProfiles(prev => prev.map(p =>
         Number(p.userId || p.UserId) === receiverId
           ? { ...p, isInterestReceived: false, IsInterestReceived: false, interestStatus: 'Declined', InterestStatus: 'Declined' }
@@ -725,6 +728,7 @@ export default function FindMatchPage() {
       ));
     } else if (type === 'INTEREST') {
       saveInterestSentState(receiverId, 'SENT');
+      showActionFeedback('Proposal Sent!', 'heart');
       setProfiles(prev => prev.map(p =>
         Number(p.userId || p.UserId) === receiverId
           ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
@@ -733,6 +737,7 @@ export default function FindMatchPage() {
     } else if (type === 'SHORTLIST') {
       const nextVal = !Boolean(isCurShort);
       saveShortlistState(receiverId, nextVal);
+      showActionFeedback(nextVal ? 'Saved ★' : 'Removed from Saved', nextVal ? 'sparkle' : 'neutral');
       setProfiles(prev => prev.map(p =>
         Number(p.userId || p.UserId) === receiverId
           ? { ...p, isShortlisted: nextVal, IsShortlisted: nextVal }
@@ -1635,68 +1640,85 @@ export default function FindMatchPage() {
                           </>
                         ) : (
                           <>
+                            {/* 1. Save / Saved (Option B — Royal Velvet) */}
                             <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                               <motion.button
                                 type="button"
                                 whileHover={{ scale: 1.08 }}
-                                whileTap={{ scale: 0.88 }}
+                                whileTap={{ scale: 0.86 }}
                                 onClick={() => handleAction(uId, 'SHORTLIST')}
-                                className={`w-[58px] h-[58px] rounded-full flex items-center justify-center shadow-lg transition-all cursor-pointer backdrop-blur-md border ${
+                                className={`w-[58px] h-[58px] rounded-full flex items-center justify-center transition-all cursor-pointer backdrop-blur-md border-[1.5px] ${
                                   isShortlisted
-                                    ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-amber-400/35'
-                                    : 'bg-black/45 text-white border-white/25 hover:bg-black/65'
+                                    ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 border-amber-200 shadow-[0_0_22px_rgba(251,191,36,0.58)]'
+                                    : 'bg-white/15 hover:bg-white/25 text-white border-white/30 shadow-lg'
                                 }`}
-                                aria-label={isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                                aria-label={isShortlisted ? 'Saved' : 'Save'}
                               >
-                                <Bookmark size={23} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
+                                <Bookmark size={22} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
                               </motion.button>
-                              <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-semibold text-white/95'}`}>
-                                {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                              <span className={`text-[11px] tracking-wide ${isShortlisted ? 'font-extrabold text-amber-300' : 'font-semibold text-white/95'}`}>
+                                {isShortlisted ? 'Saved ★' : 'Save'}
                               </span>
                             </div>
 
+                            {/* 2. Say Salam (Option B — Royal Indigo) */}
                             <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                               <motion.button
                                 type="button"
                                 whileHover={{ scale: 1.08 }}
-                                whileTap={{ scale: 0.88 }}
+                                whileTap={{ scale: 0.86 }}
                                 onClick={() => handleStartChat(user)}
-                                className="w-[58px] h-[58px] rounded-full bg-[#5B52F5] hover:bg-[#4C43E8] border border-indigo-300/35 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(91,82,245,0.42)] cursor-pointer transition-all"
+                                className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#6366F1] to-[#4338CA] hover:brightness-110 border-[1.5px] border-indigo-300/45 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(99,102,241,0.48)] cursor-pointer transition-all"
+                                aria-label="Say Salam"
                               >
-                                <MessageCircle size={24} className="fill-white stroke-none" />
+                                <MessageCircle size={23} className="fill-white stroke-none" />
                               </motion.button>
-                              <span className="text-[11px] font-semibold text-white/95">Message</span>
+                              <span className="text-[11px] font-semibold text-white/95 tracking-wide">Say Salam</span>
                             </div>
 
-                            {!isConnected && (
-                              hasSentInterest ? (
-                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                                  <motion.button
-                                    type="button"
-                                    whileHover={{ scale: 1.08 }}
-                                    whileTap={{ scale: 0.88 }}
-                                    onClick={() => handleAction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
-                                    className="w-[58px] h-[58px] rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/25 flex items-center justify-center shadow-lg backdrop-blur-md cursor-pointer transition-all"
-                                    title="Withdraw interest"
-                                  >
-                                    <RotateCcw size={22} className="stroke-[2.2]" />
-                                  </motion.button>
-                                  <span className="text-[11px] font-semibold text-white/95">Withdraw</span>
-                                </div>
-                              ) : (
-                                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-                                  <motion.button
-                                    type="button"
-                                    whileHover={{ scale: 1.08 }}
-                                    whileTap={{ scale: 0.88 }}
-                                    onClick={() => handleAction(uId, 'INTEREST', 'PENDING')}
-                                    className="w-[58px] h-[58px] rounded-full bg-[#E21E5B] hover:bg-[#C9184F] text-white border border-rose-300/35 flex items-center justify-center shadow-[0_8px_24px_rgba(226,30,91,0.5)] cursor-pointer transition-all"
-                                  >
-                                    <Heart size={25} className="fill-white stroke-none" />
-                                  </motion.button>
-                                  <span className="text-[11px] font-bold text-white">Interest</span>
-                                </div>
-                              )
+                            {/* 3. Proposal / Cancel / Connected (Option B — Royal Velvet) */}
+                            {isConnected ? (
+                              <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                <motion.button
+                                  type="button"
+                                  whileHover={{ scale: 1.08 }}
+                                  whileTap={{ scale: 0.86 }}
+                                  onClick={() => handleStartChat(user)}
+                                  className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-[1.5px] border-emerald-200/70 flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.52)] cursor-pointer transition-all"
+                                  aria-label="Connected"
+                                >
+                                  <Check size={25} strokeWidth={3} />
+                                </motion.button>
+                                <span className="text-[11px] font-extrabold text-emerald-300 tracking-wide">Connected</span>
+                              </div>
+                            ) : hasSentInterest ? (
+                              <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                <motion.button
+                                  type="button"
+                                  whileHover={{ scale: 1.08 }}
+                                  whileTap={{ scale: 0.86 }}
+                                  onClick={() => handleAction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
+                                  className="w-[58px] h-[58px] rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-300 border-[1.5px] border-rose-300/70 flex items-center justify-center shadow-[0_0_18px_rgba(253,164,175,0.28)] backdrop-blur-md cursor-pointer transition-all"
+                                  aria-label="Cancel Proposal"
+                                >
+                                  <RotateCcw size={21} className="stroke-[2.2]" />
+                                </motion.button>
+                                <span className="text-[11px] font-bold text-rose-200 tracking-wide">Cancel</span>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                                <motion.button
+                                  type="button"
+                                  whileHover={{ scale: 1.08 }}
+                                  whileTap={{ scale: 0.86 }}
+                                  onClick={() => handleAction(uId, 'INTEREST', 'PENDING')}
+                                  className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border-[1.5px] border-rose-300/55 flex items-center justify-center shadow-[0_10px_26px_rgba(244,63,94,0.54)] cursor-pointer transition-all"
+                                  aria-label="Proposal"
+                                >
+                                  <Heart size={24} className="fill-white text-white stroke-[0]" />
+                                </motion.button>
+                                <span className="text-[11px] font-extrabold text-white tracking-wide">Proposal</span>
+                              </div>
                             )}
                           </>
                         )}

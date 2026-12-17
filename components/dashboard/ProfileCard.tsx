@@ -6,9 +6,9 @@ import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import React, { useState } from 'react';
 import {
   Heart, Bookmark, Check, X, MessageCircle, RotateCcw,
-  Loader2, Crown, Camera, Rocket
+  Crown, Camera, Rocket
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { getOptimizedImageUrl, getFallbackPhoto } from '@/lib/imageUtils';
 import { useSignalR } from '@/context/SignalRContext';
 import { ProfileStatusIcons, checkIsVerified, checkIsPremium } from '@/components/common/ProfileBadges';
@@ -34,8 +34,6 @@ export default function ProfileCard({
 }: ProfileCardProps) {
   const router = useRouter();
   const { resolvePresence } = useSignalR();
-  const [localHearts, setLocalHearts] = useState<{ id: number; x: number; kind?: 'heart' | 'sparkle' }[]>([]);
-  const [actionToast, setActionToast] = useState<string | null>(null);
   const [isImgLoaded, setIsImgLoaded] = useState<boolean>(false);
 
   const userIdNum = Number(profile.userId || profile.UserId || 0);
@@ -148,31 +146,6 @@ export default function ProfileCard({
   };
   const displayIncome = formatIncome(rawIncome);
 
-  const triggerLocalHearts = (kind: 'heart' | 'sparkle' = 'heart') => {
-    const newHearts = Array.from({ length: kind === 'heart' ? 7 : 5 }).map((_, i) => ({
-      id: Date.now() + i + Math.random(),
-      x: (Math.random() - 0.5) * 120,
-      kind,
-    }));
-    setLocalHearts((prev) => [...prev, ...newHearts]);
-    setTimeout(() => {
-      setLocalHearts((prev) => prev.filter((h) => !newHearts.some((nh) => nh.id === h.id)));
-    }, 1500);
-  };
-  const showCardMicroToast = (msg: string) => {
-    setActionToast(msg);
-    setTimeout(() => setActionToast((prev) => (prev === msg ? null : prev)), 1300);
-  };
-
-  // Fire flying hearts ONLY after server confirms interest succeeded (never when 20-limit blocks it!)
-  const prevInterestSentRef = React.useRef<boolean>(isInterestSent);
-  React.useEffect(() => {
-    if (!prevInterestSentRef.current && isInterestSent) {
-      triggerLocalHearts();
-    }
-    prevInterestSentRef.current = isInterestSent;
-  }, [isInterestSent]);
-
   return (
     <article
       className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-300 relative group flex flex-col select-none border border-slate-800/40 scroll-mt-[110px]"
@@ -255,51 +228,6 @@ export default function ProfileCard({
           </div>
         )}
 
-        {/* Live Micro-Toast Feedback Overlay */}
-        <AnimatePresence>
-          {actionToast && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.82, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 px-4 py-2 rounded-full bg-slate-950/85 backdrop-blur-md border border-white/20 text-white text-xs font-extrabold shadow-2xl whitespace-nowrap pointer-events-none"
-            >
-              {actionToast}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Rising Hearts & Gold Sparkles Celebration Burst */}
-        <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
-          <AnimatePresence>
-            {localHearts.map((heart) => (
-              <motion.div
-                key={heart.id}
-                initial={{ opacity: 1, bottom: '60px', left: '50%', x: heart.x, scale: 0.5 }}
-                animate={{
-                  opacity: [1, 1, 0],
-                  bottom: '260px',
-                  x: heart.x * 2.2,
-                  scale: [0.5, 1.4, 1.8],
-                  rotate: [0, -15, 15, 0]
-                }}
-                transition={{ duration: 1.4, ease: "easeOut" }}
-                className={heart.kind === 'sparkle'
-                  ? "absolute text-amber-400 filter drop-shadow-[0_4px_14px_rgba(251,191,36,0.85)]"
-                  : "absolute text-[#E21E5B] filter drop-shadow-[0_4px_16px_rgba(226,30,91,0.8)]"
-                }
-              >
-                {heart.kind === 'sparkle' ? (
-                  <Bookmark size={28} className="fill-amber-400 text-amber-300" />
-                ) : (
-                  <Heart size={32} className="fill-[#E21E5B] text-[#E21E5B]" />
-                )}
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
         {/* Bottom Details & Spacious Circular Action Buttons */}
         <div className="absolute bottom-0 inset-x-0 p-4 pb-5 z-20 flex flex-col justify-end text-white space-y-3.5 pointer-events-auto">
           <div
@@ -363,14 +291,13 @@ export default function ProfileCard({
                     whileTap={{ scale: 0.88 }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      triggerLocalHearts();
                       onInteraction(userIdNum, 'INTEREST', 'ACCEPTED');
                     }}
                     disabled={actionLoading}
                     className="w-[60px] h-[60px] rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/30 flex items-center justify-center shadow-[0_8px_24px_rgba(16,185,129,0.45)] transition-all cursor-pointer"
                     aria-label="Accept proposal"
                   >
-                    {actionLoading ? <Loader2 size={22} className="animate-spin text-white" /> : <Check size={27} className="stroke-[3]" />}
+                    <Check size={27} className="stroke-[3]" />
                   </motion.button>
                   <span className="text-[11px] font-bold text-white">Accept</span>
                 </div>
@@ -386,12 +313,6 @@ export default function ProfileCard({
                     onClick={(e) => {
                       e.stopPropagation();
                       const nextSave = !isShortlisted;
-                      if (nextSave) {
-                        triggerLocalHearts('sparkle');
-                        showCardMicroToast('★ Saved');
-                      } else {
-                        showCardMicroToast('Removed from Saved');
-                      }
                       onInteraction(userIdNum, 'SHORTLIST', nextSave ? 'SHORTLISTED' : 'NONE');
                     }}
                     disabled={actionLoading}
@@ -456,7 +377,6 @@ export default function ProfileCard({
                       whileTap={{ scale: 0.86 }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        showCardMicroToast('↺ Proposal Cancelled');
                         onInteraction(userIdNum, 'UNDO_INTEREST', 'WITHDRAWN');
                       }}
                       className="w-[58px] h-[58px] rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-300 border-[1.5px] border-rose-300/70 flex items-center justify-center shadow-[0_0_18px_rgba(253,164,175,0.28)] backdrop-blur-md cursor-pointer transition-all"
@@ -474,8 +394,6 @@ export default function ProfileCard({
                       whileTap={{ scale: 0.86 }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        triggerLocalHearts('heart');
-                        showCardMicroToast('♥ Proposal Sent!');
                         onInteraction(userIdNum, 'INTEREST', 'PENDING');
                       }}
                       disabled={actionLoading}

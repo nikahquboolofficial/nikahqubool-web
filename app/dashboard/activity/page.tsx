@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
+import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
 import {
   Sparkles, Heart, Crown, Eye, Lock,
   X, Check, Bookmark, MessageCircle,
@@ -634,10 +634,23 @@ function ActivityContent() {
       if (!ok) return;
     }
 
-    if ((type === 'INTEREST' && status === 'PENDING') || (type === 'INTEREST' && status === 'ACCEPTED')) {
-      triggerCardBurst(receiverId, type === 'INTEREST' && status === 'ACCEPTED' ? 'check' : 'heart');
+    if (type === 'INTEREST' && status === 'PENDING') {
+      showActionFeedback('Proposal Sent!', 'heart');
+    } else if (type === 'INTEREST' && status === 'ACCEPTED') {
+      showActionFeedback('Proposal Accepted!', 'accept');
+    } else if (type === 'INTEREST' && status === 'DECLINED') {
+      showActionFeedback('Proposal Declined', 'neutral');
+    } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+      showActionFeedback('Proposal Removed', 'undo');
+    } else if (type === 'SHORTLIST') {
+      const nextShort = status === 'SHORTLISTED';
+      showActionFeedback(nextShort ? 'Saved ★' : 'Removed from Saved', nextShort ? 'sparkle' : 'neutral');
     } else if (type === 'PHOTO_REQUEST' && status === 'ACCEPTED') {
-      triggerCardBurst(receiverId, 'check');
+      showActionFeedback('Photo Request Accepted!', 'accept');
+    } else if (type === 'PHOTO_REQUEST' && status === 'DECLINED') {
+      showActionFeedback('Photo Request Declined', 'neutral');
+    } else if (type === 'UNBLOCK') {
+      showActionFeedback('Member Unblocked', 'neutral');
     }
 
     // Snapshot for graceful rollback if API fails

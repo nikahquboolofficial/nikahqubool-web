@@ -1,7 +1,7 @@
 "use client";
 
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
-import { confirmWithdrawInterest } from '@/components/ConfirmActionSheet';
+import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
 import { getClientSubscriptionStatus, syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
 import React, { useRef,  useState, useEffect, useCallback, useMemo } from 'react';
@@ -437,6 +437,7 @@ export default function VIPCleanDashboardPage() {
 
       const nextShort = status === 'SHORTLISTED' || status === 'ACTIVE';
       saveShortlistState(targetId, nextShort);
+      showActionFeedback(nextShort ? 'Saved ★' : 'Removed from Saved', nextShort ? 'sparkle' : 'neutral');
       const patchShort = (p: any) =>
         Number(p.userId || p.UserId || 0) === targetId
           ? { ...p, isShortlisted: nextShort, IsShortlisted: nextShort }
@@ -510,12 +511,21 @@ export default function VIPCleanDashboardPage() {
 
     // ⚡ 0ms Optimistic UI update immediately on first click
     if (isRemoveCard) {
+      if (status === 'ACCEPTED') {
+        showActionFeedback('Proposal Accepted!', 'accept');
+      } else if (status === 'DECLINED') {
+        showActionFeedback('Proposal Declined', 'neutral');
+      } else if (isUndoInterest) {
+        showActionFeedback('Proposal Removed', 'undo');
+      }
       setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
     } else {
       if (isUndoInterest) {
         saveInterestSentState(targetId, 'WITHDRAWN');
+        showActionFeedback('Proposal Removed', 'undo');
       } else if (isInterest) {
         saveInterestSentState(targetId, 'SENT');
+        showActionFeedback('Proposal Sent!', 'heart');
       }
       setProfiles((prevProfiles) => prevProfiles.map(patchItem));
     }

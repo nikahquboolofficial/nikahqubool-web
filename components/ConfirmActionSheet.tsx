@@ -2,7 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HeartOff, LogOut, AlertTriangle, X } from 'lucide-react';
+import { HeartOff, LogOut, AlertTriangle, X, Heart, Bookmark, RotateCcw, Check } from 'lucide-react';
+
+export type ActionFeedbackKind = 'heart' | 'sparkle' | 'undo' | 'accept' | 'neutral';
+
+export interface ActionFeedbackEvent {
+  id: number;
+  message: string;
+  kind: ActionFeedbackKind;
+}
 
 export interface ConfirmActionOptions {
   title: string;
@@ -14,6 +22,16 @@ export interface ConfirmActionOptions {
 
 type Resolver = (ok: boolean) => void;
 let activeListener: ((opts: ConfirmActionOptions, resolve: Resolver) => void) | null = null;
+let feedbackListener: ((evt: ActionFeedbackEvent) => void) | null = null;
+
+/**
+ * Unified animated floating micro-toast + celebration particle burst across all Web pages
+ * (Dashboard, Find Match, Activity, Profile Detail) — 100% parity with Flutter `ActionFeedbackToast`.
+ */
+export function showActionFeedback(message: string, kind: ActionFeedbackKind = 'neutral'): void {
+  if (typeof window === 'undefined' || !feedbackListener) return;
+  feedbackListener({ id: Date.now() + Math.random(), message, kind });
+}
 
 /**
  * Promise-based global glossy confirmation bottom-sheet (100% Parity with Flutter `ConfirmActionSheet`).
@@ -31,9 +49,9 @@ export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
 export function confirmWithdrawInterest(memberName?: string | null): Promise<boolean> {
   const cleanName = (memberName || '').trim() || 'this member';
   return confirmAction({
-    title: `Remove interest to ${cleanName}?`,
+    title: `Remove proposal to ${cleanName}?`,
     subtitle: "They won't be notified about this.",
-    confirmLabel: 'Remove interest',
+    confirmLabel: 'Remove proposal',
     cancelLabel: 'Cancel',
     icon: 'withdraw',
   });
@@ -51,11 +69,36 @@ export function confirmLogout(): Promise<boolean> {
 
 export default function ConfirmActionSheetHost() {
   const [req, setReq] = useState<{ opts: ConfirmActionOptions; resolve: Resolver } | null>(null);
+  const [feedback, setFeedback] = useState<ActionFeedbackEvent | null>(null);
+  const [particles, setParticles] = useState<{ id: number; x: number; kind: ActionFeedbackKind }[]>([]);
 
   useEffect(() => {
     activeListener = (opts, resolve) => setReq({ opts, resolve });
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    feedbackListener = (evt) => {
+      setFeedback(evt);
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        setFeedback((prev) => (prev?.id === evt.id ? null : prev));
+      }, 1450);
+
+      if (evt.kind === 'heart' || evt.kind === 'sparkle' || evt.kind === 'undo' || evt.kind === 'accept') {
+        const count = evt.kind === 'heart' ? 7 : evt.kind === 'undo' ? 4 : 5;
+        const batch = Array.from({ length: count }).map((_, i) => ({
+          id: evt.id + i + Math.random(),
+          x: (Math.random() - 0.5) * 140,
+          kind: evt.kind,
+        }));
+        setParticles((prev) => [...prev, ...batch]);
+        setTimeout(() => {
+          setParticles((prev) => prev.filter((p) => !batch.some((b) => b.id === p.id)));
+        }, 1400);
+      }
+    };
     return () => {
       activeListener = null;
+      feedbackListener = null;
+      if (hideTimer) clearTimeout(hideTimer);
     };
   }, []);
 
@@ -66,13 +109,87 @@ export default function ConfirmActionSheetHost() {
     r(ok);
   };
 
-  if (!req) return null;
+  const feedbackOverlay = (
+    <>
+      {/* Rising Animated Particles Burst */}
+      <div className="fixed inset-0 pointer-events-none z-[10055] overflow-hidden">
+        <AnimatePresence>
+          {particles.map((pt) => (
+            <motion.div
+              key={pt.id}
+              initial={{ opacity: 1, bottom: '120px', left: '50%', x: pt.x, scale: 0.55 }}
+              animate={{
+                opacity: [1, 1, 0],
+                bottom: pt.kind === 'undo' ? '260px' : '360px',
+                x: pt.x * (pt.kind === 'undo' ? 1.5 : 2.1),
+                scale: pt.kind === 'undo' ? [0.6, 1.05, 0.7] : [0.55, 1.35, 1.65],
+                rotate: pt.kind === 'undo' ? [0, -180, -320] : [0, -14, 14, 0],
+              }}
+              transition={{ duration: pt.kind === 'undo' ? 1.05 : 1.3, ease: 'easeOut' }}
+              className="absolute"
+            >
+              {pt.kind === 'heart' && (
+                <Heart size={28} className="fill-[#E21E5B] text-[#E21E5B] drop-shadow-[0_4px_14px_rgba(226,30,91,0.75)]" />
+              )}
+              {pt.kind === 'sparkle' && (
+                <Bookmark size={24} className="fill-amber-400 text-amber-300 drop-shadow-[0_4px_12px_rgba(251,191,36,0.8)]" />
+              )}
+              {pt.kind === 'accept' && (
+                <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center shadow-[0_4px_14px_rgba(16,185,129,0.75)]">
+                  <Check size={18} className="text-white stroke-[3]" />
+                </div>
+              )}
+              {pt.kind === 'undo' && (
+                <div className="w-7 h-7 rounded-full bg-slate-900/85 border border-rose-300/60 flex items-center justify-center shadow-md">
+                  <RotateCcw size={14} className="text-rose-300 stroke-[2.5]" />
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Centered Floating Glossy Micro-Toast */}
+      <AnimatePresence>
+        {feedback && (
+          <motion.div
+            key={feedback.id}
+            initial={{ opacity: 0, scale: 0.82, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -12 }}
+            transition={{ type: 'spring', damping: 24, stiffness: 360 }}
+            className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[10060] px-4.5 py-2.5 rounded-full backdrop-blur-md border text-[13px] font-extrabold shadow-[0_12px_32px_rgba(15,23,42,0.42)] whitespace-nowrap pointer-events-none flex items-center gap-2 ${
+              feedback.kind === 'heart'
+                ? 'bg-gradient-to-r from-[#0F172A]/92 via-[#1E1020]/92 to-[#0F172A]/92 border-rose-400/45 text-white'
+                : feedback.kind === 'sparkle'
+                ? 'bg-slate-950/90 border-amber-300/50 text-amber-200'
+                : feedback.kind === 'accept'
+                ? 'bg-emerald-950/92 border-emerald-400/55 text-emerald-100'
+                : feedback.kind === 'undo'
+                ? 'bg-slate-950/90 border-rose-300/40 text-rose-100'
+                : 'bg-slate-950/88 border-white/20 text-white'
+            }`}
+          >
+            {feedback.kind === 'heart' && <Heart size={15} className="fill-[#F43F5E] text-[#F43F5E] shrink-0" />}
+            {feedback.kind === 'sparkle' && <Bookmark size={14} className="fill-amber-400 text-amber-300 shrink-0" />}
+            {feedback.kind === 'accept' && <Check size={15} className="text-emerald-400 stroke-[3] shrink-0" />}
+            {feedback.kind === 'undo' && <RotateCcw size={14} className="text-rose-300 stroke-[2.5] shrink-0" />}
+            <span>{feedback.message}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+
+  if (!req) return feedbackOverlay;
 
   const { title, subtitle, confirmLabel = 'Confirm', cancelLabel = 'Cancel', icon = 'warning' } = req.opts;
   const IconComp = icon === 'logout' ? LogOut : icon === 'withdraw' ? HeartOff : AlertTriangle;
 
   return (
-    <AnimatePresence>
+    <>
+      {feedbackOverlay}
+      <AnimatePresence>
       <div
         onClick={() => closeWith(false)}
         className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[2px] sm:p-4"
@@ -154,5 +271,6 @@ export default function ConfirmActionSheetHost() {
         </motion.div>
       </div>
     </AnimatePresence>
+    </>
   );
 }
