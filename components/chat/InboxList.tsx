@@ -659,7 +659,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
 
                     {unread > 0 && !isBlockedByMe && !isBlockedByOther && !isBlocked && (
                       <span className="bg-[#E21E5B] text-white text-[10px] font-bold h-4.5 min-w-[18px] px-1.5 rounded-full flex items-center justify-center shadow-xs shrink-0">
-                        {unread}
+                        {unread > 9 ? '9+' : unread}
                       </span>
                     )}
                   </div>

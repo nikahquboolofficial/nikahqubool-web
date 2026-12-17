@@ -2475,7 +2475,7 @@ export default function ProfileDetailPage() {
 
 
       {/* 🖼️ FULL PHOTO GALLERY MODAL (POPUP WITH COUNTER & ARROWS) */}
-      {showPhotoModal && (
+      {showPhotoModal && !isPhotoHidden && !loading && (
         <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 md:p-6 select-none">
           {/* Top Header: Close Button on Left, Counter on Right */}
           <div className="flex items-center justify-between z-20">
