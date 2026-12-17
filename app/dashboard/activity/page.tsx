@@ -798,13 +798,18 @@ function ActivityContent() {
       const hasRequestedMyPhoto = Boolean(user.hasRequestedMyPhoto || user.HasRequestedMyPhoto);
       const hasRequestedPhoto = Boolean(user.hasRequestedPhoto || user.HasRequestedPhoto);
 
-      if (intStatus === 'accepted') return `You and ${firstName} are connected`;
+      const photoReqSt = String(user.photoRequestStatus || user.PhotoRequestStatus || user.galleryRequestStatus || '').toUpperCase();
+      const isPhotoUnlocked = photoReqSt === 'ACCEPTED' || photoReqSt === 'SENTACCEPTED' || photoReqSt === 'APPROVED' || Boolean(user.isPhotoReqAccepted);
+
+      // Match headline strictly to `lastActivityType` so it ALWAYS aligns with the real `interactionDate` timestamp
       if (lastType === 'INTEREST') {
+        if (intStatus === 'accepted') return `You and ${firstName} are connected`;
         if (isRec) return `${firstName} sent you a proposal`;
         if (isSent) return `You sent ${firstName} a proposal`;
         return `Proposal activity with ${firstName}`;
       }
-      if (lastType === 'PHOTO_REQUEST') {
+      if (lastType === 'PHOTO_REQUEST' || lastType === 'GALLERY_REQUEST') {
+        if (isPhotoUnlocked) return `Photo access unlocked with ${firstName}`;
         if (hasRequestedMyPhoto) return `${firstName} requested your photos`;
         if (hasRequestedPhoto) return `You requested ${firstName}'s photos`;
         return `Photo request with ${firstName}`;
@@ -818,9 +823,10 @@ function ActivityContent() {
         if (hasVisitedMe) return `${firstName} viewed your profile`;
         return `You viewed ${firstName}'s profile`;
       }
-      if (lastType === 'CONTACT_VIEW') {
+      if (lastType === 'CONTACT_VIEW' || lastType === 'CONTACT') {
         return `Contact activity with ${firstName}`;
       }
+      if (intStatus === 'accepted') return `You and ${firstName} are connected`;
       if (isRec) return `${firstName} sent you a proposal`;
       if (isSent) return `You sent ${firstName} a proposal`;
       if (hasRequestedMyPhoto) return `${firstName} requested your photos`;
@@ -1185,8 +1191,8 @@ function ActivityContent() {
                 const profession = user.profession || user.Profession || user.education || user.Education || 'Professional';
                 const photoUrl = getOptimizedImageUrl(user.photoUrl || user.PhotoUrl, uId, user.gender || user.Gender);
                 const rawPrivacy = String(user.photoPrivacy || user.PhotoPrivacy || 'All Members').toLowerCase().replace(/\s+/g, '');
-                const rawPhotoReqStatus = String(user.photoRequestStatus || user.PhotoRequestStatus || '').trim().toUpperCase();
-                const isPhotoApproved = rawPhotoReqStatus === 'ACCEPTED' || rawPhotoReqStatus === 'SENTACCEPTED' || rawPhotoReqStatus === 'APPROVED';
+                const rawPhotoReqStatus = String(user.photoRequestStatus || user.PhotoRequestStatus || user.galleryRequestStatus || user.GalleryRequestStatus || '').trim().toUpperCase();
+                const isPhotoApproved = rawPhotoReqStatus === 'ACCEPTED' || rawPhotoReqStatus === 'SENTACCEPTED' || rawPhotoReqStatus === 'APPROVED' || Boolean(user.isPhotoReqAccepted ?? user.IsPhotoReqAccepted);
                 const isViewerPaid = getClientSubscriptionStatus().isPaid || Boolean(user.isCurrentUserPaid ?? user.IsCurrentUserPaid);
                 const isPhotoHidden = !isPhotoApproved && (
                   Boolean(user.isPhotoHidden ?? user.IsPhotoHidden) ||

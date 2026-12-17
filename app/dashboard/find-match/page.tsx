@@ -268,6 +268,7 @@ export default function FindMatchPage() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [isUserPaid, setIsUserPaid] = useState(false);
+  const [unlockedPhotoIds, setUnlockedPhotoIds] = useState<Set<number>>(new Set());
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeFeatureName, setUpgradeFeatureName] = useState("Advanced Filters");
 
@@ -339,13 +340,25 @@ export default function FindMatchPage() {
       const token = getToken();
       if (!token) return;
       try {
-        const res = await fetchProfileDetailsApi(0, token);
-        if (res.success && res.data) {
-          const p = res.data.profile || res.data.Profile || res.data;
+        const [profRes, unlockedRes] = await Promise.all([
+          fetchProfileDetailsApi(0, token),
+          fetchDashboardApi('gallery-requests-accepted', 1, token),
+        ]);
+        if (profRes.success && profRes.data) {
+          const p = profRes.data.profile || profRes.data.Profile || profRes.data;
           const g = p?.gender || p?.Gender;
           if (g && (String(g).toLowerCase() === 'male' || String(g).toLowerCase() === 'female')) {
             setCurrentUserGender(String(g).toLowerCase() === 'female' ? 'Female' : 'Male');
           }
+        }
+        const unlockedList = Array.isArray(unlockedRes?.data) ? unlockedRes.data : [];
+        if (unlockedList.length > 0) {
+          const ids = new Set<number>();
+          for (const item of unlockedList) {
+            const id = Number(item?.userId ?? item?.UserId ?? item?.id ?? 0);
+            if (id > 0) ids.add(id);
+          }
+          setUnlockedPhotoIds(ids);
         }
       } catch {}
     };
@@ -1543,6 +1556,19 @@ export default function FindMatchPage() {
                   rawIntStatus === 'SentPending' || rawIntStatus === 'Sent' || rawIntStatus === 'SENT'
                 );
                 const isShortlisted = Boolean(user.isShortlisted || user.IsShortlisted);
+                const rawPrivacy = String(user.photoPrivacy || user.PhotoPrivacy || 'All Members').toLowerCase().replace(/\s+/g, '');
+                const rawPhotoReqStatus = String(user.photoRequestStatus || user.PhotoRequestStatus || user.galleryRequestStatus || user.GalleryRequestStatus || '').trim().toUpperCase();
+                const isPhotoApproved = unlockedPhotoIds.has(uId) || rawPhotoReqStatus === 'ACCEPTED' || rawPhotoReqStatus === 'SENTACCEPTED' || rawPhotoReqStatus === 'APPROVED' || Boolean(user.isPhotoReqAccepted ?? user.IsPhotoReqAccepted);
+                const viewerIsPaid = isUserPaid || getClientSubscriptionStatus().isPaid;
+                const isPhotoHidden = !isPhotoApproved && (
+                  Boolean(user.isPhotoHidden ?? user.IsPhotoHidden) ||
+                  rawPrivacy.includes('approve') ||
+                  rawPrivacy.includes('request') ||
+                  rawPrivacy.includes('private') ||
+                  rawPrivacy.includes('protect') ||
+                  rawPrivacy.includes('hidden') ||
+                  ((rawPrivacy.includes('premium') || rawPrivacy.includes('vip')) && !viewerIsPaid)
+                );
 
                 return (
                   <div
@@ -1553,7 +1579,7 @@ export default function FindMatchPage() {
                       src={photoUrl}
                       alt={name}
                       onClick={() => openProfileDetail(user)}
-                      className="w-full h-full object-cover object-top cursor-pointer group-hover:scale-[1.03] transition-transform duration-500"
+                      className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${isPhotoHidden ? 'blur-[14px] scale-105' : 'group-hover:scale-[1.03]'}`}
                       onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
                     />
 
