@@ -1530,28 +1530,6 @@ export default function ProfileDetailPage() {
             {/* 📋 PROFILE SECTIONS STACK */}
             <div className="space-y-4 px-3.5 pt-4 pb-28 md:px-0 md:pt-0 lg:pb-6">
 
-          {/* 🛡️ IDEA 2: TRUST & VERIFICATION STRIP */}
-          <div className="bg-gradient-to-r from-[#F0FDF4] via-white to-[#FFFBEB] border border-emerald-100 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_2px_10px_rgba(16,185,129,0.05)]">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 whitespace-nowrap">
-              <span className="w-[18px] h-[18px] rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center shrink-0">
-                <Check size={11} strokeWidth={3} />
-              </span>
-              <span>Mobile Verified</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 whitespace-nowrap">
-              <span className="w-[18px] h-[18px] rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center shrink-0">
-                <Check size={11} strokeWidth={3} />
-              </span>
-              <span>{isVerified ? 'ID Verified' : 'Photo Verified'}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 whitespace-nowrap">
-              <span className="w-[18px] h-[18px] rounded-full bg-amber-100 text-amber-600 inline-flex items-center justify-center shrink-0">
-                <Sparkles size={10} />
-              </span>
-              <span>{isOnline ? 'Online Now' : 'Active Profile'}</span>
-            </span>
-          </div>
-
           {/* 1. 👤 BASIC DETAILS */}
           <section id="section-basic" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
             <div className="flex items-center gap-2">
@@ -2463,39 +2441,31 @@ export default function ProfileDetailPage() {
                 <MessageCircle size={23} className="fill-white stroke-none" />
               </motion.button>
 
-              {/* 3. Proposal / Cancel / Connected */}
-              {isConnected ? (
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={handleInitiateChat}
-                  className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border border-emerald-300/50 flex items-center justify-center shadow-[0_8px_22px_rgba(16,185,129,0.45)] cursor-pointer transition-all"
-                  aria-label="Connected"
-                >
-                  <Check size={24} strokeWidth={3} />
-                </motion.button>
-              ) : isInterestSent ? (
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
-                  disabled={actionLoading}
-                  className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-slate-950/85 hover:bg-slate-900 text-rose-300 border border-rose-300/70 flex items-center justify-center shadow-[0_8px_22px_rgba(15,23,42,0.28)] cursor-pointer transition-all"
-                  aria-label="Cancel proposal"
-                >
-                  <RotateCcw size={21} className="stroke-[2.2]" />
-                </motion.button>
-              ) : (
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={(e) => handleInteraction(e, 'INTEREST', 'PENDING')}
-                  disabled={actionLoading}
-                  className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border border-rose-300/50 flex items-center justify-center shadow-[0_8px_24px_rgba(244,63,94,0.48)] cursor-pointer transition-all"
-                  aria-label="Send Proposal"
-                >
-                  <Heart size={24} className="fill-white stroke-none" />
-                </motion.button>
+              {/* 3. Proposal / Cancel (Hidden when Connected — only Save & Say Salam shown!) */}
+              {!isConnected && (
+                isInterestSent ? (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88 }}
+                    onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
+                    disabled={actionLoading}
+                    className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-slate-950/85 hover:bg-slate-900 text-rose-300 border border-rose-300/70 flex items-center justify-center shadow-[0_8px_22px_rgba(15,23,42,0.28)] cursor-pointer transition-all"
+                    aria-label="Cancel proposal"
+                  >
+                    <RotateCcw size={21} className="stroke-[2.2]" />
+                  </motion.button>
+                ) : (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88 }}
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'PENDING')}
+                    disabled={actionLoading}
+                    className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border border-rose-300/50 flex items-center justify-center shadow-[0_8px_24px_rgba(244,63,94,0.48)] cursor-pointer transition-all"
+                    aria-label="Send Proposal"
+                  >
+                    <Heart size={24} className="fill-white stroke-none" />
+                  </motion.button>
+                )
               )}
             </>
           )}

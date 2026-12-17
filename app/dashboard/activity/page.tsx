@@ -932,58 +932,46 @@ function ActivityContent() {
         <span className="text-[11px] font-semibold text-white/95 tracking-wide">Say Salam</span>
       </div>
 
-      {/* 3. Proposal / Cancel / Connected (Option B — Royal Velvet) */}
-      {isConnected ? (
-        <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.86 }}
-            onClick={() => startChat(user)}
-            className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-[1.5px] border-emerald-200/70 flex items-center justify-center shadow-[0_10px_24px_rgba(16,185,129,0.52)] cursor-pointer transition-all"
-            aria-label="Connected"
-          >
-            <Check size={25} strokeWidth={3} />
-          </motion.button>
-          <span className="text-[11px] font-extrabold text-emerald-300 tracking-wide">Connected</span>
-        </div>
-      ) : isDeclinedByOther ? (
-        <div className="flex flex-col items-center gap-1.5 min-w-[64px] opacity-65">
-          <div className="w-[58px] h-[58px] rounded-full bg-white/15 text-white/80 border border-white/20 flex items-center justify-center backdrop-blur-md cursor-not-allowed">
-            <Ban size={22} />
+      {/* 3. Proposal / Cancel (Hidden when Connected — only Save & Say Salam shown!) */}
+      {!isConnected && (
+        isDeclinedByOther ? (
+          <div className="flex flex-col items-center gap-1.5 min-w-[64px] opacity-65">
+            <div className="w-[58px] h-[58px] rounded-full bg-white/15 text-white/80 border border-white/20 flex items-center justify-center backdrop-blur-md cursor-not-allowed">
+              <Ban size={22} />
+            </div>
+            <span className="text-[11px] font-semibold text-white/80">Declined</span>
           </div>
-          <span className="text-[11px] font-semibold text-white/80">Declined</span>
-        </div>
-      ) : isInterestSent ? (
-        <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.86 }}
-            onClick={() => handleInteraction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
-            className="w-[58px] h-[58px] rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-300 border-[1.5px] border-rose-300/70 flex items-center justify-center shadow-[0_0_18px_rgba(253,164,175,0.28)] backdrop-blur-md cursor-pointer transition-all"
-            aria-label="Cancel proposal"
-          >
-            <RotateCcw size={21} className="stroke-[2.2]" />
-          </motion.button>
-          <span className="text-[11px] font-bold text-rose-200 tracking-wide">Cancel</span>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.86 }}
-            onClick={() => handleInteraction(uId, 'INTEREST', 'PENDING')}
-            className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border-[1.5px] border-rose-300/55 flex items-center justify-center shadow-[0_10px_26px_rgba(244,63,94,0.54)] cursor-pointer transition-all"
-            aria-label="Proposal"
-          >
-            <Heart size={24} className="fill-white text-white stroke-[0]" />
-          </motion.button>
-          <span className="text-[11px] font-extrabold text-white tracking-wide">
-            {activeSubTab === 'withdrawn' ? 'Resend' : 'Proposal'}
-          </span>
-        </div>
+        ) : isInterestSent ? (
+          <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.86 }}
+              onClick={() => handleInteraction(uId, 'UNDO_INTEREST', 'WITHDRAWN')}
+              className="w-[58px] h-[58px] rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-300 border-[1.5px] border-rose-300/70 flex items-center justify-center shadow-[0_0_18px_rgba(253,164,175,0.28)] backdrop-blur-md cursor-pointer transition-all"
+              aria-label="Cancel proposal"
+            >
+              <RotateCcw size={21} className="stroke-[2.2]" />
+            </motion.button>
+            <span className="text-[11px] font-bold text-rose-200 tracking-wide">Cancel</span>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.86 }}
+              onClick={() => handleInteraction(uId, 'INTEREST', 'PENDING')}
+              className="w-[58px] h-[58px] rounded-full bg-gradient-to-br from-[#F43F5E] to-[#BE123C] hover:brightness-110 text-white border-[1.5px] border-rose-300/55 flex items-center justify-center shadow-[0_10px_26px_rgba(244,63,94,0.54)] cursor-pointer transition-all"
+              aria-label="Proposal"
+            >
+              <Heart size={24} className="fill-white text-white stroke-[0]" />
+            </motion.button>
+            <span className="text-[11px] font-extrabold text-white tracking-wide">
+              {activeSubTab === 'withdrawn' ? 'Resend' : 'Proposal'}
+            </span>
+          </div>
+        )
       )}
     </>
   );
