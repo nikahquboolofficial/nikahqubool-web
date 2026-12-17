@@ -359,17 +359,13 @@ export default function ProfileCard({
                     }`}
                     aria-label={isShortlisted ? "Shortlisted" : "Shortlist"}
                   >
-                    {(actionLoading && actionLoadingType === 'SHORTLIST') ? (
-                      <Loader2 size={21} className="animate-spin text-amber-400" />
-                    ) : (
-                      <Bookmark
-                        size={23}
-                        className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'}
-                      />
-                    )}
+                    <Bookmark
+                      size={23}
+                      className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'}
+                    />
                   </motion.button>
                   <span className={`text-[11px] ${isShortlisted ? 'font-bold text-amber-300' : 'font-semibold text-white/95'}`}>
-                    {(actionLoading && actionLoadingType === 'SHORTLIST') ? 'Processing...' : (isShortlisted ? 'Shortlisted' : 'Shortlist')}
+                    {isShortlisted ? 'Shortlisted' : 'Shortlist'}
                   </span>
                 </div>
 
@@ -403,19 +399,12 @@ export default function ProfileCard({
                           e.stopPropagation();
                           onInteraction(userIdNum, 'UNDO_INTEREST', 'WITHDRAWN');
                         }}
-                        disabled={actionLoading}
                         className="w-[58px] h-[58px] rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/25 flex items-center justify-center shadow-lg backdrop-blur-md cursor-pointer transition-all"
                         aria-label="Undo Interest"
                       >
-                        {(actionLoading && (actionLoadingType === 'INTEREST' || actionLoadingType === 'UNDO_INTEREST')) ? (
-                          <Loader2 size={21} className="animate-spin text-white" />
-                        ) : (
-                          <RotateCcw size={22} className="stroke-[2.2]" />
-                        )}
+                        <RotateCcw size={22} className="stroke-[2.2]" />
                       </motion.button>
-                      <span className="text-[11px] font-semibold text-white/95">
-                        {(actionLoading && (actionLoadingType === 'INTEREST' || actionLoadingType === 'UNDO_INTEREST')) ? 'Processing...' : 'Withdraw'}
-                      </span>
+                      <span className="text-[11px] font-semibold text-white/95">Withdraw</span>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
