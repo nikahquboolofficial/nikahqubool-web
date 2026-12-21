@@ -338,9 +338,9 @@ export default function EditMyProfilePage() {
   // Bio Substate
   const [bioDraft, setBioDraft] = useState('');
 
-  // Location Substate (Country -> State -> City Cascading)
+  // Location Substate (Country -> State -> City Cascading — always real DB IDs from Master/COUNTRIES!)
   const [countriesList, setCountriesList] = useState<MasterOption[]>(() =>
-    ALLOWED_COUNTRIES.map((c, idx) => ({ id: idx + 1, value: c.name }))
+    getCachedMasterOptions('COUNTRIES').filter(c => String(c.value || '').toLowerCase() !== 'pakistan')
   );
   const [countryStates, setCountryStates] = useState<MasterOption[]>([]);
   const [loadingCountryStates, setLoadingCountryStates] = useState(false);

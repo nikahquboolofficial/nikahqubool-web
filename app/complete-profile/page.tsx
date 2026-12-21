@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
-import { fetchMasterDataApi, getCachedMasterOptions, fetchStatesByCountryApi, fetchCitiesApi, updateProfileApi, uploadGalleryPhotoApi, fetchProfileDetailsApi, checkEmailAvailabilityApi, handleSilentSessionExpiry, MasterOption } from '@/lib/api';
+import { fetchMasterDataApi, fetchMasterBundleApi, getCachedMasterOptions, fetchStatesByCountryApi, fetchCitiesApi, updateProfileApi, uploadGalleryPhotoApi, fetchProfileDetailsApi, checkEmailAvailabilityApi, handleSilentSessionExpiry, MasterOption } from '@/lib/api';
 import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
 import { generateHeightLabels, MIN_MALE_AGE, MIN_FEMALE_AGE } from '@/lib/utils/ageHeightRules';
 import { getAuthToken, syncUserProfilePhoto } from '@/lib/auth';
@@ -139,9 +139,9 @@ export default function CompleteProfilePage() {
     }
   }, [router]);
 
-  // Wizard state: 1 to 17 (1 field per slide!)
+  // Wizard state: 1 to 18 (1 field per slide — Country, State, City each on its own page!)
   const [step, setStep] = useState<number>(1);
-  const totalSteps = 17;
+  const totalSteps = 18;
   const [slideDirection, setSlideDirection] = useState<'forward' | 'backward'>('forward');
   const [loading, setLoading] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<string>('');
@@ -166,11 +166,10 @@ export default function CompleteProfilePage() {
     OCCUPATIONS: getCachedMasterOptions('OCCUPATIONS'),
   }));
   const [countries, setCountries] = useState<MasterOption[]>(() =>
-    ALLOWED_COUNTRIES.map((c, i) => ({ id: i + 1, value: c.name }))
+    getCachedMasterOptions('COUNTRIES').filter(c => String(c.value || '').toLowerCase() !== 'pakistan')
   );
   const [countryStates, setCountryStates] = useState<MasterOption[]>([]);
   const [loadingStates, setLoadingStates] = useState(false);
-  const [locationSubStep, setLocationSubStep] = useState<'country' | 'state'>('country');
   const [cities, setCities] = useState<MasterOption[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
   const [legalDeclared, setLegalDeclared] = useState(true);
@@ -408,12 +407,18 @@ export default function CompleteProfilePage() {
         if (!formData.countryId) {
           return { valid: false, error: 'Please select a country first.' };
         }
+        return { valid: true };
+
+      case 12:
+        if (!formData.countryId) {
+          return { valid: false, error: 'Please select a country first.' };
+        }
         if (!formData.stateId) {
           return { valid: false, error: 'Please select your state.' };
         }
         return { valid: true };
 
-      case 12:
+      case 13:
         if (!formData.countryId) {
           return { valid: false, error: 'Please select a country and state first.' };
         }
@@ -425,31 +430,31 @@ export default function CompleteProfilePage() {
         }
         return { valid: true };
 
-      case 13:
+      case 14:
         if (!formData.educationId) {
           return { valid: false, error: 'Please select your Highest Qualification.' };
         }
         return { valid: true };
 
-      case 14:
+      case 15:
         if (!formData.employmentSectorId) {
           return { valid: false, error: 'Please select your Employment Sector.' };
         }
         return { valid: true };
 
-      case 15:
+      case 16:
         if (!formData.occupationId) {
           return { valid: false, error: 'Please select your Occupation.' };
         }
         return { valid: true };
 
-      case 16:
+      case 17:
         if (!formData.income) {
           return { valid: false, error: 'Please select your Annual Income.' };
         }
         return { valid: true };
 
-      case 17:
+      case 18:
         if (!photoSlots[0]) {
           return { valid: false, error: 'Please upload at least your Main profile photo.' };
         }
@@ -592,25 +597,21 @@ export default function CompleteProfilePage() {
       }
     } catch (e) {}
 
-    // Load master options
-    const masterTypes = [
-      'COUNTRIES', 'PROFILE_CREATED_FOR', 'PHOTO_PRIVACY',
-      'MARITAL_STATUS', 'RELIGIONS', 'SECTS', 'MASLAKS', 'CASTES',
-      'EDUCATIONS', 'EMPLOYMENT_SECTORS', 'OCCUPATIONS', 'INCOME_RANGES'
-    ];
-
-    Promise.all(masterTypes.map(t => fetchMasterDataApi(t).then(res => ({ type: t, data: res }))))
-      .then(results => {
-        const newMasters: { [key: string]: MasterOption[] } = {};
-        results.forEach(r => {
-          if (r.type === 'COUNTRIES' && r.data && r.data.length > 0) {
-            const clean = r.data.filter(c => String(c.value || '').toLowerCase() !== 'pakistan');
-            if (clean.length > 0) setCountries(clean);
-          } else if (r.data && r.data.length > 0) {
-            newMasters[r.type] = r.data;
-          }
-        });
-        setMasterData(prev => ({ ...prev, ...newMasters }));
+    // Load all master options in 1 single 24h-cached bundle call (Shaadi.com style!)
+    fetchMasterBundleApi()
+      .then(async (bundle) => {
+        if (bundle && Object.keys(bundle).length > 0) {
+          setMasterData(prev => ({ ...prev, ...bundle }));
+          const rawCountries = (bundle.COUNTRIES && bundle.COUNTRIES.length > 0)
+            ? bundle.COUNTRIES
+            : await fetchMasterDataApi('COUNTRIES').catch(() => []);
+          const clean = rawCountries.filter(c => String(c.value || '').toLowerCase() !== 'pakistan');
+          if (clean.length > 0) setCountries(clean);
+        } else {
+          const rawCountries = await fetchMasterDataApi('COUNTRIES').catch(() => []);
+          const clean = rawCountries.filter(c => String(c.value || '').toLowerCase() !== 'pakistan');
+          if (clean.length > 0) setCountries(clean);
+        }
       })
       .catch(() => {});
   }, [router]);
@@ -1658,63 +1659,26 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 11: COUNTRY -> STATE CASCADING (WITH SEARCH & AUTO-ADVANCE)
+                SLIDE 11: COUNTRY (SEPARATE PAGE WITH SEARCH & AUTO-ADVANCE)
                 ========================================================= */}
             {step === 11 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Location Details</span>
                   <h2 className="text-base sm:text-lg font-bold text-slate-800">
-                    {locationSubStep === 'country'
-                      ? 'Which country do you live in?'
-                      : `Which state in ${formData.countryText || 'your country'}?`}
+                    Which country do you live in?
                   </h2>
                   <p className="text-[11px] text-slate-500 font-normal">
-                    {locationSubStep === 'country'
-                      ? 'Search or select your country of residence'
-                      : 'Search or select your residential state'}
+                    Search or select your country of residence
                   </p>
                 </div>
 
-                {/* Cascading Step Tabs (Country -> State) */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => { setSearchQuery(''); setLocationSubStep('country'); }}
-                    className={`flex-1 py-2 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer truncate ${
-                      locationSubStep === 'country'
-                        ? 'border-[#e21e5b] bg-rose-50 text-[#e21e5b]'
-                        : 'border-slate-200 bg-white text-slate-600'
-                    }`}
-                  >
-                    1. {formData.countryText || 'Select Country'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!formData.countryId) {
-                        toast.error('Please select a country first.');
-                        return;
-                      }
-                      setSearchQuery('');
-                      setLocationSubStep('state');
-                    }}
-                    className={`flex-1 py-2 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer truncate ${
-                      locationSubStep === 'state'
-                        ? 'border-[#e21e5b] bg-rose-50 text-[#e21e5b]'
-                        : 'border-slate-200 bg-white text-slate-600'
-                    }`}
-                  >
-                    2. {formData.stateText || 'Select State'}
-                  </button>
-                </div>
-
-                {/* Search Bar */}
+                {/* Country Search Bar */}
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
-                    placeholder={locationSubStep === 'country' ? 'Search country...' : 'Search state...'}
+                    placeholder="Search country..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-[#e21e5b]"
@@ -1730,8 +1694,17 @@ export default function CompleteProfilePage() {
                   )}
                 </div>
 
-                <div className="max-h-[48vh] overflow-y-auto space-y-1.5 pr-1 no-scrollbar pt-1">
-                  {locationSubStep === 'country' ? (
+                <div className="max-h-[52vh] overflow-y-auto space-y-1.5 pr-1 no-scrollbar pt-1">
+                  {countries.length === 0 ? (
+                    <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+                      <Loader2 size={24} className="animate-spin text-[#e21e5b]" />
+                      <p className="text-xs font-bold">Loading countries...</p>
+                    </div>
+                  ) : filteredCountries.length === 0 ? (
+                    <div className="py-12 text-center text-slate-400 space-y-1">
+                      <p className="text-xs font-bold">No countries found.</p>
+                    </div>
+                  ) : (
                     filteredCountries.map((cnt) => {
                       const isSelected = String(formData.countryId) === String(cnt.id);
                       return (
@@ -1741,15 +1714,13 @@ export default function CompleteProfilePage() {
                           onClick={() => {
                             setFormData(prev => ({
                               ...prev,
-                              countryId: cnt.id,
-                              countryText: cnt.value,
                               stateId: '',
                               stateText: '',
                               cityId: '',
                               cityText: '',
                             }));
                             setSearchQuery('');
-                            setLocationSubStep('state');
+                            handleAutoAdvance('countryId', cnt.id, 'countryText', cnt.value);
                           }}
                           className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-all active:scale-[0.99] cursor-pointer ${
                             isSelected
@@ -1769,7 +1740,49 @@ export default function CompleteProfilePage() {
                         </button>
                       );
                     })
-                  ) : loadingStates ? (
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* =========================================================
+                SLIDE 12: STATE (SEPARATE PAGE WITH SEARCH & AUTO-ADVANCE)
+                ========================================================= */}
+            {step === 12 && (
+              <div className="space-y-3">
+                <div className="text-left space-y-0.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Location Details</span>
+                  <h2 className="text-base sm:text-lg font-bold text-slate-800">
+                    Which state in {formData.countryText || 'your country'}?
+                  </h2>
+                  <p className="text-[11px] text-slate-500 font-normal">
+                    Search or select your residential state
+                  </p>
+                </div>
+
+                {/* State Search Bar */}
+                <div className="relative">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search state..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-[#e21e5b]"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-[52vh] overflow-y-auto space-y-1.5 pr-1 no-scrollbar pt-1">
+                  {loadingStates ? (
                     <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
                       <Loader2 size={24} className="animate-spin text-[#e21e5b]" />
                       <p className="text-xs font-bold">Loading states...</p>
@@ -1777,7 +1790,7 @@ export default function CompleteProfilePage() {
                   ) : filteredStates.length === 0 ? (
                     <div className="py-12 text-center text-slate-400 space-y-1">
                       <p className="text-xs font-bold">No states found.</p>
-                      <p className="text-[11px] text-slate-400">Try searching or select another country.</p>
+                      <p className="text-[11px] text-slate-400">Try searching or go back to select another country.</p>
                     </div>
                   ) : (
                     filteredStates.map((st) => {
@@ -1788,6 +1801,7 @@ export default function CompleteProfilePage() {
                           type="button"
                           onClick={() => {
                             setFormData(prev => ({ ...prev, cityId: '', cityText: '' }));
+                            setSearchQuery('');
                             handleAutoAdvance('stateId', st.id, 'stateText', st.value);
                           }}
                           className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-all active:scale-[0.99] cursor-pointer ${
@@ -1814,9 +1828,9 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 12: CITY (SEPARATE PAGE WITH SEARCH & AUTO-ADVANCE)
+                SLIDE 13: CITY (SEPARATE PAGE WITH SEARCH & AUTO-ADVANCE)
                 ========================================================= */}
-            {step === 12 && (
+            {step === 13 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Location Details</span>
@@ -1890,9 +1904,9 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 13: EDUCATION LEVEL (AUTO-ADVANCE)
+                SLIDE 14: EDUCATION LEVEL (AUTO-ADVANCE)
                 ========================================================= */}
-            {step === 13 && (
+            {step === 14 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Education</span>
@@ -1930,9 +1944,9 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 14: EMPLOYMENT SECTOR (AUTO-ADVANCE)
+                SLIDE 15: EMPLOYMENT SECTOR (AUTO-ADVANCE)
                 ========================================================= */}
-            {step === 14 && (
+            {step === 15 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Career</span>
@@ -1970,9 +1984,9 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 15: PROFESSION / OCCUPATION (AUTO-ADVANCE)
+                SLIDE 16: PROFESSION / OCCUPATION (AUTO-ADVANCE)
                 ========================================================= */}
-            {step === 15 && (
+            {step === 16 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Career</span>
@@ -2010,9 +2024,9 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 16: ANNUAL INCOME (AUTO-ADVANCE)
+                SLIDE 17: ANNUAL INCOME (AUTO-ADVANCE)
                 ========================================================= */}
-            {step === 16 && (
+            {step === 17 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Financials</span>
@@ -2050,9 +2064,9 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 17: 4-SLOT PHOTO GRID, GUIDELINES, PRIVACY & SUBMIT
+                SLIDE 18: 4-SLOT PHOTO GRID, GUIDELINES, PRIVACY & SUBMIT
                 ========================================================= */}
-            {step === 17 && (
+            {step === 18 && (
               <div className="space-y-4">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Final Step • Profile Photos (Optional)</span>

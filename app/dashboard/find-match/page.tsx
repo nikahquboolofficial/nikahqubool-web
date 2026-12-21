@@ -12,8 +12,8 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
 import { 
-  searchMatchesApi, handleInteractionApiCall, fetchMasterDataApi, 
-  fetchStatesByCountriesApi, fetchCitiesByStatesApi, getCachedMasterValues, fetchDashboardApi, fetchProfileDetailsApi 
+  searchMatchesApi, handleInteractionApiCall, fetchMasterDataApi, fetchMasterBundleApi,
+  fetchStatesByCountriesApi, fetchCitiesByStatesApi, getCachedMasterValues, getCachedMasterOptions, fetchDashboardApi, fetchProfileDetailsApi 
 } from '@/lib/api';
 import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
 import { getAuthToken } from '@/lib/auth';
@@ -292,7 +292,9 @@ export default function FindMatchPage() {
   });
 
   const [countriesMaster, setCountriesMaster] = useState<{ id: number; name: string }[]>(() =>
-    ALLOWED_COUNTRIES.map((c, idx) => ({ id: idx + 1, name: c.name }))
+    getCachedMasterOptions('COUNTRIES')
+      .map(c => ({ id: Number(c.id || 0), name: String(c.value || '').trim() }))
+      .filter(c => c.id > 0 && c.name && c.name.toLowerCase() !== 'pakistan')
   );
   const [availableStates, setAvailableStates] = useState<{ id: number; value: string }[]>([]);
   const [loadingStates, setLoadingStates] = useState(false);
@@ -382,19 +384,20 @@ export default function FindMatchPage() {
     });
   }, [targetMinAge]);
 
-  // 2. Fetch Master Data from Backend
+  // 2. Fetch Master Data from 24h Single-Call Bundle (0ms cached!)
   useEffect(() => {
     const loadMasters = async () => {
       try {
-        const [marital, sects, castes, tongues, countries, educations, occupations] = await Promise.all([
-          fetchMasterDataApi('MARITAL_STATUS').catch(() => []),
-          fetchMasterDataApi('SECTS').catch(() => []),
-          fetchMasterDataApi('CASTES').catch(() => []),
-          fetchMasterDataApi('MOTHER_TONGUES').catch(() => []),
-          fetchMasterDataApi('COUNTRIES').catch(() => []),
-          fetchMasterDataApi('EDUCATIONS').catch(() => []),
-          fetchMasterDataApi('EMPLOYMENT_SECTORS').catch(() => [])
-        ]);
+        const bundle = await fetchMasterBundleApi();
+        const marital = bundle.MARITAL_STATUS || [];
+        const sects = bundle.SECTS || [];
+        const castes = bundle.CASTES || [];
+        const tongues = bundle.MOTHER_TONGUES || [];
+        const countries = (bundle.COUNTRIES && bundle.COUNTRIES.length > 0)
+          ? bundle.COUNTRIES
+          : await fetchMasterDataApi('COUNTRIES').catch(() => []);
+        const educations = bundle.EDUCATIONS || [];
+        const occupations = bundle.EMPLOYMENT_SECTORS || [];
 
         const extractVals = (list: any[]) => {
           if (Array.isArray(list) && list.length > 0) {

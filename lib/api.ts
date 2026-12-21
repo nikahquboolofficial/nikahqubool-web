@@ -2002,47 +2002,79 @@ export const fetchCountriesApi = async () => {
   }
 };
 
+const statesByCountryMemCache: Record<string, MasterOption[]> = {};
+const citiesByStatesMemCache: Record<string, MasterOption[]> = {};
+
 export const fetchStatesByCountryApi = async (countryId: number) => {
+  const cid = Number(countryId);
+  if (!cid || cid <= 0) return { success: true, data: [] };
+  const key = `c_${cid}`;
+  if (statesByCountryMemCache[key] && statesByCountryMemCache[key].length > 0) {
+    return { success: true, data: statesByCountryMemCache[key] };
+  }
   try {
-    const res = await fetch(`${API_BASE_URL}/Master/STATES?parentId=${encodeURIComponent(countryId)}`, { cache: 'force-cache' });
+    const res = await fetchWithTimeout(`${API_BASE_URL}/Master/STATES?parentId=${encodeURIComponent(cid)}`, { method: 'GET' }, 15000);
+    if (!res.ok) return { success: false, data: [] };
     const json = await res.json();
-    return { success: Boolean(json?.success ?? json?.Success), data: Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [] };
+    const raw = Array.isArray(json) ? json : (Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : []);
+    const list: MasterOption[] = raw
+      .map((r: any) => ({
+        id: Number(r.id ?? r.Id ?? 0),
+        value: String(r.value ?? r.Value ?? r.stateName ?? r.StateName ?? r.state_name ?? '').trim(),
+      }))
+      .filter((o: any) => o.id > 0 && o.value);
+    if (list.length > 0) statesByCountryMemCache[key] = list;
+    return { success: Boolean(json?.success ?? json?.Success ?? true), data: list };
   } catch {
     return { success: false, data: [] };
   }
 };
 
 export const fetchStatesByCountriesApi = async (countryIds: number[]): Promise<MasterOption[]> => {
-  const clean = Array.from(new Set(countryIds.filter((id) => Number(id) > 0)));
+  const clean = Array.from(new Set(countryIds.map(Number).filter((id) => id > 0))).sort((a, b) => a - b);
   if (clean.length === 0) return [];
+  const key = `m_${clean.join('_')}`;
+  if (statesByCountryMemCache[key] && statesByCountryMemCache[key].length > 0) {
+    return statesByCountryMemCache[key];
+  }
   try {
-    const res = await fetch(`${API_BASE_URL}/Master/states-by-countries?countryIds=${encodeURIComponent(clean.join(','))}`, { cache: 'force-cache' });
+    const res = await fetchWithTimeout(`${API_BASE_URL}/Master/states-by-countries?countryIds=${encodeURIComponent(clean.join(','))}`, { method: 'GET' }, 15000);
+    if (!res.ok) return [];
     const json = await res.json();
-    const raw = Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [];
-    return raw.map((r: any) => ({
+    const raw = Array.isArray(json) ? json : (Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : []);
+    const list = raw.map((r: any) => ({
       id: Number(r.id ?? r.Id ?? 0),
-      value: String(r.value ?? r.Value ?? r.stateName ?? r.StateName ?? '').trim(),
-      countryId: Number(r.countryId ?? r.CountryId ?? 0),
-      countryName: String(r.countryName ?? r.CountryName ?? '').trim(),
+      value: String(r.value ?? r.Value ?? r.stateName ?? r.StateName ?? r.state_name ?? '').trim(),
+      countryId: Number(r.countryId ?? r.CountryId ?? r.country_id ?? 0),
+      countryName: String(r.countryName ?? r.CountryName ?? r.country_name ?? '').trim(),
     })).filter((o: any) => o.id > 0 && o.value);
+    if (list.length > 0) statesByCountryMemCache[key] = list;
+    return list;
   } catch {
     return [];
   }
 };
 
 export const fetchCitiesByStatesApi = async (stateIds: number[]): Promise<MasterOption[]> => {
-  const clean = Array.from(new Set(stateIds.filter((id) => Number(id) > 0)));
+  const clean = Array.from(new Set(stateIds.map(Number).filter((id) => id > 0))).sort((a, b) => a - b);
   if (clean.length === 0) return [];
+  const key = `s_${clean.join('_')}`;
+  if (citiesByStatesMemCache[key] && citiesByStatesMemCache[key].length > 0) {
+    return citiesByStatesMemCache[key];
+  }
   try {
-    const res = await fetch(`${API_BASE_URL}/Master/cities-by-states?stateIds=${encodeURIComponent(clean.join(','))}`, { cache: 'force-cache' });
+    const res = await fetchWithTimeout(`${API_BASE_URL}/Master/cities-by-states?stateIds=${encodeURIComponent(clean.join(','))}`, { method: 'GET' }, 15000);
+    if (!res.ok) return [];
     const json = await res.json();
-    const raw = Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [];
-    return raw.map((r: any) => ({
+    const raw = Array.isArray(json) ? json : (Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : []);
+    const list = raw.map((r: any) => ({
       id: Number(r.id ?? r.Id ?? 0),
-      value: String(r.value ?? r.Value ?? r.cityName ?? r.CityName ?? '').trim(),
-      stateId: Number(r.stateId ?? r.StateId ?? 0),
-      stateName: String(r.stateName ?? r.StateName ?? '').trim(),
+      value: String(r.value ?? r.Value ?? r.cityName ?? r.CityName ?? r.city_name ?? '').trim(),
+      stateId: Number(r.stateId ?? r.StateId ?? r.state_id ?? 0),
+      stateName: String(r.stateName ?? r.StateName ?? r.state_name ?? '').trim(),
     })).filter((o: any) => o.id > 0 && o.value);
+    if (list.length > 0) citiesByStatesMemCache[key] = list;
+    return list;
   } catch {
     return [];
   }
