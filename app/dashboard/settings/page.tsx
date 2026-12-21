@@ -2176,16 +2176,6 @@ function SettingsContent() {
                   );
                 })}
               </div>
-
-              <button
-                type="button"
-                onClick={handleSavePartnerPreferences}
-                disabled={savingPref}
-                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 transition"
-              >
-                {savingPref ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                <span>Save Partner Criteria</span>
-              </button>
             </motion.div>
           )}
 
@@ -2592,10 +2582,15 @@ function SettingsContent() {
               <div className="pt-3 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setActiveSheet(null)}
-                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] transition cursor-pointer"
+                  disabled={savingPref}
+                  onClick={async () => {
+                    await handleSavePartnerPreferences();
+                    setActiveSheet(null);
+                  }}
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  Done
+                  {savingPref ? <Loader2 size={16} className="animate-spin" /> : null}
+                  <span>{savingPref ? 'Saving...' : 'Done'}</span>
                 </button>
               </div>
             </motion.div>

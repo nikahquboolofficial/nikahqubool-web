@@ -136,19 +136,31 @@ let masterBundleFetchPromise: Promise<{ [key: string]: MasterOption[] }> | null 
 const MASTER_BUNDLE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export const fetchMasterBundleApi = async (forceFresh: boolean = false): Promise<{ [key: string]: MasterOption[] }> => {
-  // 1. 0ms RAM cache hit
-  if (!forceFresh && masterBundleMemoryCache && Object.keys(masterBundleMemoryCache).length > 5) {
+  // 1. 0ms RAM cache hit (only if COUNTRIES is actually populated!)
+  if (
+    !forceFresh &&
+    masterBundleMemoryCache &&
+    Object.keys(masterBundleMemoryCache).length > 5 &&
+    Array.isArray(masterBundleMemoryCache.COUNTRIES) &&
+    masterBundleMemoryCache.COUNTRIES.length > 50
+  ) {
     return masterBundleMemoryCache;
   }
 
-  // 2. 0ms localStorage 24h cache hit (zero API calls for 24h, Shaadi.com style!)
+  // 2. 0ms localStorage 24h cache hit (v2 key busts any old pre-international cache!)
   if (!forceFresh && typeof window !== "undefined") {
     try {
-      const savedTs = Number(localStorage.getItem('nq_master_bundle_v1_time') || 0);
-      const savedRaw = localStorage.getItem('nq_master_bundle_v1');
+      const savedTs = Number(localStorage.getItem('nq_master_bundle_v2_time') || 0);
+      const savedRaw = localStorage.getItem('nq_master_bundle_v2');
       if (savedRaw && savedTs > 0 && Date.now() - savedTs < MASTER_BUNDLE_TTL_MS) {
         const parsed = JSON.parse(savedRaw);
-        if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 5) {
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          Object.keys(parsed).length > 5 &&
+          Array.isArray(parsed.COUNTRIES) &&
+          parsed.COUNTRIES.length > 50
+        ) {
           masterBundleMemoryCache = parsed;
           Object.entries(parsed).forEach(([k, v]) => {
             if (Array.isArray(v) && v.length > 0) masterCategoryCache[`cache_master_${k}`] = v as MasterOption[];
@@ -166,37 +178,66 @@ export const fetchMasterBundleApi = async (forceFresh: boolean = false): Promise
     const result: { [key: string]: MasterOption[] } = {};
     try {
       const res = await fetchWithTimeout(`${API_BASE_URL}/Master/bundle`, { method: "GET" }, 20000);
-      if (!res.ok) return result;
-      const json = await res.json();
-      const rawBundle = json?.data || json?.Data || {};
-      if (rawBundle && typeof rawBundle === "object") {
-        const now = Date.now();
-        Object.entries(rawBundle).forEach(([rawKey, rawList]) => {
-          if (!Array.isArray(rawList) || rawList.length === 0) return;
-          const typeKey = rawKey.toUpperCase();
-          const list: MasterOption[] = rawList.map((item: any) => ({
-            id: item.id ?? item.Id ?? item.masterId ?? item.value ?? item.Value,
-            value: item.value ?? item.Value ?? item.name ?? item.Name ?? item.text ?? item.Text ?? String(item.id || item.Id || ''),
-          }));
-          result[typeKey] = list;
-          const cacheKey = `cache_master_${typeKey}`;
-          masterCategoryCache[cacheKey] = list;
-          if (typeof window !== "undefined") {
-            try {
-              sessionStorage.setItem(cacheKey, JSON.stringify(list));
-              localStorage.setItem(cacheKey, JSON.stringify(list));
-              localStorage.setItem(`cache_master_${typeKey}_time`, String(now));
-            } catch {}
+      if (res.ok) {
+        const json = await res.json();
+        const rawBundle = json?.data || json?.Data || {};
+        if (rawBundle && typeof rawBundle === "object") {
+          const now = Date.now();
+          Object.entries(rawBundle).forEach(([rawKey, rawList]) => {
+            if (!Array.isArray(rawList) || rawList.length === 0) return;
+            const typeKey = rawKey.toUpperCase();
+            const list: MasterOption[] = rawList.map((item: any) => ({
+              id: item.id ?? item.Id ?? item.masterId ?? item.value ?? item.Value,
+              value: item.value ?? item.Value ?? item.name ?? item.Name ?? item.text ?? item.Text ?? String(item.id || item.Id || ''),
+            }));
+            result[typeKey] = list;
+            const cacheKey = `cache_master_${typeKey}`;
+            masterCategoryCache[cacheKey] = list;
+            if (typeof window !== "undefined") {
+              try {
+                sessionStorage.setItem(cacheKey, JSON.stringify(list));
+                localStorage.setItem(cacheKey, JSON.stringify(list));
+                localStorage.setItem(`cache_master_${typeKey}_time`, String(now));
+              } catch {}
+            }
+          });
+        }
+      }
+
+      // 🛡️ Guarantee COUNTRIES is ALWAYS populated (direct fallback to /Master/COUNTRIES if missing from bundle)
+      if (!Array.isArray(result.COUNTRIES) || result.COUNTRIES.length < 50) {
+        const cRes = await fetchWithTimeout(`${API_BASE_URL}/Master/COUNTRIES`, { method: "GET" }, 15000);
+        if (cRes.ok) {
+          const cJson = await cRes.json();
+          const cRaw = Array.isArray(cJson) ? cJson : (cJson?.data || cJson?.Data || []);
+          if (Array.isArray(cRaw) && cRaw.length > 0) {
+            const cList: MasterOption[] = cRaw
+              .map((item: any) => ({
+                id: Number(item.id ?? item.Id ?? 0),
+                value: String(item.value ?? item.Value ?? item.name ?? item.Name ?? item.countryName ?? item.CountryName ?? '').trim(),
+              }))
+              .filter((c: any) => c.id > 0 && c.value && c.value.toLowerCase() !== 'pakistan');
+            if (cList.length > 0) {
+              result.COUNTRIES = cList;
+              masterCategoryCache['cache_master_COUNTRIES'] = cList;
+              if (typeof window !== "undefined") {
+                try {
+                  localStorage.setItem('cache_master_COUNTRIES', JSON.stringify(cList));
+                  localStorage.setItem('cache_master_COUNTRIES_time', String(Date.now()));
+                } catch {}
+              }
+            }
           }
-        });
-        if (Object.keys(result).length > 5) {
-          masterBundleMemoryCache = result;
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem('nq_master_bundle_v1', JSON.stringify(result));
-              localStorage.setItem('nq_master_bundle_v1_time', String(now));
-            } catch {}
-          }
+        }
+      }
+
+      if (Object.keys(result).length > 5 && Array.isArray(result.COUNTRIES) && result.COUNTRIES.length > 50) {
+        masterBundleMemoryCache = result;
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem('nq_master_bundle_v2', JSON.stringify(result));
+            localStorage.setItem('nq_master_bundle_v2_time', String(Date.now()));
+          } catch {}
         }
       }
     } catch {}
