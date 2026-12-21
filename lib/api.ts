@@ -118,6 +118,9 @@ export const fetchWithTimeout = async (url: string, options: RequestInit = {}, t
         await new Promise((r) => setTimeout(r, attempt * 650));
         continue;
       }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("network:slow"));
+      }
       throw err;
     } finally {
       clearTimeout(timer);
@@ -127,37 +130,82 @@ export const fetchWithTimeout = async (url: string, options: RequestInit = {}, t
   throw lastError || new Error("Network request failed");
 };
 
-// 🚀 Single-Call Master Bundle Fetcher (Replaces 30+ parallel dropdown calls with 1 RAM-cached request!)
-export const fetchMasterBundleApi = async (): Promise<{ [key: string]: MasterOption[] }> => {
-  const result: { [key: string]: MasterOption[] } = {};
-  try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/Master/bundle`, { method: "GET" }, 20000);
-    if (!res.ok) return result;
-    const json = await res.json();
-    const rawBundle = json?.data || json?.Data || {};
-    if (rawBundle && typeof rawBundle === "object") {
-      const now = Date.now();
-      Object.entries(rawBundle).forEach(([rawKey, rawList]) => {
-        if (!Array.isArray(rawList) || rawList.length === 0) return;
-        const typeKey = rawKey.toUpperCase();
-        const list: MasterOption[] = rawList.map((item: any) => ({
-          id: item.id ?? item.Id ?? item.masterId ?? item.value ?? item.Value,
-          value: item.value ?? item.Value ?? item.name ?? item.Name ?? item.text ?? item.Text ?? String(item.id || item.Id || ''),
-        }));
-        result[typeKey] = list;
-        const cacheKey = `cache_master_${typeKey}`;
-        masterCategoryCache[cacheKey] = list;
-        if (typeof window !== "undefined") {
-          try {
-            sessionStorage.setItem(cacheKey, JSON.stringify(list));
-            localStorage.setItem(cacheKey, JSON.stringify(list));
-            localStorage.setItem(`cache_master_${typeKey}_time`, String(now));
-          } catch {}
+// 🚀 Single-Call Master Bundle Fetcher with 24h RAM + localStorage Cache & In-Flight Deduplication
+let masterBundleMemoryCache: { [key: string]: MasterOption[] } | null = null;
+let masterBundleFetchPromise: Promise<{ [key: string]: MasterOption[] }> | null = null;
+const MASTER_BUNDLE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+export const fetchMasterBundleApi = async (forceFresh: boolean = false): Promise<{ [key: string]: MasterOption[] }> => {
+  // 1. 0ms RAM cache hit
+  if (!forceFresh && masterBundleMemoryCache && Object.keys(masterBundleMemoryCache).length > 5) {
+    return masterBundleMemoryCache;
+  }
+
+  // 2. 0ms localStorage 24h cache hit (zero API calls for 24h, Shaadi.com style!)
+  if (!forceFresh && typeof window !== "undefined") {
+    try {
+      const savedTs = Number(localStorage.getItem('nq_master_bundle_v1_time') || 0);
+      const savedRaw = localStorage.getItem('nq_master_bundle_v1');
+      if (savedRaw && savedTs > 0 && Date.now() - savedTs < MASTER_BUNDLE_TTL_MS) {
+        const parsed = JSON.parse(savedRaw);
+        if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 5) {
+          masterBundleMemoryCache = parsed;
+          Object.entries(parsed).forEach(([k, v]) => {
+            if (Array.isArray(v) && v.length > 0) masterCategoryCache[`cache_master_${k}`] = v as MasterOption[];
+          });
+          return parsed;
         }
-      });
-    }
-  } catch {}
-  return result;
+      }
+    } catch {}
+  }
+
+  // 3. Deduplicate concurrent calls
+  if (masterBundleFetchPromise) return masterBundleFetchPromise;
+
+  masterBundleFetchPromise = (async () => {
+    const result: { [key: string]: MasterOption[] } = {};
+    try {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/Master/bundle`, { method: "GET" }, 20000);
+      if (!res.ok) return result;
+      const json = await res.json();
+      const rawBundle = json?.data || json?.Data || {};
+      if (rawBundle && typeof rawBundle === "object") {
+        const now = Date.now();
+        Object.entries(rawBundle).forEach(([rawKey, rawList]) => {
+          if (!Array.isArray(rawList) || rawList.length === 0) return;
+          const typeKey = rawKey.toUpperCase();
+          const list: MasterOption[] = rawList.map((item: any) => ({
+            id: item.id ?? item.Id ?? item.masterId ?? item.value ?? item.Value,
+            value: item.value ?? item.Value ?? item.name ?? item.Name ?? item.text ?? item.Text ?? String(item.id || item.Id || ''),
+          }));
+          result[typeKey] = list;
+          const cacheKey = `cache_master_${typeKey}`;
+          masterCategoryCache[cacheKey] = list;
+          if (typeof window !== "undefined") {
+            try {
+              sessionStorage.setItem(cacheKey, JSON.stringify(list));
+              localStorage.setItem(cacheKey, JSON.stringify(list));
+              localStorage.setItem(`cache_master_${typeKey}_time`, String(now));
+            } catch {}
+          }
+        });
+        if (Object.keys(result).length > 5) {
+          masterBundleMemoryCache = result;
+          if (typeof window !== "undefined") {
+            try {
+              localStorage.setItem('nq_master_bundle_v1', JSON.stringify(result));
+              localStorage.setItem('nq_master_bundle_v1_time', String(now));
+            } catch {}
+          }
+        }
+      }
+    } catch {}
+    return result;
+  })().finally(() => {
+    masterBundleFetchPromise = null;
+  });
+
+  return masterBundleFetchPromise;
 };
 
 const getOwnProfileCacheKey = (token?: string | null) => {
@@ -583,7 +631,14 @@ export const fetchDashboardApi = async (activeTab: string, pageNumber: number, t
       handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
-    if (!res.ok) return { success: false, message: `Server error (${res.status})` };
+    if (!res.ok) {
+      let errMsg = `Server error (${res.status})`;
+      try {
+        const errBody = await res.json();
+        errMsg = sanitizeErrorMessage(errBody?.message || errBody?.Message || errMsg);
+      } catch {}
+      return { success: false, message: errMsg };
+    }
 
     const data = await res.json();
     return { success: true, data: data?.data || data };
@@ -608,7 +663,14 @@ export const fetchNotificationsListApi = async (token: string | null | undefined
       handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
-    if (!res.ok) return { success: false, message: `Server error (${res.status})` };
+    if (!res.ok) {
+      let errMsg = `Server error (${res.status})`;
+      try {
+        const errBody = await res.json();
+        errMsg = sanitizeErrorMessage(errBody?.message || errBody?.Message || errMsg);
+      } catch {}
+      return { success: false, message: errMsg };
+    }
     const json = await res.json();
     const d = json.data || json.Data || {};
     return {
@@ -637,7 +699,14 @@ export const fetchNotificationCountsApi = async (token: string | null | undefine
       handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
-    if (!res.ok) return { success: false, message: `Server error (${res.status})` };
+    if (!res.ok) {
+      let errMsg = `Server error (${res.status})`;
+      try {
+        const errBody = await res.json();
+        errMsg = sanitizeErrorMessage(errBody?.message || errBody?.Message || errMsg);
+      } catch {}
+      return { success: false, message: errMsg };
+    }
 
     const data = await res.json();
     return { success: true, data: data?.data || data };
@@ -863,7 +932,14 @@ export const fetchProfileDetailsApi = async (targetUserId: number, token: string
       handleSilentSessionExpiry(token);
       return { success: false, isUnauthorized: true, message: "" };
     }
-    if (!res.ok) return { success: false, message: `Server error (${res.status})` };
+    if (!res.ok) {
+      let errMsg = `Server error (${res.status})`;
+      try {
+        const errBody = await res.json();
+        errMsg = sanitizeErrorMessage(errBody?.message || errBody?.Message || errMsg);
+      } catch {}
+      return { success: false, message: errMsg };
+    }
 
     const data = await res.json();
     const payload = data?.data || data;
