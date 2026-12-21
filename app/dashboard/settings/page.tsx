@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   fetchMasterDataApi,
+  fetchStatesByCountryApi,
   fetchCitiesApi,
   savePartnerPreferencesApi,
   fetchProfileDetailsApi,
@@ -268,6 +269,7 @@ function SettingsContent() {
     casteIds: [],
     languageIds: [],
     sectIds: [],
+    countryId: 0,
     stateId: 0,
     cityId: 0,
     incomeLabel: 'Any Income',
@@ -487,6 +489,7 @@ function SettingsContent() {
         'EDUCATIONS',
         'OCCUPATIONS',
         'CASTES',
+        'COUNTRIES',
         'STATES',
         'PHOTO_PRIVACY',
       ];
@@ -522,7 +525,17 @@ function SettingsContent() {
                   .map((s) => s.trim())
                   .filter(Boolean);
               };
+              const firstCountryId = Number(pref.preferredCountryID || pref.preferredCountry || 0);
               const firstStateId = Number(pref.preferredStateID || pref.preferredState || 0);
+              if (firstCountryId > 0) {
+                fetchStatesByCountryApi(firstCountryId).then((stRes) => {
+                  const list = Array.isArray(stRes?.data) ? stRes.data.map((s: any) => ({
+                    id: Number(s.id ?? s.Id ?? 0),
+                    value: String(s.value ?? s.Value ?? s.stateName ?? '').trim(),
+                  })).filter((s: MasterOption) => Number(s.id) > 0 && s.value) : [];
+                  if (isMounted) setMasterData((prev) => ({ ...prev, STATES: list }));
+                });
+              }
               if (firstStateId > 0) {
                 fetchCitiesApi(firstStateId).then((cities) => {
                   if (isMounted) setMasterData((prev) => ({ ...prev, CITIES: cities }));
@@ -546,6 +559,7 @@ function SettingsContent() {
                     : fallbackSect > 0 && pref.preferredSect
                       ? [fallbackSect]
                       : [],
+                countryId: firstCountryId,
                 stateId: firstStateId,
                 cityId: Number(pref.preferredCityID || pref.preferredCity || 0),
                 incomeLabel: pref.incomeLabel || 'Any Income',
@@ -564,12 +578,31 @@ function SettingsContent() {
     };
   }, [activeTab, getToken]);
 
+  // Fetch States when Country changes
+  useEffect(() => {
+    if (prefData.countryId > 0) {
+      fetchStatesByCountryApi(prefData.countryId).then((stRes) => {
+        const list = Array.isArray(stRes?.data)
+          ? stRes.data.map((s: any) => ({
+              id: Number(s.id ?? s.Id ?? 0),
+              value: String(s.value ?? s.Value ?? s.stateName ?? '').trim(),
+            })).filter((s: MasterOption) => Number(s.id) > 0 && s.value)
+          : [];
+        setMasterData((prev) => ({ ...prev, STATES: list }));
+      });
+    } else {
+      setMasterData((prev) => ({ ...prev, STATES: [], CITIES: [] }));
+    }
+  }, [prefData.countryId]);
+
   // Fetch Cities when State changes
   useEffect(() => {
     if (prefData.stateId > 0) {
       fetchCitiesApi(prefData.stateId).then((cities) =>
         setMasterData((prev) => ({ ...prev, CITIES: cities }))
       );
+    } else {
+      setMasterData((prev) => ({ ...prev, CITIES: [] }));
     }
   }, [prefData.stateId]);
 
@@ -906,12 +939,20 @@ function SettingsContent() {
       }
       case 'height':
         return `${prefData.minHeight || '4.5'} - ${prefData.maxHeight || '6.5'} ft`;
+      case 'country': {
+        if (!prefData.countryId) return 'Any Country';
+        const cnt = (masterData.COUNTRIES || []).find((x) => Number(x.id) === Number(prefData.countryId));
+        return cnt ? cnt.value : 'Any Country';
+      }
       case 'state': {
+        if (!prefData.countryId) return 'Select a country first';
         if (!prefData.stateId) return 'Any State';
         const s = (masterData.STATES || []).find((x) => Number(x.id) === Number(prefData.stateId));
         return s ? s.value : 'Any State';
       }
       case 'city': {
+        if (!prefData.countryId) return 'Select a country and state first';
+        if (!prefData.stateId) return 'Select a state first';
         if (!prefData.cityId) return 'Any City';
         const c = (masterData.CITIES || []).find((x) => Number(x.id) === Number(prefData.cityId));
         return c ? c.value : 'Any City';
@@ -960,6 +1001,7 @@ function SettingsContent() {
       minHeight: parseFloat(prefData.minHeight || '4.0'),
       maxHeight: parseFloat(prefData.maxHeight || '7.0'),
       preferredSect: cleanArr(prefData.sectIds) || '',
+      preferredCountryID: prefData.countryId ? String(prefData.countryId) : '',
       preferredStateID: prefData.stateId ? String(prefData.stateId) : '',
       preferredCityID: prefData.cityId ? String(prefData.cityId) : '',
       preferredEducation: cleanArr(prefData.educationIds) || '',
@@ -991,6 +1033,7 @@ function SettingsContent() {
     { id: 'sect', label: 'Sect' },
     { id: 'caste', label: 'Community / Caste' },
     { id: 'height', label: 'Height Range' },
+    { id: 'country', label: 'Country' },
     { id: 'state', label: 'State' },
     { id: 'city', label: 'City' },
     { id: 'namaz', label: 'Namaz Practice' },
@@ -1177,6 +1220,63 @@ function SettingsContent() {
         return renderMultiSelectSheet('sectIds', masterData.SECTS || [], false);
       case 'caste':
         return renderMultiSelectSheet('casteIds', masterData.CASTES || [], true);
+      case 'country': {
+        const filteredCountries = (masterData.COUNTRIES || [])
+          .filter((c) => String(c.value || '').toLowerCase() !== 'pakistan')
+          .filter((c) => c.value.toLowerCase().includes(sheetSearch.toLowerCase().trim()));
+        return (
+          <div className="space-y-3">
+            <div className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={sheetSearch}
+                onChange={(e) => setSheetSearch(e.target.value)}
+                placeholder="Search country..."
+                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#d91b5c]"
+              />
+            </div>
+            <div className="space-y-0.5 divide-y divide-slate-100 max-h-[48vh] overflow-y-auto px-1">
+              <div
+                onClick={() => {
+                  updatePrefField('countryId', 0);
+                  updatePrefField('stateId', 0);
+                  updatePrefField('cityId', 0);
+                }}
+                className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
+              >
+                <span className={`text-sm ${!prefData.countryId ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
+                  Any Country / Open to All
+                </span>
+                <div className={`w-5 h-5 rounded-md flex items-center justify-center ${!prefData.countryId ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
+                  {!prefData.countryId && <Check size={14} strokeWidth={3} />}
+                </div>
+              </div>
+              {filteredCountries.map((c) => {
+                const isSelected = Number(prefData.countryId) === Number(c.id);
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => {
+                      updatePrefField('countryId', Number(c.id));
+                      updatePrefField('stateId', 0);
+                      updatePrefField('cityId', 0);
+                    }}
+                    className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
+                  >
+                    <span className={`text-sm ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
+                      {c.value}
+                    </span>
+                    <div className={`w-5 h-5 rounded-md flex items-center justify-center ${isSelected ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
+                      {isSelected && <Check size={14} strokeWidth={3} />}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
       case 'state': {
         const filteredStates = (masterData.STATES || []).filter((s) =>
           s.value.toLowerCase().includes(sheetSearch.toLowerCase().trim())
@@ -1493,19 +1593,8 @@ function SettingsContent() {
                   {
                     icon: SlidersHorizontal,
                     title: 'Ideal Partner Criteria',
-                    sub: 'Age, sect, education & city preferences',
+                    sub: 'Age, sect, education & location preferences',
                     action: () => setActiveTab('preferences'),
-                  },
-                  {
-                    icon: Phone,
-                    title: 'Update Mobile Number',
-                    sub: currentPhone ? `Registered: ${currentPhone}` : 'Change your login mobile via OTP',
-                    action: () => {
-                      setOtpSentStage(false);
-                      setNewMobileInput('');
-                      setMobileOtpInput('');
-                      setActiveTab('change-phone');
-                    },
                   },
                   {
                     icon: ShieldCheck,
@@ -2045,6 +2134,18 @@ function SettingsContent() {
                     <div
                       key={row.id}
                       onClick={() => {
+                        if (row.id === 'state' && !prefData.countryId) {
+                          toast.info('Please select a country first.', { id: 'nq-toast' });
+                          return;
+                        }
+                        if (row.id === 'city' && !prefData.countryId) {
+                          toast.info('Please select a country and state first.', { id: 'nq-toast' });
+                          return;
+                        }
+                        if (row.id === 'city' && !prefData.stateId) {
+                          toast.info('Please select a state first.', { id: 'nq-toast' });
+                          return;
+                        }
                         setSheetSearch('');
                         setActiveSheet(row.id);
                       }}

@@ -1609,11 +1609,6 @@ export default function EditMyProfilePage() {
   };
 
   const handleSaveMultiSelect = () => {
-    if (multiSelectItems.length === 0) {
-      toast.error(`Please select at least 1 ${multiSelectTitle || 'item'}. You cannot leave it empty.`, { id: 'nq-toast' });
-      return;
-    }
-
     if (openedFromWizard === 'lifestyleWizard') {
       if (multiSelectKey === 'LanguagesKnown') {
         setLifestyleWizardData(prev => ({ ...prev, languages: multiSelectItems }));
@@ -2973,16 +2968,15 @@ export default function EditMyProfilePage() {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
             <div 
-              onClick={openChangeMobileSheet}
-              className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
+              className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
             >
               <div>
                 <span className="text-[13px] font-bold text-slate-900 block">Phone Number</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MobileNumber ? `+91 ${formData.MobileNumber}` : "Add Mobile Number"}</span>
+                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MobileNumber || "Not Provided"}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-[#d91b5c]">Change via OTP</span>
-                <ChevronRight size={16} className="text-slate-400" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
+                <Info size={12} className="text-slate-400" />
+                <span>You can not edit this</span>
               </div>
             </div>
 
