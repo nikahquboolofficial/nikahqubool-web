@@ -15,6 +15,8 @@ import {
   fetchMasterBundleApi,
   getCachedOwnProfile,
   fetchStatesByCountryApi,
+  fetchStatesByCountriesApi,
+  fetchCitiesByStatesApi,
   fetchCitiesApi,
   savePartnerPreferencesApi,
   fetchProfileDetailsApi,
@@ -271,9 +273,9 @@ function SettingsContent() {
     casteIds: [],
     languageIds: [],
     sectIds: [],
-    countryId: 0,
-    stateId: 0,
-    cityId: 0,
+    countryIds: [] as number[],
+    stateIds: [] as number[],
+    cityIds: [] as number[],
     incomeLabel: 'Any Income',
     namazHabits: [],
     hijabOrBeard: [],
@@ -503,24 +505,21 @@ function SettingsContent() {
           .map((s) => s.trim())
           .filter(Boolean);
       };
-      const firstCountryId = Number(pref.preferredCountryID || pref.preferredCountry || 0);
-      const firstStateId = Number(pref.preferredStateID || pref.preferredState || 0);
-      if (firstCountryId > 0) {
-        fetchStatesByCountryApi(firstCountryId).then((stRes) => {
-          const list = Array.isArray(stRes?.data) ? stRes.data.map((s: any) => ({
-            id: Number(s.id ?? s.Id ?? 0),
-            value: String(s.value ?? s.Value ?? s.stateName ?? '').trim(),
-          })).filter((s: MasterOption) => Number(s.id) > 0 && s.value) : [];
+      const parsedCountryIds = parseList(pref.preferredCountryID || pref.preferredCountry);
+      const parsedStateIds = parseList(pref.preferredStateID || pref.preferredState);
+      const parsedCityIds = parseList(pref.preferredCityID || pref.preferredCity);
+      if (parsedCountryIds.length > 0) {
+        fetchStatesByCountriesApi(parsedCountryIds).then((list) => {
           if (isMounted) setMasterData((prev) => ({ ...prev, STATES: list }));
         }).catch(() => {});
       }
-      if (firstStateId > 0) {
-        fetchCitiesApi(firstStateId).then((cities) => {
+      if (parsedStateIds.length > 0) {
+        fetchCitiesByStatesApi(parsedStateIds).then((cities) => {
           if (isMounted) setMasterData((prev) => ({ ...prev, CITIES: cities }));
         }).catch(() => {});
       }
       const parsedSectList = parseList(pref.preferredSect);
-      const fallbackSect = Number(pref.preferredSect || 1);
+      const fallbackSect = Number(pref.preferredSect || 0);
       setPrefData({
         minAge: pref.minAge || 18,
         maxAge: pref.maxAge || 60,
@@ -533,13 +532,13 @@ function SettingsContent() {
         languageIds: parseList(pref.preferredMotherTongue),
         sectIds:
           parsedSectList.length > 0
-            ? parsedSectList
+            ? [parsedSectList[0]]
             : fallbackSect > 0 && pref.preferredSect
               ? [fallbackSect]
               : [],
-        countryId: firstCountryId,
-        stateId: firstStateId,
-        cityId: Number(pref.preferredCityID || pref.preferredCity || 0),
+        countryIds: parsedCountryIds,
+        stateIds: parsedStateIds,
+        cityIds: parsedCityIds,
         incomeLabel: pref.incomeLabel || 'Any Income',
         namazHabits: parseStringList(pref.preferredNamazHabit || pref.namazHabit),
         hijabOrBeard: parseStringList(pref.preferredHijabOrBeard || pref.hijabOrBeard),
@@ -587,33 +586,47 @@ function SettingsContent() {
     };
   }, [activeTab, getToken]);
 
-  // Fetch States when Country changes
+  // Fetch States dynamically for ALL selected Countries (Multi-select cascading!)
   useEffect(() => {
-    if (prefData.countryId > 0) {
-      fetchStatesByCountryApi(prefData.countryId).then((stRes) => {
-        const list = Array.isArray(stRes?.data)
-          ? stRes.data.map((s: any) => ({
-              id: Number(s.id ?? s.Id ?? 0),
-              value: String(s.value ?? s.Value ?? s.stateName ?? '').trim(),
-            })).filter((s: MasterOption) => Number(s.id) > 0 && s.value)
-          : [];
+    const cIds: number[] = Array.isArray(prefData.countryIds) ? prefData.countryIds.map(Number).filter((n: number) => n > 0) : [];
+    if (cIds.length > 0) {
+      fetchStatesByCountriesApi(cIds).then((list) => {
         setMasterData((prev) => ({ ...prev, STATES: list }));
+        const validSet = new Set(list.map((s) => Number(s.id)));
+        setPrefData((prev: any) => {
+          const curStates: number[] = Array.isArray(prev.stateIds) ? prev.stateIds : [];
+          const pruned = curStates.filter((id) => validSet.has(Number(id)));
+          return pruned.length === curStates.length ? prev : { ...prev, stateIds: pruned };
+        });
       });
     } else {
       setMasterData((prev) => ({ ...prev, STATES: [], CITIES: [] }));
-    }
-  }, [prefData.countryId]);
-
-  // Fetch Cities when State changes
-  useEffect(() => {
-    if (prefData.stateId > 0) {
-      fetchCitiesApi(prefData.stateId).then((cities) =>
-        setMasterData((prev) => ({ ...prev, CITIES: cities }))
+      setPrefData((prev: any) =>
+        (prev.stateIds?.length || prev.cityIds?.length)
+          ? { ...prev, stateIds: [], cityIds: [] }
+          : prev
       );
+    }
+  }, [JSON.stringify(prefData.countryIds)]);
+
+  // Fetch Cities dynamically for ALL selected States (Multi-select cascading!)
+  useEffect(() => {
+    const sIds: number[] = Array.isArray(prefData.stateIds) ? prefData.stateIds.map(Number).filter((n: number) => n > 0) : [];
+    if (sIds.length > 0) {
+      fetchCitiesByStatesApi(sIds).then((cities) => {
+        setMasterData((prev) => ({ ...prev, CITIES: cities }));
+        const validSet = new Set(cities.map((c) => Number(c.id)));
+        setPrefData((prev: any) => {
+          const curCities: number[] = Array.isArray(prev.cityIds) ? prev.cityIds : [];
+          const pruned = curCities.filter((id) => validSet.has(Number(id)));
+          return pruned.length === curCities.length ? prev : { ...prev, cityIds: pruned };
+        });
+      });
     } else {
       setMasterData((prev) => ({ ...prev, CITIES: [] }));
+      setPrefData((prev: any) => (prev.cityIds?.length ? { ...prev, cityIds: [] } : prev));
     }
-  }, [prefData.stateId]);
+  }, [JSON.stringify(prefData.stateIds)]);
 
   // Load Restricted (Blocked) Members when Privacy hub or Blocked view is open
   useEffect(() => {
@@ -949,22 +962,37 @@ function SettingsContent() {
       case 'height':
         return `${prefData.minHeight || '4.5'} - ${prefData.maxHeight || '6.5'} ft`;
       case 'country': {
-        if (!prefData.countryId) return 'Any Country';
-        const cnt = (masterData.COUNTRIES || []).find((x) => Number(x.id) === Number(prefData.countryId));
-        return cnt ? cnt.value : 'Any Country';
+        const ids: number[] = prefData.countryIds || [];
+        if (ids.length === 0) return 'Any Country';
+        const names = (masterData.COUNTRIES || [])
+          .filter((x) => ids.some((id) => Number(id) === Number(x.id)))
+          .map((x) => x.value);
+        if (names.length === 0) return `${ids.length} selected`;
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'state': {
-        if (!prefData.countryId) return 'Select a country first';
-        if (!prefData.stateId) return 'Any State';
-        const s = (masterData.STATES || []).find((x) => Number(x.id) === Number(prefData.stateId));
-        return s ? s.value : 'Any State';
+        const cIds: number[] = prefData.countryIds || [];
+        if (cIds.length === 0) return 'Select a country first';
+        const ids: number[] = prefData.stateIds || [];
+        if (ids.length === 0) return 'Any State';
+        const names = (masterData.STATES || [])
+          .filter((x) => ids.some((id) => Number(id) === Number(x.id)))
+          .map((x) => x.value);
+        if (names.length === 0) return `${ids.length} selected`;
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'city': {
-        if (!prefData.countryId) return 'Select a country and state first';
-        if (!prefData.stateId) return 'Select a state first';
-        if (!prefData.cityId) return 'Any City';
-        const c = (masterData.CITIES || []).find((x) => Number(x.id) === Number(prefData.cityId));
-        return c ? c.value : 'Any City';
+        const cIds: number[] = prefData.countryIds || [];
+        const sIds: number[] = prefData.stateIds || [];
+        if (cIds.length === 0) return 'Select a country and state first';
+        if (sIds.length === 0) return 'Select a state first';
+        const ids: number[] = prefData.cityIds || [];
+        if (ids.length === 0) return 'Any City';
+        const names = (masterData.CITIES || [])
+          .filter((x) => ids.some((id) => Number(id) === Number(x.id)))
+          .map((x) => x.value);
+        if (names.length === 0) return `${ids.length} selected`;
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'namaz': {
         const list = prefData.namazHabits || [];
@@ -1010,9 +1038,9 @@ function SettingsContent() {
       minHeight: parseFloat(prefData.minHeight || '4.0'),
       maxHeight: parseFloat(prefData.maxHeight || '7.0'),
       preferredSect: cleanArr(prefData.sectIds) || '',
-      preferredCountryID: prefData.countryId ? String(prefData.countryId) : '',
-      preferredStateID: prefData.stateId ? String(prefData.stateId) : '',
-      preferredCityID: prefData.cityId ? String(prefData.cityId) : '',
+      preferredCountryID: cleanArr(prefData.countryIds) || '',
+      preferredStateID: cleanArr(prefData.stateIds) || '',
+      preferredCityID: cleanArr(prefData.cityIds) || '',
       preferredEducation: cleanArr(prefData.educationIds) || '',
       preferredOccupation: cleanArr(prefData.occupationIds) || '',
       minAnnualIncome: 0,
@@ -1223,171 +1251,49 @@ function SettingsContent() {
         return renderMultiSelectSheet('occupationIds', masterData.OCCUPATIONS || [], true);
       case 'motherTongue':
         return renderMultiSelectSheet('languageIds', masterData.MOTHER_TONGUES || [], true);
-      case 'sect':
-        return renderMultiSelectSheet('sectIds', masterData.SECTS || [], false);
+      case 'sect': {
+        const currentSectId = Number((prefData.sectIds && prefData.sectIds[0]) || 0);
+        return (
+          <div className="space-y-0.5 divide-y divide-slate-100 max-h-[48vh] overflow-y-auto px-1">
+            <div
+              onClick={() => updatePrefField('sectIds', [])}
+              className="flex items-center justify-between py-3.5 px-2 cursor-pointer hover:bg-slate-50 rounded-xl transition"
+            >
+              <span className={`text-sm ${!currentSectId ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
+                Open to all
+              </span>
+              <RadioCircle selected={!currentSectId} />
+            </div>
+            {(masterData.SECTS || []).map((opt) => {
+              const isSelected = currentSectId === Number(opt.id);
+              return (
+                <div
+                  key={opt.id}
+                  onClick={() => updatePrefField('sectIds', [Number(opt.id)])}
+                  className="flex items-center justify-between py-3.5 px-2 cursor-pointer hover:bg-slate-50 rounded-xl transition"
+                >
+                  <span className={`text-sm ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
+                    {opt.value}
+                  </span>
+                  <RadioCircle selected={isSelected} />
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
       case 'caste':
         return renderMultiSelectSheet('casteIds', masterData.CASTES || [], true);
       case 'country': {
-        const filteredCountries = (masterData.COUNTRIES || [])
-          .filter((c) => String(c.value || '').toLowerCase() !== 'pakistan')
-          .filter((c) => c.value.toLowerCase().includes(sheetSearch.toLowerCase().trim()));
-        return (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={sheetSearch}
-                onChange={(e) => setSheetSearch(e.target.value)}
-                placeholder="Search country..."
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#d91b5c]"
-              />
-            </div>
-            <div className="space-y-0.5 divide-y divide-slate-100 max-h-[48vh] overflow-y-auto px-1">
-              <div
-                onClick={() => {
-                  updatePrefField('countryId', 0);
-                  updatePrefField('stateId', 0);
-                  updatePrefField('cityId', 0);
-                }}
-                className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
-              >
-                <span className={`text-sm ${!prefData.countryId ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
-                  Any Country / Open to All
-                </span>
-                <div className={`w-5 h-5 rounded-md flex items-center justify-center ${!prefData.countryId ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
-                  {!prefData.countryId && <Check size={14} strokeWidth={3} />}
-                </div>
-              </div>
-              {filteredCountries.map((c) => {
-                const isSelected = Number(prefData.countryId) === Number(c.id);
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => {
-                      updatePrefField('countryId', Number(c.id));
-                      updatePrefField('stateId', 0);
-                      updatePrefField('cityId', 0);
-                    }}
-                    className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
-                  >
-                    <span className={`text-sm ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
-                      {c.value}
-                    </span>
-                    <div className={`w-5 h-5 rounded-md flex items-center justify-center ${isSelected ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
-                      {isSelected && <Check size={14} strokeWidth={3} />}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+        const allowedCountries = (masterData.COUNTRIES || []).filter(
+          (c) => String(c.value || '').toLowerCase() !== 'pakistan'
         );
+        return renderMultiSelectSheet('countryIds', allowedCountries, true);
       }
-      case 'state': {
-        const filteredStates = (masterData.STATES || []).filter((s) =>
-          s.value.toLowerCase().includes(sheetSearch.toLowerCase().trim())
-        );
-        return (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={sheetSearch}
-                onChange={(e) => setSheetSearch(e.target.value)}
-                placeholder="Search state..."
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#d91b5c]"
-              />
-            </div>
-            <div className="space-y-0.5 divide-y divide-slate-100 max-h-[48vh] overflow-y-auto px-1">
-              <div
-                onClick={() => {
-                  updatePrefField('stateId', 0);
-                  updatePrefField('cityId', 0);
-                }}
-                className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
-              >
-                <span className={`text-sm ${!prefData.stateId ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
-                  Any State / Pan India
-                </span>
-                <div className={`w-5 h-5 rounded-md flex items-center justify-center ${!prefData.stateId ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
-                  {!prefData.stateId && <Check size={14} strokeWidth={3} />}
-                </div>
-              </div>
-              {filteredStates.map((s) => {
-                const isSelected = Number(prefData.stateId) === Number(s.id);
-                return (
-                  <div
-                    key={s.id}
-                    onClick={() => {
-                      updatePrefField('stateId', Number(s.id));
-                      updatePrefField('cityId', 0);
-                    }}
-                    className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
-                  >
-                    <span className={`text-sm ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
-                      {s.value}
-                    </span>
-                    <div className={`w-5 h-5 rounded-md flex items-center justify-center ${isSelected ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
-                      {isSelected && <Check size={14} strokeWidth={3} />}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      }
-      case 'city': {
-        const availableCities = (masterData.CITIES || []).filter((c) =>
-          c.value.toLowerCase().includes(sheetSearch.toLowerCase().trim())
-        );
-        return (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={sheetSearch}
-                onChange={(e) => setSheetSearch(e.target.value)}
-                placeholder="Search city..."
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#d91b5c]"
-              />
-            </div>
-            <div className="space-y-0.5 divide-y divide-slate-100 max-h-[48vh] overflow-y-auto px-1">
-              <div
-                onClick={() => updatePrefField('cityId', 0)}
-                className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
-              >
-                <span className={`text-sm ${!prefData.cityId ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
-                  Any City
-                </span>
-                <div className={`w-5 h-5 rounded-md flex items-center justify-center ${!prefData.cityId ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
-                  {!prefData.cityId && <Check size={14} strokeWidth={3} />}
-                </div>
-              </div>
-              {availableCities.map((c) => {
-                const isSelected = Number(prefData.cityId) === Number(c.id);
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => updatePrefField('cityId', Number(c.id))}
-                    className="flex items-center justify-between py-3 px-2 cursor-pointer hover:bg-slate-50 rounded-xl"
-                  >
-                    <span className={`text-sm ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
-                      {c.value}
-                    </span>
-                    <div className={`w-5 h-5 rounded-md flex items-center justify-center ${isSelected ? 'bg-[#d91b5c] text-white' : 'border-2 border-slate-300'}`}>
-                      {isSelected && <Check size={14} strokeWidth={3} />}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      }
+      case 'state':
+        return renderMultiSelectSheet('stateIds', masterData.STATES || [], true);
+      case 'city':
+        return renderMultiSelectSheet('cityIds', masterData.CITIES || [], true);
       case 'namaz':
         return renderMultiSelectSheet('namazHabits', PREF_NAMAZ_OPTIONS, false);
       case 'hijab':
@@ -2141,15 +2047,15 @@ function SettingsContent() {
                     <div
                       key={row.id}
                       onClick={() => {
-                        if (row.id === 'state' && !prefData.countryId) {
+                        if (row.id === 'state' && !(prefData.countryIds?.length > 0)) {
                           toast.info('Please select a country first.', { id: 'nq-toast' });
                           return;
                         }
-                        if (row.id === 'city' && !prefData.countryId) {
+                        if (row.id === 'city' && !(prefData.countryIds?.length > 0)) {
                           toast.info('Please select a country and state first.', { id: 'nq-toast' });
                           return;
                         }
-                        if (row.id === 'city' && !prefData.stateId) {
+                        if (row.id === 'city' && !(prefData.stateIds?.length > 0)) {
                           toast.info('Please select a state first.', { id: 'nq-toast' });
                           return;
                         }
