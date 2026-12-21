@@ -1025,9 +1025,7 @@ function SettingsContent() {
 
     const res = await savePartnerPreferencesApi(prefPayload, token);
     setSavingPref(false);
-    if (res.success) {
-      toast.success('Ideal partner criteria saved!', { id: 'nq-toast' });
-    } else {
+    if (!res.success) {
       toast.error(res.message || 'Failed to save criteria.', { id: 'nq-toast' });
     }
   };
@@ -2582,15 +2580,13 @@ function SettingsContent() {
               <div className="pt-3 shrink-0">
                 <button
                   type="button"
-                  disabled={savingPref}
-                  onClick={async () => {
-                    await handleSavePartnerPreferences();
+                  onClick={() => {
                     setActiveSheet(null);
+                    handleSavePartnerPreferences();
                   }}
-                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm tracking-wide shadow-md hover:opacity-95 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2"
                 >
-                  {savingPref ? <Loader2 size={16} className="animate-spin" /> : null}
-                  <span>{savingPref ? 'Saving...' : 'Done'}</span>
+                  <span>Done</span>
                 </button>
               </div>
             </motion.div>

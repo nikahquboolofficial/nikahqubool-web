@@ -3856,55 +3856,6 @@ export default function EditMyProfilePage() {
                   </div>
                 </div>
 
-                {/* Cascading Step Tabs (Country -> State -> City) with Guard Prompts */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => { setLocationStep('country'); setLocationSearch(''); }}
-                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold border truncate cursor-pointer ${
-                      locationStep === 'country' ? 'border-[#d91b5c] bg-rose-50 text-[#d91b5c]' : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    1. {countriesList.find(c => Number(c.id) === selectedCountryId)?.value || 'Country'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedCountryId) {
-                        toast.error("Please select a country first.", { id: 'nq-toast' });
-                        return;
-                      }
-                      setLocationStep('state');
-                      setLocationSearch('');
-                    }}
-                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold border truncate cursor-pointer ${
-                      locationStep === 'state' ? 'border-[#d91b5c] bg-rose-50 text-[#d91b5c]' : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    2. {countryStates.find(s => Number(s.id) === selectedStateId)?.value || 'State'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedCountryId) {
-                        toast.error("Please select a country and state first.", { id: 'nq-toast' });
-                        return;
-                      }
-                      if (!selectedStateId) {
-                        toast.error("Please select a state first.", { id: 'nq-toast' });
-                        return;
-                      }
-                      setLocationStep('city');
-                      setLocationSearch('');
-                    }}
-                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold border truncate cursor-pointer ${
-                      locationStep === 'city' ? 'border-[#d91b5c] bg-rose-50 text-[#d91b5c]' : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    3. {stateCities.find(c => Number(c.id) === selectedCityId)?.value || 'City'}
-                  </button>
-                </div>
-
                 {/* 🔍 Search Input */}
                 <div className="relative">
                   <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
@@ -3923,71 +3874,97 @@ export default function EditMyProfilePage() {
                   />
                 </div>
 
-                {/* STEP 1: COUNTRIES LIST */}
+                {/* STEP 1: COUNTRIES LIST (Clean Radio List + Next Button) */}
                 {locationStep === 'country' && (
-                  <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
-                    {countriesList
-                      .filter(c => c.value.toLowerCase().includes(locationSearch.toLowerCase()))
-                      .map(c => {
-                        const isSelected = selectedCountryId === Number(c.id);
-                        return (
-                          <div
-                            key={c.id}
-                            onClick={() => {
-                              setSelectedCountryId(Number(c.id));
-                              setSelectedStateId(0);
-                              setSelectedCityId(0);
-                              setLocationStep('state');
-                              setLocationSearch('');
-                            }}
-                            className="py-3 px-2 flex items-center justify-between cursor-pointer hover:bg-rose-50/60 rounded-xl transition-colors"
-                          >
-                            <span className={`text-xs ${isSelected ? 'font-black text-[#d91b5c]' : 'font-medium text-slate-800'}`}>
-                              {c.value}
-                            </span>
-                            <div className="flex items-center gap-1.5 text-slate-400">
-                              <span className="text-[10px] text-slate-400 font-bold">Select State</span>
-                              <ChevronRight size={15} />
+                  <>
+                    <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
+                      {countriesList
+                        .filter(c => c.value.toLowerCase().includes(locationSearch.toLowerCase()))
+                        .map(c => {
+                          const isSelected = selectedCountryId === Number(c.id);
+                          return (
+                            <div
+                              key={c.id}
+                              onClick={() => {
+                                setSelectedCountryId(Number(c.id));
+                                setSelectedStateId(0);
+                                setSelectedCityId(0);
+                              }}
+                              className="py-3 px-2 flex items-center justify-between cursor-pointer hover:bg-slate-50 rounded-xl transition-colors"
+                            >
+                              <span className={`text-xs ${isSelected ? 'font-black text-[#d91b5c]' : 'font-medium text-slate-800'}`}>
+                                {c.value}
+                              </span>
+                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                                isSelected ? 'border-[#d91b5c]' : 'border-slate-300'
+                              }`}>
+                                {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-[#d91b5c]" />}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                  </div>
+                          );
+                        })}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!selectedCountryId}
+                      onClick={() => {
+                        if (!selectedCountryId) return;
+                        setLocationStep('state');
+                        setLocationSearch('');
+                      }}
+                      className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {selectedCountryId ? "Next: Select State" : "Please select a country"}
+                    </button>
+                  </>
                 )}
 
-                {/* STEP 2: STATES LIST */}
+                {/* STEP 2: STATES LIST (Clean Radio List + Next Button) */}
                 {locationStep === 'state' && (
-                  <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
-                    {loadingCountryStates ? (
-                      <div className="py-10 flex items-center justify-center gap-2 text-slate-400 text-xs">
-                        <Loader2 size={18} className="animate-spin text-[#d91b5c]" /> Loading states...
-                      </div>
-                    ) : countryStates
-                      .filter(s => s.value.toLowerCase().includes(locationSearch.toLowerCase()))
-                      .map(s => {
-                        const isSelected = selectedStateId === Number(s.id);
-                        return (
-                          <div
-                            key={s.id}
-                            onClick={() => {
-                              setSelectedStateId(Number(s.id));
-                              setSelectedCityId(0);
-                              setLocationStep('city');
-                              setLocationSearch('');
-                            }}
-                            className="py-3 px-2 flex items-center justify-between cursor-pointer hover:bg-rose-50/60 rounded-xl transition-colors"
-                          >
-                            <span className={`text-xs ${isSelected ? 'font-black text-[#d91b5c]' : 'font-medium text-slate-800'}`}>
-                              {s.value}
-                            </span>
-                            <div className="flex items-center gap-1.5 text-slate-400">
-                              <span className="text-[10px] text-slate-400 font-bold">Select City</span>
-                              <ChevronRight size={15} />
+                  <>
+                    <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
+                      {loadingCountryStates ? (
+                        <div className="py-10 flex items-center justify-center gap-2 text-slate-400 text-xs">
+                          <Loader2 size={18} className="animate-spin text-[#d91b5c]" /> Loading states...
+                        </div>
+                      ) : countryStates
+                        .filter(s => s.value.toLowerCase().includes(locationSearch.toLowerCase()))
+                        .map(s => {
+                          const isSelected = selectedStateId === Number(s.id);
+                          return (
+                            <div
+                              key={s.id}
+                              onClick={() => {
+                                setSelectedStateId(Number(s.id));
+                                setSelectedCityId(0);
+                              }}
+                              className="py-3 px-2 flex items-center justify-between cursor-pointer hover:bg-slate-50 rounded-xl transition-colors"
+                            >
+                              <span className={`text-xs ${isSelected ? 'font-black text-[#d91b5c]' : 'font-medium text-slate-800'}`}>
+                                {s.value}
+                              </span>
+                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                                isSelected ? 'border-[#d91b5c]' : 'border-slate-300'
+                              }`}>
+                                {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-[#d91b5c]" />}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                  </div>
+                          );
+                        })}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!selectedStateId}
+                      onClick={() => {
+                        if (!selectedStateId) return;
+                        setLocationStep('city');
+                        setLocationSearch('');
+                      }}
+                      className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {selectedStateId ? "Next: Select City" : "Please select a state"}
+                    </button>
+                  </>
                 )}
 
                 {/* STEP 3: CITIES LIST */}
