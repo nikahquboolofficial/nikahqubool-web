@@ -18,6 +18,7 @@ import {
   updateProfileApi, 
   fetchMasterDataApi, 
   getCachedMasterOptions,
+  fetchStatesByCountryApi,
   fetchCitiesApi,
   deleteGalleryPhotoApi,
   uploadGalleryPhotoApi,
@@ -33,6 +34,7 @@ import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { clientValidateSingleFace } from '@/lib/faceDetectionClient';
 import ProfileAvatarLoader from '@/components/ProfileAvatarLoader';
 import { resolveMasterText } from '@/lib/masterResolver';
+import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
 
 // Helper for Height conversions
@@ -192,6 +194,8 @@ export default function EditMyProfilePage() {
     Maslak: 0,
     MotherTongue: 0,
     Location: '',
+    CurrentCountryId: 0,
+    CurrentCountryName: '',
     CurrentStateId: 0,
     CurrentCityId: 0,
     StateName: '',
@@ -211,6 +215,8 @@ export default function EditMyProfilePage() {
     FamilyType: 0,
     FamilyStatus: 0,
     NativeLocation: '',
+    NativePlaceCountryId: 0,
+    NativeCountryName: '',
     NativePlaceStateId: 0,
     NativePlaceCityId: 0,
     FatherName: '',
@@ -327,11 +333,17 @@ export default function EditMyProfilePage() {
   // Bio Substate
   const [bioDraft, setBioDraft] = useState('');
 
-  // Location Substate
-  const [selectedStateId, setSelectedStateId] = useState<number>(14);
-  const [selectedCityId, setSelectedCityId] = useState<number>(1);
+  // Location Substate (Country -> State -> City Cascading)
+  const [countriesList, setCountriesList] = useState<MasterOption[]>(() =>
+    ALLOWED_COUNTRIES.map((c, idx) => ({ id: idx + 1, value: c.name }))
+  );
+  const [countryStates, setCountryStates] = useState<MasterOption[]>([]);
+  const [loadingCountryStates, setLoadingCountryStates] = useState(false);
+  const [selectedCountryId, setSelectedCountryId] = useState<number>(0);
+  const [selectedStateId, setSelectedStateId] = useState<number>(0);
+  const [selectedCityId, setSelectedCityId] = useState<number>(0);
   const [locationTargetField, setLocationTargetField] = useState<'Location' | 'FamilyLocation' | 'NativeLocation'>('Location');
-  const [locationStep, setLocationStep] = useState<'state' | 'city'>('state');
+  const [locationStep, setLocationStep] = useState<'country' | 'state' | 'city'>('country');
   const [locationSearch, setLocationSearch] = useState<string>('');
   const [openedFromWizard, setOpenedFromWizard] = useState<string | null>(null);
 
@@ -536,7 +548,11 @@ export default function EditMyProfilePage() {
             Caste: p.casteId || p.caste || 0,
             Maslak: p.maslakId || p.maslak || 0,
             MotherTongue: p.motherTongueId || p.motherTongue || 0,
-            Location: (p.currentCityName || p.cityName) ? `${p.currentCityName || p.cityName}, ${p.currentStateName || p.stateName || ''}, India` : '',
+            Location: (p.currentCityName || p.cityName)
+              ? [p.currentCityName || p.cityName, p.currentStateName || p.stateName, p.currentCountryName || 'India'].filter(Boolean).join(', ')
+              : '',
+            CurrentCountryId: p.currentCountryId || 0,
+            CurrentCountryName: p.currentCountryName || '',
             CurrentStateId: p.currentStateId || 0,
             CurrentCityId: p.currentCityId || 0,
             StateName: p.currentStateName || p.stateName || '',
@@ -552,10 +568,14 @@ export default function EditMyProfilePage() {
             AnnualIncome: incStr,
 
             // Family
-            FamilyLocation: p.familyCityName ? `${p.familyCityName}, ${p.familyStateName || ''}, India` : '',
+            FamilyLocation: p.familyCityName ? [p.familyCityName, p.familyStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ') : '',
             FamilyType: p.familyTypeId || p.familyType || 0,
             FamilyStatus: p.familyStatusId || p.familyStatus || 0,
-            NativeLocation: p.nativeCityName ? `${p.nativeCityName}, ${p.nativeStateName || ''}, India` : (p.familyCityName ? `${p.familyCityName}, ${p.familyStateName || ''}, India` : ''),
+            NativeLocation: p.nativeCityName
+              ? [p.nativeCityName, p.nativeStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ')
+              : (p.familyCityName ? [p.familyCityName, p.familyStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ') : ''),
+            NativePlaceCountryId: p.nativePlaceCountryId || 0,
+            NativeCountryName: p.nativeCountryName || '',
             NativePlaceStateId: p.nativePlaceStateId || 0,
             NativePlaceCityId: p.nativePlaceCityId || 0,
             FatherName: p.fatherName || p.FatherName || '',
@@ -631,15 +651,51 @@ export default function EditMyProfilePage() {
     loadAllData();
   }, [router]);
 
+  // Load countries master once
+  useEffect(() => {
+    fetchMasterDataApi('COUNTRIES').then(list => {
+      if (Array.isArray(list) && list.length > 0) {
+        const clean = list.filter(c => String(c.value || '').toLowerCase() !== 'pakistan');
+        if (clean.length > 0) setCountriesList(clean);
+      }
+    }).catch(() => {});
+  }, []);
+
+  // Load states whenever selectedCountryId changes
+  useEffect(() => {
+    if (selectedCountryId > 0) {
+      setLoadingCountryStates(true);
+      fetchStatesByCountryApi(selectedCountryId)
+        .then(res => {
+          const list = Array.isArray(res?.data)
+            ? res.data.map((s: any) => ({
+                id: Number(s.id ?? s.Id ?? 0),
+                value: String(s.value ?? s.Value ?? s.stateName ?? s.StateName ?? '').trim(),
+              })).filter((s: MasterOption) => Number(s.id) > 0 && s.value)
+            : [];
+          setCountryStates(list);
+          setLoadingCountryStates(false);
+        })
+        .catch(() => {
+          setCountryStates([]);
+          setLoadingCountryStates(false);
+        });
+    } else {
+      setCountryStates([]);
+    }
+  }, [selectedCountryId]);
+
   // Load cities whenever selectedStateId changes
   useEffect(() => {
-    if (selectedStateId) {
+    if (selectedStateId > 0) {
       fetchCitiesApi(selectedStateId).then(list => {
         setStateCities(list);
-        if (list.length > 0 && !list.some(c => c.id === selectedCityId)) {
+        if (list.length > 0 && !list.some(c => Number(c.id) === selectedCityId)) {
           setSelectedCityId(Number(list[0].id));
         }
       });
+    } else {
+      setStateCities([]);
     }
   }, [selectedStateId]);
 
@@ -1459,20 +1515,23 @@ export default function EditMyProfilePage() {
     });
   };
 
-  // Open Location Sheet (State & City)
+  // Open Location Sheet (Country -> State -> City Cascading)
   const openLocationSheet = (target: 'Location' | 'FamilyLocation' | 'NativeLocation', fromWizard: string | null = null) => {
     setLocationTargetField(target);
     setOpenedFromWizard(fromWizard);
-    setLocationStep('state');
+    setLocationStep('country');
     setLocationSearch('');
     if (target === 'FamilyLocation' || target === 'NativeLocation') {
-      const stId = (fromWizard === 'familyWizard' && familyWizardData.nativeStateId) ? familyWizardData.nativeStateId : (formData.NativePlaceStateId || 14);
-      const ctId = (fromWizard === 'familyWizard' && familyWizardData.nativeCityId) ? familyWizardData.nativeCityId : (formData.NativePlaceCityId || 1);
+      const cntId = Number(formData.NativePlaceCountryId || 0);
+      const stId = (fromWizard === 'familyWizard' && familyWizardData.nativeStateId) ? familyWizardData.nativeStateId : (formData.NativePlaceStateId || 0);
+      const ctId = (fromWizard === 'familyWizard' && familyWizardData.nativeCityId) ? familyWizardData.nativeCityId : (formData.NativePlaceCityId || 0);
+      setSelectedCountryId(cntId);
       setSelectedStateId(stId);
       setSelectedCityId(ctId);
     } else {
-      setSelectedStateId(formData.CurrentStateId || 14);
-      setSelectedCityId(formData.CurrentCityId || 1);
+      setSelectedCountryId(Number(formData.CurrentCountryId || 0));
+      setSelectedStateId(formData.CurrentStateId || 0);
+      setSelectedCityId(formData.CurrentCityId || 0);
     }
     setActiveSheet('location');
   };
@@ -1585,26 +1644,46 @@ export default function EditMyProfilePage() {
   };
 
   const handleSaveLocation = () => {
-    const stateObj = (masterData.STATES || []).find(s => s.id === selectedStateId);
-    const cityObj = stateCities.find(c => c.id === selectedCityId);
+    if (!selectedCountryId) {
+      toast.error("Please select a country first.", { id: 'nq-toast' });
+      return;
+    }
+    if (!selectedStateId) {
+      toast.error("Please select a state first.", { id: 'nq-toast' });
+      return;
+    }
+    if (!selectedCityId) {
+      toast.error("Please select a city.", { id: 'nq-toast' });
+      return;
+    }
+    const countryObj = countriesList.find(c => Number(c.id) === selectedCountryId);
+    const stateObj = countryStates.find(s => Number(s.id) === selectedStateId) || (masterData.STATES || []).find(s => Number(s.id) === selectedStateId);
+    const cityObj = stateCities.find(c => Number(c.id) === selectedCityId);
+    const cntName = countryObj?.value || 'India';
     const sName = stateObj?.value || formData.StateName;
     const cName = cityObj?.value || formData.CityName;
-    const locText = `${cName}, ${sName}, India`;
+    const locText = [cName, sName, cntName].filter(Boolean).join(', ');
 
     if (locationTargetField === 'FamilyLocation') {
       saveFieldValue('FamilyLocation', locText, {
+        NativePlaceCountryId: selectedCountryId,
         NativePlaceStateId: selectedStateId,
         NativePlaceCityId: selectedCityId,
+        NativeCountryName: cntName,
       });
     } else if (locationTargetField === 'NativeLocation') {
       saveFieldValue('NativePlaceStateId', selectedStateId, {
+        NativePlaceCountryId: selectedCountryId,
         NativePlaceCityId: selectedCityId,
         NativeLocation: locText,
+        NativeCountryName: cntName,
       });
     } else {
       saveFieldValue('CurrentStateId', selectedStateId, {
+        CurrentCountryId: selectedCountryId,
         CurrentCityId: selectedCityId,
         Location: locText,
+        CurrentCountryName: cntName,
         StateName: sName,
         CityName: cName,
       });
@@ -3701,6 +3780,15 @@ export default function EditMyProfilePage() {
                       >
                         <ArrowLeft size={18} />
                       </button>
+                    ) : locationStep === 'state' ? (
+                      <button 
+                        type="button" 
+                        onClick={() => { setLocationStep('country'); setLocationSearch(''); }} 
+                        className="p-1 text-slate-700 hover:bg-slate-100 rounded-full cursor-pointer"
+                        title="Back to Countries"
+                      >
+                        <ArrowLeft size={18} />
+                      </button>
                     ) : (
                       <button 
                         type="button" 
@@ -3712,17 +3800,69 @@ export default function EditMyProfilePage() {
                     )}
                     <div>
                       <h3 className="text-base font-black text-slate-900">
-                        {locationStep === 'state' 
-                          ? (locationTargetField === 'NativeLocation' ? "Select Native State" : "Select State")
-                          : (locationTargetField === 'NativeLocation' ? "Select Native City" : "Select City")}
+                        {locationStep === 'country'
+                          ? (locationTargetField === 'NativeLocation' ? "Select Native Country" : "Select Country")
+                          : locationStep === 'state'
+                            ? (locationTargetField === 'NativeLocation' ? "Select Native State" : "Select State")
+                            : (locationTargetField === 'NativeLocation' ? "Select Native City" : "Select City")}
                       </h3>
-                      {locationStep === 'city' && (
+                      {locationStep !== 'country' && (
                         <p className="text-[11px] font-bold text-[#d91b5c]">
-                          State: {(masterData.STATES || []).find(s => s.id === selectedStateId)?.value || 'Selected State'}
+                          {countriesList.find(c => Number(c.id) === selectedCountryId)?.value || 'Selected Country'}
+                          {locationStep === 'city' ? ` • ${countryStates.find(s => Number(s.id) === selectedStateId)?.value || 'Selected State'}` : ''}
                         </p>
                       )}
                     </div>
                   </div>
+                </div>
+
+                {/* Cascading Step Tabs (Country -> State -> City) with Guard Prompts */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => { setLocationStep('country'); setLocationSearch(''); }}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold border truncate cursor-pointer ${
+                      locationStep === 'country' ? 'border-[#d91b5c] bg-rose-50 text-[#d91b5c]' : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    1. {countriesList.find(c => Number(c.id) === selectedCountryId)?.value || 'Country'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!selectedCountryId) {
+                        toast.error("Please select a country first.", { id: 'nq-toast' });
+                        return;
+                      }
+                      setLocationStep('state');
+                      setLocationSearch('');
+                    }}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold border truncate cursor-pointer ${
+                      locationStep === 'state' ? 'border-[#d91b5c] bg-rose-50 text-[#d91b5c]' : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    2. {countryStates.find(s => Number(s.id) === selectedStateId)?.value || 'State'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!selectedCountryId) {
+                        toast.error("Please select a country and state first.", { id: 'nq-toast' });
+                        return;
+                      }
+                      if (!selectedStateId) {
+                        toast.error("Please select a state first.", { id: 'nq-toast' });
+                        return;
+                      }
+                      setLocationStep('city');
+                      setLocationSearch('');
+                    }}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold border truncate cursor-pointer ${
+                      locationStep === 'city' ? 'border-[#d91b5c] bg-rose-50 text-[#d91b5c]' : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    3. {stateCities.find(c => Number(c.id) === selectedCityId)?.value || 'City'}
+                  </button>
                 </div>
 
                 {/* 🔍 Search Input */}
@@ -3730,17 +3870,59 @@ export default function EditMyProfilePage() {
                   <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
                   <input 
                     type="text"
-                    placeholder={locationStep === 'state' ? "Search state (e.g. Uttar Pradesh, Delhi)..." : "Search city (e.g. Lucknow, Bareilly)..."}
+                    placeholder={
+                      locationStep === 'country'
+                        ? "Search country (e.g. India, UAE, Yemen, UK)..."
+                        : locationStep === 'state'
+                          ? "Search state..."
+                          : "Search city..."
+                    }
                     value={locationSearch}
                     onChange={(e) => setLocationSearch(e.target.value)}
                     className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
                   />
                 </div>
 
-                {/* STEP 1: STATES LIST */}
+                {/* STEP 1: COUNTRIES LIST */}
+                {locationStep === 'country' && (
+                  <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
+                    {countriesList
+                      .filter(c => c.value.toLowerCase().includes(locationSearch.toLowerCase()))
+                      .map(c => {
+                        const isSelected = selectedCountryId === Number(c.id);
+                        return (
+                          <div
+                            key={c.id}
+                            onClick={() => {
+                              setSelectedCountryId(Number(c.id));
+                              setSelectedStateId(0);
+                              setSelectedCityId(0);
+                              setLocationStep('state');
+                              setLocationSearch('');
+                            }}
+                            className="py-3 px-2 flex items-center justify-between cursor-pointer hover:bg-rose-50/60 rounded-xl transition-colors"
+                          >
+                            <span className={`text-xs ${isSelected ? 'font-black text-[#d91b5c]' : 'font-medium text-slate-800'}`}>
+                              {c.value}
+                            </span>
+                            <div className="flex items-center gap-1.5 text-slate-400">
+                              <span className="text-[10px] text-slate-400 font-bold">Select State</span>
+                              <ChevronRight size={15} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {/* STEP 2: STATES LIST */}
                 {locationStep === 'state' && (
                   <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
-                    {(masterData.STATES || [])
+                    {loadingCountryStates ? (
+                      <div className="py-10 flex items-center justify-center gap-2 text-slate-400 text-xs">
+                        <Loader2 size={18} className="animate-spin text-[#d91b5c]" /> Loading states...
+                      </div>
+                    ) : countryStates
                       .filter(s => s.value.toLowerCase().includes(locationSearch.toLowerCase()))
                       .map(s => {
                         const isSelected = selectedStateId === Number(s.id);
@@ -3749,6 +3931,7 @@ export default function EditMyProfilePage() {
                             key={s.id}
                             onClick={() => {
                               setSelectedStateId(Number(s.id));
+                              setSelectedCityId(0);
                               setLocationStep('city');
                               setLocationSearch('');
                             }}
@@ -3767,7 +3950,7 @@ export default function EditMyProfilePage() {
                   </div>
                 )}
 
-                {/* STEP 2: CITIES LIST */}
+                {/* STEP 3: CITIES LIST */}
                 {locationStep === 'city' && (
                   <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
                     {stateCities
@@ -3799,15 +3982,17 @@ export default function EditMyProfilePage() {
                     type="button"
                     onClick={() => {
                       if (openedFromWizard === 'familyWizard') {
-                        const stateObj = (masterData.STATES || []).find(s => s.id === selectedStateId);
-                        const cityObj = stateCities.find(c => c.id === selectedCityId) || stateCities[0];
+                        const countryObj = countriesList.find(c => Number(c.id) === selectedCountryId);
+                        const stateObj = countryStates.find(s => Number(s.id) === selectedStateId);
+                        const cityObj = stateCities.find(c => Number(c.id) === selectedCityId) || stateCities[0];
+                        const cntName = countryObj?.value || '';
                         const sName = stateObj?.value || '';
                         const cName = cityObj?.value || '';
                         setFamilyWizardData(prev => ({
                           ...prev,
                           nativeStateId: selectedStateId,
                           nativeCityId: selectedCityId,
-                          nativeLocation: `${cName}, ${sName}`
+                          nativeLocation: [cName, sName, cntName].filter(Boolean).join(', ')
                         }));
                         setOpenedFromWizard(null);
                         setActiveSheet('familyWizard');

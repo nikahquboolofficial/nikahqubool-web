@@ -38,6 +38,7 @@ import { launchGatewayCheckout } from '@/lib/paymentCheckout';
 import { syncSubscriptionToStorage } from '@/lib/subscriptionUtils';
 import { getAuthToken } from '@/lib/auth';
 import { formatISTDate } from '@/lib/dateUtils';
+import { detectUserGeo } from '@/lib/geoService';
 
 export default function MembershipPage() {
   const router = useRouter();
@@ -73,6 +74,16 @@ export default function MembershipPage() {
   );
   const [activeGateways, setActiveGateways] = useState<ActivePaymentGatewayInfo[]>([]);
   const [selectedGateway, setSelectedGateway] = useState<string>('');
+  const [currencySymbol, setCurrencySymbol] = useState<string>('₹');
+  const [isIndiaUser, setIsIndiaUser] = useState<boolean>(true);
+
+  const formatMoney = (inrAmount: number, usdOverride?: number | null) => {
+    if (isIndiaUser) {
+      return `₹${Math.round(inrAmount).toLocaleString('en-IN')}`;
+    }
+    const usd = usdOverride && usdOverride > 0 ? usdOverride : Math.max(1, Math.round((inrAmount / 84) * 100) / 100);
+    return `$${usd % 1 === 0 ? usd.toFixed(0) : usd.toFixed(2)}`;
+  };
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMsg({ text, type });
@@ -104,6 +115,11 @@ export default function MembershipPage() {
     } catch {}
 
     const loadAll = async () => {
+      try {
+        const geo = await detectUserGeo();
+        setIsIndiaUser(geo.isIndia);
+        setCurrencySymbol(geo.isIndia ? '₹' : '$');
+      } catch {}
       try {
         const plansRes = await fetchSubscriptionPlansApi();
         if (plansRes && plansRes.success && Array.isArray(plansRes.data) && plansRes.data.length > 0) {
@@ -163,6 +179,8 @@ export default function MembershipPage() {
               monthlyRate: Math.round(disc / durMonths),
               originalPrice: orig,
               discountPrice: disc,
+              originalPriceUsd: Number(p.originalPriceUsd ?? p.OriginalPriceUsd ?? 0) || null,
+              discountPriceUsd: Number(p.discountPriceUsd ?? p.DiscountPriceUsd ?? 0) || null,
               pctOff,
               summary:
                 p.description ||
@@ -581,16 +599,16 @@ export default function MembershipPage() {
                           <div className="flex items-baseline justify-end gap-1.5">
                             {plan.originalPrice > plan.discountPrice && (
                               <span className="text-[11px] text-slate-400 line-through font-medium">
-                                ₹{plan.originalPrice.toLocaleString('en-IN')}
+                                {formatMoney(plan.originalPrice, plan.originalPriceUsd)}
                               </span>
                             )}
                             <span className="text-lg font-black text-slate-900 leading-none">
-                              ₹{plan.discountPrice.toLocaleString('en-IN')}
+                              {formatMoney(plan.discountPrice, plan.discountPriceUsd)}
                             </span>
                           </div>
                           <div className="flex items-center justify-end gap-1.5 mt-1">
                             <span className="text-[11px] text-slate-500 font-semibold">
-                              ₹{plan.monthlyRate.toLocaleString('en-IN')}/mo
+                              {formatMoney(plan.monthlyRate)}/mo
                             </span>
                             {plan.pctOff > 0 && (
                               <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.2 rounded">
@@ -837,11 +855,11 @@ export default function MembershipPage() {
                     <div className="flex items-baseline gap-2">
                       {originalPrice > finalPrice && (
                         <span className="text-xs text-slate-400 line-through font-medium">
-                          ₹{originalPrice.toLocaleString('en-IN')}
+                          {formatMoney(originalPrice, activePlan?.originalPriceUsd)}
                         </span>
                       )}
                       <span className="text-2xl font-black text-slate-900">
-                        ₹{finalPrice.toLocaleString('en-IN')}
+                        {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
                       </span>
                     </div>
                   </div>
@@ -887,7 +905,7 @@ export default function MembershipPage() {
                       </>
                     ) : (
                       <>
-                        <span>Pay ₹{finalPrice.toLocaleString('en-IN')} &amp; Activate</span>
+                        <span>Pay {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)} &amp; Activate</span>
                         <ArrowRight size={16} />
                       </>
                     )}
@@ -914,11 +932,11 @@ export default function MembershipPage() {
               </span>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="text-xl font-black text-slate-900">
-                  ₹{finalPrice.toLocaleString('en-IN')}
+                  {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
                 </span>
                 {originalPrice > finalPrice && (
                   <span className="text-xs text-slate-400 line-through">
-                    ₹{originalPrice.toLocaleString('en-IN')}
+                    {formatMoney(originalPrice, activePlan?.originalPriceUsd)}
                   </span>
                 )}
               </div>
@@ -937,7 +955,7 @@ export default function MembershipPage() {
                 </>
               ) : (
                 <>
-                  <span>Pay ₹{finalPrice.toLocaleString('en-IN')}</span>
+                  <span>Pay {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}</span>
                   <ArrowRight size={15} />
                 </>
               )}

@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
-import { fetchMasterDataApi, getCachedMasterOptions, fetchCitiesApi, updateProfileApi, uploadGalleryPhotoApi, fetchProfileDetailsApi, checkEmailAvailabilityApi, handleSilentSessionExpiry, MasterOption } from '@/lib/api';
+import { fetchMasterDataApi, getCachedMasterOptions, fetchStatesByCountryApi, fetchCitiesApi, updateProfileApi, uploadGalleryPhotoApi, fetchProfileDetailsApi, checkEmailAvailabilityApi, handleSilentSessionExpiry, MasterOption } from '@/lib/api';
+import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
 import { generateHeightLabels, MIN_MALE_AGE, MIN_FEMALE_AGE } from '@/lib/utils/ageHeightRules';
 import { getAuthToken, syncUserProfilePhoto } from '@/lib/auth';
 import {
@@ -164,6 +165,12 @@ export default function CompleteProfilePage() {
     EMPLOYMENT_SECTORS: getCachedMasterOptions('EMPLOYMENT_SECTORS'),
     OCCUPATIONS: getCachedMasterOptions('OCCUPATIONS'),
   }));
+  const [countries, setCountries] = useState<MasterOption[]>(() =>
+    ALLOWED_COUNTRIES.map((c, i) => ({ id: i + 1, value: c.name }))
+  );
+  const [countryStates, setCountryStates] = useState<MasterOption[]>([]);
+  const [loadingStates, setLoadingStates] = useState(false);
+  const [locationSubStep, setLocationSubStep] = useState<'country' | 'state'>('country');
   const [cities, setCities] = useState<MasterOption[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
   const [legalDeclared, setLegalDeclared] = useState(true);
@@ -192,6 +199,8 @@ export default function CompleteProfilePage() {
     casteText: '',
     motherTongueId: 0,
     motherTongueText: '',
+    countryId: '' as string | number,
+    countryText: '',
     stateId: '' as string | number,
     stateText: '',
     cityId: '' as string | number,
@@ -396,14 +405,23 @@ export default function CompleteProfilePage() {
         return { valid: true };
 
       case 11:
+        if (!formData.countryId) {
+          return { valid: false, error: 'Please select a country first.' };
+        }
         if (!formData.stateId) {
-          return { valid: false, error: 'Please select your State.' };
+          return { valid: false, error: 'Please select your state.' };
         }
         return { valid: true };
 
       case 12:
+        if (!formData.countryId) {
+          return { valid: false, error: 'Please select a country and state first.' };
+        }
+        if (!formData.stateId) {
+          return { valid: false, error: 'Please select a state first.' };
+        }
         if (!formData.cityId) {
-          return { valid: false, error: 'Please select your City.' };
+          return { valid: false, error: 'Please select your city.' };
         }
         return { valid: true };
 
@@ -576,16 +594,19 @@ export default function CompleteProfilePage() {
 
     // Load master options
     const masterTypes = [
-      'PROFILE_CREATED_FOR', 'PHOTO_PRIVACY',
+      'COUNTRIES', 'PROFILE_CREATED_FOR', 'PHOTO_PRIVACY',
       'MARITAL_STATUS', 'RELIGIONS', 'SECTS', 'MASLAKS', 'CASTES',
-      'STATES', 'EDUCATIONS', 'EMPLOYMENT_SECTORS', 'OCCUPATIONS', 'INCOME_RANGES'
+      'EDUCATIONS', 'EMPLOYMENT_SECTORS', 'OCCUPATIONS', 'INCOME_RANGES'
     ];
 
     Promise.all(masterTypes.map(t => fetchMasterDataApi(t).then(res => ({ type: t, data: res }))))
       .then(results => {
         const newMasters: { [key: string]: MasterOption[] } = {};
         results.forEach(r => {
-          if (r.data && r.data.length > 0) {
+          if (r.type === 'COUNTRIES' && r.data && r.data.length > 0) {
+            const clean = r.data.filter(c => String(c.value || '').toLowerCase() !== 'pakistan');
+            if (clean.length > 0) setCountries(clean);
+          } else if (r.data && r.data.length > 0) {
             newMasters[r.type] = r.data;
           }
         });
@@ -593,6 +614,28 @@ export default function CompleteProfilePage() {
       })
       .catch(() => {});
   }, [router]);
+
+  // Load states whenever countryId changes
+  useEffect(() => {
+    if (formData.countryId !== '' && formData.countryId !== null && formData.countryId !== undefined && Number(formData.countryId) > 0) {
+      setLoadingStates(true);
+      fetchStatesByCountryApi(Number(formData.countryId))
+        .then(res => {
+          const list = Array.isArray(res?.data) ? res.data.map((s: any) => ({
+            id: Number(s.id ?? s.Id ?? 0),
+            value: String(s.value ?? s.Value ?? s.stateName ?? s.StateName ?? '').trim(),
+          })).filter((s: MasterOption) => Number(s.id) > 0 && s.value) : [];
+          setCountryStates(list);
+          setLoadingStates(false);
+        })
+        .catch(() => {
+          setCountryStates([]);
+          setLoadingStates(false);
+        });
+    } else {
+      setCountryStates([]);
+    }
+  }, [formData.countryId]);
 
   // Load cities whenever stateId changes
   useEffect(() => {
@@ -789,6 +832,7 @@ export default function CompleteProfilePage() {
     if (formData.maslakId) fd.append("Maslak", String(formData.maslakId));
     if (formData.casteId) fd.append("Caste", String(formData.casteId));
     if (formData.motherTongueId) fd.append("MotherTongue", String(formData.motherTongueId));
+    if (formData.countryId) fd.append("CurrentCountryId", String(formData.countryId));
     if (formData.stateId) fd.append("CurrentStateId", String(formData.stateId));
     if (formData.cityId) fd.append("CurrentCityId", String(formData.cityId));
     if (formData.educationId) fd.append("HighestDegree", String(formData.educationId));
@@ -897,7 +941,11 @@ export default function CompleteProfilePage() {
   const progressPercent = Math.round((step / totalSteps) * 100);
 
   // Filtered lists for search slides
-  const filteredStates = (masterData.STATES || []).filter(s =>
+  const filteredCountries = (countries || []).filter(c =>
+    c.value.toLowerCase().includes(searchQuery.toLowerCase().trim())
+  );
+
+  const filteredStates = (countryStates || []).filter(s =>
     s.value.toLowerCase().includes(searchQuery.toLowerCase().trim())
   );
 
@@ -1610,24 +1658,63 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 11: STATE (SEPARATE PAGE WITH SEARCH & AUTO-ADVANCE)
+                SLIDE 11: COUNTRY -> STATE CASCADING (WITH SEARCH & AUTO-ADVANCE)
                 ========================================================= */}
             {step === 11 && (
               <div className="space-y-3">
                 <div className="text-left space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Location Details</span>
                   <h2 className="text-base sm:text-lg font-bold text-slate-800">
-                    Which state do you live in?
+                    {locationSubStep === 'country'
+                      ? 'Which country do you live in?'
+                      : `Which state in ${formData.countryText || 'your country'}?`}
                   </h2>
-                  <p className="text-[11px] text-slate-500 font-normal">Search or select your residential state</p>
+                  <p className="text-[11px] text-slate-500 font-normal">
+                    {locationSubStep === 'country'
+                      ? 'Search or select your country of residence'
+                      : 'Search or select your residential state'}
+                  </p>
                 </div>
 
-                {/* State Search Bar */}
+                {/* Cascading Step Tabs (Country -> State) */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setSearchQuery(''); setLocationSubStep('country'); }}
+                    className={`flex-1 py-2 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer truncate ${
+                      locationSubStep === 'country'
+                        ? 'border-[#e21e5b] bg-rose-50 text-[#e21e5b]'
+                        : 'border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    1. {formData.countryText || 'Select Country'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!formData.countryId) {
+                        toast.error('Please select a country first.');
+                        return;
+                      }
+                      setSearchQuery('');
+                      setLocationSubStep('state');
+                    }}
+                    className={`flex-1 py-2 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer truncate ${
+                      locationSubStep === 'state'
+                        ? 'border-[#e21e5b] bg-rose-50 text-[#e21e5b]'
+                        : 'border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    2. {formData.stateText || 'Select State'}
+                  </button>
+                </div>
+
+                {/* Search Bar */}
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Search state..."
+                    placeholder={locationSubStep === 'country' ? 'Search country...' : 'Search state...'}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-[#e21e5b]"
@@ -1643,35 +1730,85 @@ export default function CompleteProfilePage() {
                   )}
                 </div>
 
-                <div className="max-h-[52vh] overflow-y-auto space-y-1.5 pr-1 no-scrollbar pt-1">
-                  {filteredStates.map((st) => {
-                    const isSelected = String(formData.stateId) === String(st.id);
-                    return (
-                      <button
-                        key={String(st.id)}
-                        type="button"
-                        onClick={() => {
-                          setFormData(prev => ({ ...prev, cityId: '', cityText: '' }));
-                          handleAutoAdvance('stateId', st.id, 'stateText', st.value);
-                        }}
-                        className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-all active:scale-[0.99] cursor-pointer ${
-                          isSelected 
-                            ? 'border-[#e21e5b] bg-rose-50/70 text-[#e21e5b] font-bold shadow-2xs' 
-                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-medium'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <MapPin size={15} className={isSelected ? 'text-[#e21e5b]' : 'text-slate-400'} />
-                          <span className="text-xs uppercase tracking-wide">{st.value}</span>
-                        </div>
-                        <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
-                          isSelected ? 'bg-[#e21e5b] text-white shadow-2xs' : 'border border-slate-300'
-                        }`}>
-                          {isSelected && <Check size={12} strokeWidth={3} />}
-                        </div>
-                      </button>
-                    );
-                  })}
+                <div className="max-h-[48vh] overflow-y-auto space-y-1.5 pr-1 no-scrollbar pt-1">
+                  {locationSubStep === 'country' ? (
+                    filteredCountries.map((cnt) => {
+                      const isSelected = String(formData.countryId) === String(cnt.id);
+                      return (
+                        <button
+                          key={String(cnt.id)}
+                          type="button"
+                          onClick={() => {
+                            setFormData(prev => ({
+                              ...prev,
+                              countryId: cnt.id,
+                              countryText: cnt.value,
+                              stateId: '',
+                              stateText: '',
+                              cityId: '',
+                              cityText: '',
+                            }));
+                            setSearchQuery('');
+                            setLocationSubStep('state');
+                          }}
+                          className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-all active:scale-[0.99] cursor-pointer ${
+                            isSelected
+                              ? 'border-[#e21e5b] bg-rose-50/70 text-[#e21e5b] font-bold shadow-2xs'
+                              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-medium'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <MapPin size={15} className={isSelected ? 'text-[#e21e5b]' : 'text-slate-400'} />
+                            <span className="text-xs tracking-wide">{cnt.value}</span>
+                          </div>
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                            isSelected ? 'bg-[#e21e5b] text-white shadow-2xs' : 'border border-slate-300'
+                          }`}>
+                            {isSelected && <Check size={12} strokeWidth={3} />}
+                          </div>
+                        </button>
+                      );
+                    })
+                  ) : loadingStates ? (
+                    <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+                      <Loader2 size={24} className="animate-spin text-[#e21e5b]" />
+                      <p className="text-xs font-bold">Loading states...</p>
+                    </div>
+                  ) : filteredStates.length === 0 ? (
+                    <div className="py-12 text-center text-slate-400 space-y-1">
+                      <p className="text-xs font-bold">No states found.</p>
+                      <p className="text-[11px] text-slate-400">Try searching or select another country.</p>
+                    </div>
+                  ) : (
+                    filteredStates.map((st) => {
+                      const isSelected = String(formData.stateId) === String(st.id);
+                      return (
+                        <button
+                          key={String(st.id)}
+                          type="button"
+                          onClick={() => {
+                            setFormData(prev => ({ ...prev, cityId: '', cityText: '' }));
+                            handleAutoAdvance('stateId', st.id, 'stateText', st.value);
+                          }}
+                          className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-all active:scale-[0.99] cursor-pointer ${
+                            isSelected 
+                              ? 'border-[#e21e5b] bg-rose-50/70 text-[#e21e5b] font-bold shadow-2xs' 
+                              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-medium'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <MapPin size={15} className={isSelected ? 'text-[#e21e5b]' : 'text-slate-400'} />
+                            <span className="text-xs uppercase tracking-wide">{st.value}</span>
+                          </div>
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                            isSelected ? 'bg-[#e21e5b] text-white shadow-2xs' : 'border border-slate-300'
+                          }`}>
+                            {isSelected && <Check size={12} strokeWidth={3} />}
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             )}

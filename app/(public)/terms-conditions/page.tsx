@@ -158,6 +158,15 @@ export default function TermsConditionsPage() {
             </p>
           </section>
 
+          <section className="space-y-2.5">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              11. International Usage &amp; Restricted Jurisdictions
+            </h2>
+            <p>
+              Nikah Qubool is available to eligible Muslim members worldwide in supported countries. International members must satisfy the legal minimum marriage age of their country of residence (and at least <strong>18 years</strong> in all cases). Due to Indian regulatory (RBI/FEMA) and international payment compliance requirements, registration, access, and financial transactions are strictly prohibited from restricted/sanctioned jurisdictions including <strong>Pakistan (+92), North Korea, Iran, Syria, and Cuba</strong>. Any account created by bypassing regional restrictions (via VPN, proxy, or false credentials) will be permanently terminated without refund. Subscription prices are dynamically displayed in INR (India) or USD (international) and settled via authorized payment gateways or Apple/Google In-App Purchase.
+            </p>
+          </section>
+
           <section className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="font-bold text-slate-900 flex items-center gap-1.5">

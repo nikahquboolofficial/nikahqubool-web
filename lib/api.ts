@@ -1834,3 +1834,59 @@ export const fetchFullPaymentHistoryApi = async (token: string | null | undefine
     return { success: false, data: [] };
   }
 };
+
+export const fetchCountriesApi = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/Master/countries`, { cache: 'force-cache' });
+    const json = await res.json();
+    return { success: Boolean(json?.success ?? json?.Success), data: Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [] };
+  } catch {
+    return { success: false, data: [] };
+  }
+};
+
+export const fetchStatesByCountryApi = async (countryId: number) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/Master/STATES?parentId=${encodeURIComponent(countryId)}`, { cache: 'force-cache' });
+    const json = await res.json();
+    return { success: Boolean(json?.success ?? json?.Success), data: Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [] };
+  } catch {
+    return { success: false, data: [] };
+  }
+};
+
+export const fetchStatesByCountriesApi = async (countryIds: number[]): Promise<MasterOption[]> => {
+  const clean = Array.from(new Set(countryIds.filter((id) => Number(id) > 0)));
+  if (clean.length === 0) return [];
+  try {
+    const res = await fetch(`${API_BASE_URL}/Master/states-by-countries?countryIds=${encodeURIComponent(clean.join(','))}`, { cache: 'force-cache' });
+    const json = await res.json();
+    const raw = Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [];
+    return raw.map((r: any) => ({
+      id: Number(r.id ?? r.Id ?? 0),
+      value: String(r.value ?? r.Value ?? r.stateName ?? r.StateName ?? '').trim(),
+      countryId: Number(r.countryId ?? r.CountryId ?? 0),
+      countryName: String(r.countryName ?? r.CountryName ?? '').trim(),
+    })).filter((o: any) => o.id > 0 && o.value);
+  } catch {
+    return [];
+  }
+};
+
+export const fetchCitiesByStatesApi = async (stateIds: number[]): Promise<MasterOption[]> => {
+  const clean = Array.from(new Set(stateIds.filter((id) => Number(id) > 0)));
+  if (clean.length === 0) return [];
+  try {
+    const res = await fetch(`${API_BASE_URL}/Master/cities-by-states?stateIds=${encodeURIComponent(clean.join(','))}`, { cache: 'force-cache' });
+    const json = await res.json();
+    const raw = Array.isArray(json?.data ?? json?.Data) ? (json.data ?? json.Data) : [];
+    return raw.map((r: any) => ({
+      id: Number(r.id ?? r.Id ?? 0),
+      value: String(r.value ?? r.Value ?? r.cityName ?? r.CityName ?? '').trim(),
+      stateId: Number(r.stateId ?? r.StateId ?? 0),
+      stateName: String(r.stateName ?? r.StateName ?? '').trim(),
+    })).filter((o: any) => o.id > 0 && o.value);
+  } catch {
+    return [];
+  }
+};

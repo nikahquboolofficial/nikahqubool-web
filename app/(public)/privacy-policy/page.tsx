@@ -192,6 +192,15 @@ export default function PrivacyPolicyPage() {
             </div>
           </section>
 
+          <section className="space-y-2.5">
+            <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
+              International Privacy Compliance (GDPR, UK-GDPR, CCPA &amp; GCC PDPL)
+            </h2>
+            <p>
+              Nikah Qubool serves Muslim members globally across India, the GCC (UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain), the United Kingdom, the United States, Canada, Australia, Europe, and other supported jurisdictions. In addition to India&apos;s <strong>DPDP Act, 2023</strong>, international members have the right to access, correct, export, or permanently delete their personal data (including religious/community profile details submitted with explicit consent) directly from Account Settings or by emailing <strong>support@nikahqubool.in</strong>. We do not sell personal data to third parties (CCPA/CPRA). Cross-border data transfers are encrypted in transit (TLS 1.3) and at rest.
+            </p>
+          </section>
+
           <section className="space-y-2 pt-2 border-t border-slate-100">
             <p className="text-xs text-slate-500">
               We may update this Privacy Policy periodically to reflect legal or feature enhancements. Continued use of Nikah Qubool after updates constitutes acceptance of the revised policy. Also review our{' '}

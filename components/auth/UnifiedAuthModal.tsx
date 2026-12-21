@@ -10,6 +10,14 @@ import {
 } from 'lucide-react';
 import { sendOtpApi, verifyOtpApi, sanitizeErrorMessage } from '@/lib/api';
 import { handleAuthSuccessRedirect } from '@/lib/auth';
+import CountryCodePicker from '@/components/common/CountryCodePicker';
+import {
+  CountryOption,
+  DEFAULT_INDIA_COUNTRY,
+  buildApiPhoneNumber,
+  validatePhoneForCountry,
+} from '@/lib/countriesData';
+import { detectUserGeo } from '@/lib/geoService';
 
 interface UnifiedAuthModalProps {
   isOpen: boolean;
@@ -21,6 +29,8 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
   const router = useRouter();
 
   const [step, setStep] = useState<1 | 2>(1); // 1 = Mobile, 2 = OTP
+  const [selectedCountry, setSelectedCountry] = useState<CountryOption>(DEFAULT_INDIA_COUNTRY);
+  const [geoBlocked, setGeoBlocked] = useState(false);
   const [mobile, setMobile] = useState('');
   const [otp, setOtp] = useState<string[]>(new Array(6).fill(''));
   const [timer, setTimer] = useState(60);
@@ -32,15 +42,23 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
   const mobileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Sync initialMobile when modal opens
+  // Sync initialMobile & auto-detect country when modal opens
   useEffect(() => {
     if (isOpen) {
       setStep(1);
-      setMobile(initialMobile.replace(/\D/g, '').slice(0, 10));
+      setMobile(initialMobile.replace(/\D/g, '').slice(0, 15));
       setOtp(new Array(6).fill(''));
       setError('');
       setApiMessage('');
       setLoading(false);
+      detectUserGeo().then((geo) => {
+        if (geo.isBlocked) {
+          setGeoBlocked(true);
+          setError('Nikah Qubool is currently not available in your country/region.');
+        } else {
+          setSelectedCountry(geo.country);
+        }
+      });
       setTimeout(() => mobileInputRef.current?.focus(), 150);
     }
   }, [isOpen, initialMobile]);
@@ -64,28 +82,34 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
   if (!isOpen) return null;
 
   const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/\D/g, '').slice(0, 10);
+    const raw = e.target.value.replace(/\D/g, '').slice(0, selectedCountry.maxDigits);
     setMobile(raw);
     setError('');
     setApiMessage('');
   };
 
+  const phoneCheck = validatePhoneForCountry(selectedCountry, mobile);
+  const isPhoneValid = !geoBlocked && phoneCheck.valid;
+
   const handleSendOtp = async () => {
-    if (mobile.length !== 10) {
-      setError('Please enter a valid 10-digit mobile number');
+    if (geoBlocked) {
+      setError('Nikah Qubool is currently not available in your country/region.');
       return;
     }
-    if (!/^[6-9]\d{9}$/.test(mobile)) {
-      setError('Number must start with 6, 7, 8, or 9');
+    const check = validatePhoneForCountry(selectedCountry, mobile);
+    if (!check.valid) {
+      setError(check.error || 'Please enter a valid mobile number');
       return;
     }
+
+    const apiPhone = buildApiPhoneNumber(selectedCountry, mobile);
 
     setLoading(true);
     setLoadingAction('Sending OTP...');
     setError('');
     setApiMessage('');
 
-    const res = await sendOtpApi(mobile, "null", "Both");
+    const res = await sendOtpApi(apiPhone, "null", "Both");
 
     if (res?.success === true || res?.success === 1) {
       setStep(2);
@@ -111,10 +135,12 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
     setError('');
     setApiMessage('');
 
+    const apiPhone = buildApiPhoneNumber(selectedCountry, mobile);
+
     const res = await verifyOtpApi({
       action: "WEB_AUTH", // Automatically logs in if existing, or registers if new!
       fullName: "",
-      mobileNumber: mobile,
+      mobileNumber: apiPhone,
       otpCode,
       email: null,
       gender: null,
@@ -272,9 +298,16 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                       ? 'border-[1.4px] border-[#FB7185] bg-[#FFF1F2]/45'
                       : 'border-[1.2px] border-[#CBD5E1] bg-[#F8FAFC] focus-within:border-[1.8px] focus-within:border-[#d91b5c] focus-within:bg-white focus-within:shadow-[0_3px_12px_rgba(217,27,92,0.14)] focus-within:ring-[2px] focus-within:ring-[#d91b5c]/15'
                   }`}>
-                    <div className="h-full flex items-center px-3.5 bg-[#F1F5F9] border-r border-[#E2E8F0] text-[13.5px] font-extrabold text-[#1E293B] shrink-0 select-none">
-                      IN +91
-                    </div>
+                    <CountryCodePicker
+                      selected={selectedCountry}
+                      disabled={geoBlocked}
+                      onSelect={(c) => {
+                        setSelectedCountry(c);
+                        setMobile((prev) => prev.slice(0, c.maxDigits));
+                        setError('');
+                        setApiMessage('');
+                      }}
+                    />
 
                     <input
                       ref={mobileInputRef}
@@ -283,19 +316,19 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                       value={mobile}
                       onChange={handleMobileChange}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && mobile.length === 10 && !loading) {
+                        if (e.key === 'Enter' && isPhoneValid && !loading) {
                           handleSendOtp();
                         }
                       }}
-                      placeholder="10-digit mobile number"
-                      maxLength={10}
+                      placeholder={selectedCountry.minDigits === selectedCountry.maxDigits ? `${selectedCountry.minDigits}-digit mobile number` : 'Enter mobile number'}
+                      maxLength={selectedCountry.maxDigits}
                       autoComplete="tel-national"
                       className="w-full h-full px-3.5 text-[18px] font-bold text-[#0F172A] tracking-[0.07em] outline-none bg-transparent placeholder:text-[15px] placeholder:font-medium placeholder:text-[#94A3B8] placeholder:tracking-normal caret-[#d91b5c]"
                     />
 
                     {mobile.length > 0 && (
                       <div className="flex items-center pr-2 gap-0.5 shrink-0">
-                        {mobile.length === 10 && /^[6-9]\d{9}$/.test(mobile) && (
+                        {isPhoneValid && (
                           <CheckCircle2 size={18} className="text-[#059669] mr-0.5" />
                         )}
                         <button
@@ -329,10 +362,10 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                 <div className="pt-2">
                   <button
                     type="button"
-                    disabled={mobile.length !== 10 || loading}
+                    disabled={!isPhoneValid || loading}
                     onClick={handleSendOtp}
                     className={`w-full py-3.5 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 ${
-                      mobile.length === 10 && !loading
+                      isPhoneValid && !loading
                         ? 'bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] hover:brightness-110 text-white shadow-lg shadow-rose-950/20 active:scale-98 cursor-pointer'
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
@@ -387,7 +420,7 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                     Enter the OTP
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    Sent to +91 {mobile}{' '}
+                    Sent to {selectedCountry.flag} {selectedCountry.dialCode} {mobile}{' '}
                     <button
                       type="button"
                       onClick={() => setStep(1)}

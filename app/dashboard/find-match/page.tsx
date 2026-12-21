@@ -13,8 +13,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
 import { 
   searchMatchesApi, handleInteractionApiCall, fetchMasterDataApi, 
-  fetchCitiesApi, getCachedMasterValues, fetchDashboardApi, fetchProfileDetailsApi 
+  fetchStatesByCountriesApi, fetchCitiesByStatesApi, getCachedMasterValues, fetchDashboardApi, fetchProfileDetailsApi 
 } from '@/lib/api';
+import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
 import { getAuthToken } from '@/lib/auth';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
@@ -76,6 +77,7 @@ const createDefaultFilters = (minAge: number = 18) => ({
   motherTongue: [] as string[],
   sect: [] as string[],
   caste: [] as string[],
+  countries: [] as string[],
   states: [] as string[],
   cities: [] as string[],
   education: [] as string[],
@@ -107,7 +109,7 @@ const VIP_LOCKED_MODAL_TABS = new Set<string>([
   "Premium Profiles",
 ]);
 
-const STORAGE_KEY = "nikah_find_match_saved_filters_v3";
+const STORAGE_KEY = "nikah_find_match_saved_filters_v4";
 
 // 🌟 REUSABLE PREMIUM DUAL-THUMB RANGE SLIDER (Single Track with Left & Right Thumbs)
 interface DualRangeSliderProps {
@@ -289,6 +291,11 @@ export default function FindMatchPage() {
     EMPLOYED_IN: ["Private Sector", "Government / Public Sector", "Business / Self Employed", "Civil Services", "Defense / Police", "Not Working / Homemaker"]
   });
 
+  const [countriesMaster, setCountriesMaster] = useState<{ id: number; name: string }[]>(() =>
+    ALLOWED_COUNTRIES.map((c, idx) => ({ id: idx + 1, name: c.name }))
+  );
+  const [availableStates, setAvailableStates] = useState<{ id: number; value: string }[]>([]);
+  const [loadingStates, setLoadingStates] = useState(false);
   const [availableCities, setAvailableCities] = useState<string[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
 
@@ -379,12 +386,12 @@ export default function FindMatchPage() {
   useEffect(() => {
     const loadMasters = async () => {
       try {
-        const [marital, sects, castes, tongues, states, educations, occupations] = await Promise.all([
+        const [marital, sects, castes, tongues, countries, educations, occupations] = await Promise.all([
           fetchMasterDataApi('MARITAL_STATUS').catch(() => []),
           fetchMasterDataApi('SECTS').catch(() => []),
           fetchMasterDataApi('CASTES').catch(() => []),
           fetchMasterDataApi('MOTHER_TONGUES').catch(() => []),
-          fetchMasterDataApi('STATES').catch(() => []),
+          fetchMasterDataApi('COUNTRIES').catch(() => []),
           fetchMasterDataApi('EDUCATIONS').catch(() => []),
           fetchMasterDataApi('EMPLOYMENT_SECTORS').catch(() => [])
         ]);
@@ -396,13 +403,24 @@ export default function FindMatchPage() {
           return [];
         };
 
+        if (Array.isArray(countries) && countries.length > 0) {
+          const parsedCountries = countries
+            .map((c: any) => ({
+              id: Number(c.id ?? c.Id ?? 0),
+              name: String(c.value ?? c.Value ?? c.countryName ?? c.CountryName ?? '').trim(),
+            }))
+            .filter((c: any) => c.id > 0 && c.name && c.name.toLowerCase() !== 'pakistan');
+          if (parsedCountries.length > 0) {
+            setCountriesMaster(parsedCountries);
+          }
+        }
+
         setMasterOptions(prev => ({
           ...prev,
           MARITAL_STATUS: extractVals(marital).length > 0 ? extractVals(marital) : prev.MARITAL_STATUS,
           SECTS: extractVals(sects).length > 0 ? extractVals(sects) : prev.SECTS,
           CASTES: extractVals(castes).length > 0 ? extractVals(castes) : prev.CASTES,
           MOTHER_TONGUES: extractVals(tongues).length > 0 ? extractVals(tongues) : prev.MOTHER_TONGUES,
-          STATES: extractVals(states).length > 0 ? extractVals(states) : prev.STATES,
           EDUCATIONS: extractVals(educations).length > 0 ? extractVals(educations) : prev.EDUCATIONS,
           EMPLOYED_IN: extractVals(occupations).length > 0 ? extractVals(occupations) : prev.EMPLOYED_IN,
         }));
@@ -440,7 +458,44 @@ export default function FindMatchPage() {
     return () => window.removeEventListener('subscription_updated', syncPaidLive);
   }, []);
 
-  // 3. Load Cities dynamically for ALL selected states (VIP Only)
+  // 3a. Load States dynamically for ALL selected Countries (Free + VIP)
+  useEffect(() => {
+    if (filters.countries.length === 0) {
+      setAvailableStates([]);
+      setAvailableCities([]);
+      if (filters.states.length > 0 || filters.cities.length > 0) {
+        setFilters(prev => ({ ...prev, states: [], cities: [] }));
+      }
+      return;
+    }
+    const loadStates = async () => {
+      setLoadingStates(true);
+      try {
+        const selectedIds = countriesMaster
+          .filter(c => filters.countries.includes(c.name))
+          .map(c => c.id);
+        if (selectedIds.length === 0) {
+          setAvailableStates([]);
+          return;
+        }
+        const rows = await fetchStatesByCountriesApi(selectedIds);
+        const deduped = rows.map(r => ({ id: Number(r.id), value: String(r.value).trim() })).filter(r => r.id > 0 && r.value);
+        setAvailableStates(deduped);
+        const validSet = new Set(deduped.map(s => s.value));
+        setFilters(prev => {
+          const validStates = prev.states.filter(s => validSet.has(s));
+          return validStates.length === prev.states.length ? prev : { ...prev, states: validStates };
+        });
+      } catch {
+        setAvailableStates([]);
+      } finally {
+        setLoadingStates(false);
+      }
+    };
+    loadStates();
+  }, [filters.countries, countriesMaster]);
+
+  // 3b. Load Cities dynamically for ALL selected States (VIP Only)
   useEffect(() => {
     if (!isUserPaid || filters.states.length === 0) {
       setAvailableCities([]);
@@ -452,26 +507,18 @@ export default function FindMatchPage() {
     const loadCities = async () => {
       setLoadingCities(true);
       try {
-        const stateRes = await fetchMasterDataApi('STATES');
-        const matchedStates = stateRes.filter((s: any) =>
-          filters.states.includes(String(s.value || s.Value || '').trim())
-        );
-        const cityLists = await Promise.all(
-          matchedStates
-            .map((s: any) => Number(s.id || s.Id || 0))
-            .filter((id: number) => id > 0)
-            .map((id: number) => fetchCitiesApi(id).catch(() => []))
-        );
+        const matchedStateIds = availableStates
+          .filter(s => filters.states.includes(s.value))
+          .map(s => s.id);
+        if (matchedStateIds.length === 0) {
+          setAvailableCities([]);
+          return;
+        }
+        const rows = await fetchCitiesByStatesApi(matchedStateIds);
         const merged = Array.from(
-          new Set(
-            cityLists
-              .flat()
-              .map((c: any) => String(c.value || c.Value || '').trim())
-              .filter(Boolean)
-          )
+          new Set(rows.map(c => String(c.value || '').trim()).filter(Boolean))
         ).sort((a, b) => a.localeCompare(b));
         setAvailableCities(merged);
-        // ⚡ Auto-prune any previously selected cities that no longer belong to the remaining selected states
         const mergedSet = new Set(merged);
         setFilters(prev => {
           const validCities = prev.cities.filter(c => mergedSet.has(c));
@@ -484,7 +531,7 @@ export default function FindMatchPage() {
       }
     };
     loadCities();
-  }, [filters.states, isUserPaid]);
+  }, [filters.states, availableStates, isUserPaid]);
 
   // 4. Load Matches API Call (100% Exact Filter Logic — 0ms Back-Cache + Background Refresh)
   const loadMatches = useCallback(async (pageNum: number = 1, append: boolean = false, customFilters?: typeof filters, silent: boolean = false) => {
@@ -512,6 +559,7 @@ export default function FindMatchPage() {
       heightMax: heightNarrowed ? Number(f.heightMax.toFixed(2)) : null,
       maritalStatus: f.maritalStatus.length > 0 ? f.maritalStatus : null,
       sect: f.sect.length > 0 ? f.sect : null,
+      countries: f.countries.length > 0 ? f.countries : null,
       states: f.states.length > 0 ? f.states : null,
       // VIP-Only Filters (strictly null/false for Free users — also double-enforced on backend API & SQL!)
       caste: paidAllowed && f.caste.length > 0 ? f.caste : null,
@@ -615,6 +663,7 @@ export default function FindMatchPage() {
   const handleClearAllFilters = useCallback((reloadResults: boolean = false) => {
     const clean = createDefaultFilters(targetMinAge);
     setFilters(clean);
+    setAvailableStates([]);
     setAvailableCities([]);
     setPage(1);
     if (typeof window !== "undefined") {
@@ -634,6 +683,7 @@ export default function FindMatchPage() {
     if (filters.ageMin > targetMinAge || filters.ageMax < 70) count++;
     if (filters.maritalStatus.length > 0) count++;
     if (filters.sect.length > 0) count++;
+    if (filters.countries.length > 0) count++;
     if (filters.states.length > 0) count++;
     if (isUserPaid) {
       if (filters.heightMin > 4.01 || filters.heightMax < 6.99) count++;
@@ -1181,10 +1231,40 @@ export default function FindMatchPage() {
           <div className="space-y-3 pt-1">
             <h2 className="text-sm font-bold text-slate-900 pl-1">Location</h2>
 
-            {/* STATE (FREE + VIP) */}
+            {/* COUNTRY (FREE + VIP) */}
             <div 
-              onClick={() => { setSheetSearch(""); setActiveSheet('states'); }}
+              onClick={() => { setSheetSearch(""); setActiveSheet('countries'); }}
               className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer hover:border-[#E21E5B]/40 active:scale-[0.99] transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-600">
+                  <Globe size={16} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-900">Country</div>
+                  <div className="text-[11px] font-medium text-slate-500">
+                    {getSummary(filters.countries)}
+                  </div>
+                </div>
+              </div>
+              <ChevronDown size={18} className="text-slate-400" />
+            </div>
+
+            {/* STATE (FREE + VIP — Requires Country first) */}
+            <div 
+              onClick={() => {
+                if (filters.countries.length === 0) {
+                  toast.info("Please select a country first.", { id: 'nq-toast' });
+                  return;
+                }
+                setSheetSearch("");
+                setActiveSheet('states');
+              }}
+              className={`bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between cursor-pointer transition-all ${
+                filters.countries.length === 0
+                  ? 'opacity-80'
+                  : 'hover:border-[#E21E5B]/40 active:scale-[0.99]'
+              }`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-600">
@@ -1193,20 +1273,28 @@ export default function FindMatchPage() {
                 <div>
                   <div className="text-xs font-bold text-slate-900">State</div>
                   <div className="text-[11px] font-medium text-slate-500">
-                    {getSummary(filters.states)}
+                    {filters.countries.length === 0
+                      ? "Select a country first"
+                      : loadingStates
+                        ? "Loading states..."
+                        : getSummary(filters.states)}
                   </div>
                 </div>
               </div>
               <ChevronDown size={18} className="text-slate-400" />
             </div>
 
-            {/* CITY (VIP ONLY — Disabled for Free, No Popup) */}
+            {/* CITY (VIP ONLY — Disabled for Free, Requires Country & State first) */}
             <div 
               aria-disabled={!isUserPaid}
               onClick={() => {
                 if (!isUserPaid) return;
+                if (filters.countries.length === 0) {
+                  toast.info("Please select a country and state first.", { id: 'nq-toast' });
+                  return;
+                }
                 if (filters.states.length === 0) {
-                  toast.info("Please select at least one State first.", { id: 'nq-toast' });
+                  toast.info("Please select a state first.", { id: 'nq-toast' });
                   return;
                 }
                 setSheetSearch("");
@@ -1236,11 +1324,13 @@ export default function FindMatchPage() {
                   <div className="text-[11px] font-medium text-slate-400">
                     {!isUserPaid
                       ? "VIP members only"
-                      : filters.states.length === 0 
-                        ? "Select a state first" 
-                        : loadingCities
-                          ? "Loading cities..."
-                          : (filters.cities.length > 0 ? getSummary(filters.cities) : "Open to all cities")}
+                      : filters.countries.length === 0
+                        ? "Select a country and state first"
+                        : filters.states.length === 0 
+                          ? "Select a state first" 
+                          : loadingCities
+                            ? "Loading cities..."
+                            : (filters.cities.length > 0 ? getSummary(filters.cities) : "Open to all cities")}
                   </div>
                 </div>
               </div>
@@ -1788,8 +1878,8 @@ export default function FindMatchPage() {
                 </button>
               </div>
 
-              {/* Search input for Caste, City, State */}
-              {['caste', 'cities', 'states'].includes(activeSheet) && (
+              {/* Search input for Country, Caste, City, State */}
+              {['countries', 'caste', 'cities', 'states'].includes(activeSheet) && (
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
@@ -1826,7 +1916,8 @@ export default function FindMatchPage() {
                   else if (activeSheet === 'motherTongue') options = masterOptions.MOTHER_TONGUES;
                   else if (activeSheet === 'sect') options = masterOptions.SECTS;
                   else if (activeSheet === 'caste') options = masterOptions.CASTES;
-                  else if (activeSheet === 'states') options = masterOptions.STATES;
+                  else if (activeSheet === 'countries') options = countriesMaster.map(c => c.name);
+                  else if (activeSheet === 'states') options = availableStates.map(s => s.value);
                   else if (activeSheet === 'cities') options = availableCities;
                   else if (activeSheet === 'education') options = masterOptions.EDUCATIONS;
                   else if (activeSheet === 'employedIn') options = masterOptions.EMPLOYED_IN;
@@ -1909,7 +2000,7 @@ export default function FindMatchPage() {
                 {/* LEFT COLUMN: CATEGORIES TAB LIST (EXACT FREE vs VIP PARITY WITH OUTER FORM!) */}
                 <div className="w-[38%] border-r border-slate-200/80 bg-slate-50 overflow-y-auto py-2">
                   {[
-                    "Age", "Marital Status", "Sect", "State",
+                    "Age", "Marital Status", "Sect", "Country", "State",
                     "City", "Caste", "Height", "Mother Tongue",
                     "Education", "Employed In", "Annual Income",
                     "Verified Profiles", "Profiles With Photos",
@@ -2214,30 +2305,47 @@ export default function FindMatchPage() {
                         </div>
                       )}
 
-                      {/* LIST TABS (Sect, State, City, Education, Employed In, Mother Tongue) */}
-                      {["Sect", "State", "City", "Education", "Employed In", "Mother Tongue"].includes(modalActiveTab) && (
+                      {/* LIST TABS (Sect, Country, State, City, Education, Employed In, Mother Tongue) */}
+                      {["Sect", "Country", "State", "City", "Education", "Employed In", "Mother Tongue"].includes(modalActiveTab) && (
                         <div className="space-y-2">
                           {(() => {
                             let opts: string[] = [];
                             let filterKey: keyof typeof filters = 'sect';
 
                             if (modalActiveTab === "Sect") { opts = masterOptions.SECTS; filterKey = 'sect'; }
-                            else if (modalActiveTab === "State") { opts = masterOptions.STATES; filterKey = 'states'; }
+                            else if (modalActiveTab === "Country") { opts = countriesMaster.map(c => c.name); filterKey = 'countries'; }
+                            else if (modalActiveTab === "State") { opts = availableStates.map(s => s.value); filterKey = 'states'; }
                             else if (modalActiveTab === "City") { opts = availableCities; filterKey = 'cities'; }
                             else if (modalActiveTab === "Education") { opts = masterOptions.EDUCATIONS; filterKey = 'education'; }
                             else if (modalActiveTab === "Employed In") { opts = masterOptions.EMPLOYED_IN; filterKey = 'employedIn'; }
                             else if (modalActiveTab === "Mother Tongue") { opts = masterOptions.MOTHER_TONGUES; filterKey = 'motherTongue'; }
 
+                            if (modalActiveTab === "State" && filters.countries.length === 0) {
+                              return (
+                                <p className="text-xs text-slate-500 py-4 text-center">
+                                  Please select a country first to choose states.
+                                </p>
+                              );
+                            }
+
+                            if (modalActiveTab === "City" && filters.countries.length === 0) {
+                              return (
+                                <p className="text-xs text-slate-500 py-4 text-center">
+                                  Please select a country and state first to choose cities.
+                                </p>
+                              );
+                            }
+
                             if (modalActiveTab === "City" && filters.states.length === 0) {
                               return (
                                 <p className="text-xs text-slate-500 py-4 text-center">
-                                  Please select at least one State first to choose cities.
+                                  Please select a state first to choose cities.
                                 </p>
                               );
                             }
 
                             const selectedArr = (filters[filterKey] as string[]) || [];
-                            const showSearch = ["State", "City", "Education"].includes(modalActiveTab);
+                            const showSearch = ["Country", "State", "City", "Education"].includes(modalActiveTab);
                             const filteredOpts = showSearch && modalCasteSearch.trim()
                               ? opts.filter((o) => o.toLowerCase().includes(modalCasteSearch.toLowerCase()))
                               : opts;
