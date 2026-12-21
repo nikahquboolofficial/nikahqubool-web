@@ -17,6 +17,8 @@ import {
   fetchProfileDetailsApi, 
   updateProfileApi, 
   fetchMasterDataApi, 
+  fetchMasterBundleApi,
+  getCachedOwnProfile,
   getCachedMasterOptions,
   fetchStatesByCountryApi,
   fetchCitiesApi,
@@ -104,6 +106,9 @@ export default function EditMyProfilePage() {
 
   // Loading & Saving States
   const [loading, setLoading] = useState(true);
+  const [hasLoadedProfile, setHasLoadedProfile] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  const [retryingProfile, setRetryingProfile] = useState(false);
   const [savingField, setSavingField] = useState<string | null>(null);
 
   // Dynamic Master Data Cache initialized with FALLBACK_MASTERS so options ALWAYS bind instantly!
@@ -425,231 +430,210 @@ export default function EditMyProfilePage() {
     whatsAppNumber: '',
   });
 
-  // 🌟 PARALLEL DYNAMIC MASTER & PROFILE INITIALIZATION
-  useEffect(() => {
+  // 🌟 SHARED PROFILE HYDRATOR (Used by both 0ms cache & live API refresh)
+  const hydrateProfilePayload = useCallback((payload: any) => {
+    if (!payload) return false;
+    const p = payload.profile || payload.Profile || payload;
+    if (!p || typeof p !== 'object') return false;
+    const g = payload.gallery || payload.Gallery || [];
+    const completedFromApi = payload.completedSections || payload.CompletedSections || [];
+    if (Array.isArray(completedFromApi)) {
+      setCompletedSections(completedFromApi.map((s: any) => String(s).toLowerCase().trim()));
+    }
+
+    // Robust Name resolver
+    let resolvedName = p.fullName || p.FullName || p.name || p.Name;
+    if (!resolvedName || String(resolvedName).trim() === '' || resolvedName === 'User') {
+      resolvedName = getInitialFullName() || 'Candidate Profile';
+    }
+
+    // Parse Date of Birth into picker state
+    if (p.dateOfBirth) {
+      const dob = new Date(p.dateOfBirth);
+      if (!isNaN(dob.getTime())) {
+        setDobDay(dob.getDate());
+        setDobMonth(dob.getMonth() + 1);
+        setDobYear(dob.getFullYear());
+      }
+    }
+
+    // Income Index resolver
+    const rawIncStr = p.annualIncome || p.AnnualIncome || '';
+    const incStr = rawIncStr ? rawIncStr.replace(/^[?â‚¹\s]+/, '₹ ').trim() : '';
+    if (incStr) {
+      const matchedIncIdx = INCOME_BRACKETS.findIndex(b => b.toLowerCase().replace(/[^a-z0-9]/g, '') === incStr.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      if (matchedIncIdx >= 0) {
+        setIncomeIndex(matchedIncIdx);
+      }
+    }
+
+    setFormData((prev: any) => ({
+      ...prev,
+      UserId: p.userId || p.UserId || 0,
+      FullName: resolvedName,
+      ProfileCreatedFor: p.profileCreatedForId || p.profileCreatedFor || 0,
+      Age: p.age || null,
+      Gender: p.gender || p.Gender || '',
+      DateOfBirth: p.dateOfBirth || '',
+      MaritalStatus: p.maritalStatusId || p.maritalStatus || 0,
+      Sect: p.sectId || p.sect || 0,
+      Height: p.height || p.Height || '',
+      Weight: p.weight || p.Weight || '',
+      Complexion: p.complexionId || p.complexion || 0,
+      Caste: p.casteId || p.caste || 0,
+      Maslak: p.maslakId || p.maslak || 0,
+      MotherTongue: p.motherTongueId || p.motherTongue || 0,
+      Location: (p.currentCityName || p.cityName)
+        ? [p.currentCityName || p.cityName, p.currentStateName || p.stateName, p.currentCountryName || 'India'].filter(Boolean).join(', ')
+        : '',
+      CurrentCountryId: p.currentCountryId || 0,
+      CurrentCountryName: p.currentCountryName || '',
+      CurrentStateId: p.currentStateId || 0,
+      CurrentCityId: p.currentCityId || 0,
+      StateName: p.currentStateName || p.stateName || '',
+      CityName: p.currentCityName || p.cityName || '',
+      Disability: p.disability || '',
+
+      // Education & Career
+      Education: p.highestDegreeId || p.highestDegree || 0,
+      CollegeName: p.collegeName || '',
+      EmployedIn: p.employmentSectorId || p.employmentSector || 0,
+      Occupation: p.designationId || p.designation || 0,
+      OccupationDetails: p.occupationDetails || '',
+      AnnualIncome: incStr,
+
+      // Family
+      FamilyLocation: p.familyCityName ? [p.familyCityName, p.familyStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ') : '',
+      FamilyType: p.familyTypeId || p.familyType || 0,
+      FamilyStatus: p.familyStatusId || p.familyStatus || 0,
+      NativeLocation: p.nativeCityName
+        ? [p.nativeCityName, p.nativeStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ')
+        : (p.familyCityName ? [p.familyCityName, p.familyStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ') : ''),
+      NativePlaceCountryId: p.nativePlaceCountryId || 0,
+      NativeCountryName: p.nativeCountryName || '',
+      NativePlaceStateId: p.nativePlaceStateId || 0,
+      NativePlaceCityId: p.nativePlaceCityId || 0,
+      FatherName: p.fatherName || p.FatherName || '',
+      FatherOccupation: p.fatherOccupation || p.fatherOccupationName || '',
+      FatherOccupationId: p.fatherOccupationId || 0,
+      MotherName: p.motherName || p.MotherName || '',
+      MotherOccupation: p.motherOccupation || p.motherOccupationName || '',
+      MotherOccupationId: p.motherOccupationId || 0,
+      TotalBrothers: p.totalBrothers !== undefined && p.totalBrothers !== null ? Number(p.totalBrothers) : 0,
+      MarriedBrothers: p.marriedBrothers !== undefined && p.marriedBrothers !== null ? Number(p.marriedBrothers) : 0,
+      TotalSisters: p.totalSisters !== undefined && p.totalSisters !== null ? Number(p.totalSisters) : 0,
+      MarriedSisters: p.marriedSisters !== undefined && p.marriedSisters !== null ? Number(p.marriedSisters) : 0,
+      FamilyAbout: p.familyAbout || '',
+
+      // Contact Details
+      MobileNumber: p.mobileNumber || p.MobileNumber || '',
+      Email: p.email || p.Email || '',
+      WhatsAppNumber: p.whatsAppNumber || p.WhatsAppNumber || p.waliContactNumber || p.WaliContactNumber || '',
+
+      // Religious Details
+      NamazHabit: p.namazHabit || p.NamazHabit || '',
+      QuranReading: p.quranReading || p.QuranReading || '',
+      RozaHabit: p.rozaHabit || p.RozaHabit || '',
+      HijabOrBeard: p.hijabOrBeard || p.HijabOrBeard || '',
+      ZakatHabit: p.zakatHabit || p.ZakatHabit || '',
+      HajjUmrah: p.hajjUmrah || p.HajjUmrah || '',
+
+      // Lifestyle & Interest
+      DietType: p.dietType || '',
+      SmokeHabit: p.smokeHabit || '',
+      DrinkHabit: p.drinkHabit || p.drinkHabitName || '',
+      LanguagesKnown: p.languagesKnown || p.LanguagesKnown || '',
+      CanCook: p.canCook === true ? 'Yes' : (p.canCook === false ? 'No' : (p.canCook || '')),
+      Sports: p.sports || p.Sports || '',
+      Hobbies: p.hobbies || '',
+      Interests: p.interests || '',
+      Music: p.music || p.Music || '',
+
+      // Bio & Trust
+      AboutMe: p.aboutMe || p.bio || '',
+      PartnerExpectations: p.partnerExpectations || '',
+      IsGovtIdVerified: Boolean(p.isGovtIdVerified || p.isVerified),
+      GovtIdDocUrl: p.govtIdDocUrl || '',
+      PhotoPrivacy: p.photoPrivacy || 'All Members',
+    }));
+
+    // Photos (sort main photo first so slot 0 is always the Main DP)
+    if (Array.isArray(g) && g.length > 0) {
+      const mappedPhotos = g.map((item: any, idx: number) => ({
+        photoId: Number(item.photoId || item.PhotoId || 0),
+        photoUrl: item.photoUrl || item.PhotoUrl,
+        isMain: Boolean(item.isMain ?? item.IsMain ?? (idx === 0)),
+        privacy: item.privacy || item.Privacy || 'All Members',
+      }));
+      mappedPhotos.sort((a: any, b: any) => (a.isMain === b.isMain ? 0 : a.isMain ? -1 : 1));
+      setPhotos(mappedPhotos.slice(0, 4));
+    } else if (p.photoUrl || p.mainPhotoUrl) {
+      setPhotos([{
+        photoId: 0,
+        photoUrl: p.photoUrl || p.mainPhotoUrl,
+        isMain: true,
+        privacy: 'All Members',
+      }]);
+    }
+    setHasLoadedProfile(true);
+    return true;
+  }, []);
+
+  // 🌟 RESILIENT PROFILE & SINGLE-CALL MASTER BUNDLE LOADER
+  const loadProfileAndMasters = useCallback(async (isRetry: boolean = false) => {
     const token = getAuthToken();
     if (!token) {
       router.push('/login');
       return;
     }
 
-    const loadAllData = async () => {
-      try {
-        const masterTypes = [
-          'PROFILE_CREATED_FOR',
-          'MARITAL_STATUS',
-          'RELIGIONS',
-          'SECTS',
-          'MASLAKS',
-          'CASTES',
-          'MOTHER_TONGUES',
-          'EDUCATIONS',
-          'EMPLOYMENT_SECTORS',
-          'OCCUPATIONS',
-          'PARENT_OCCUPATIONS',
-          'STATES',
-          'FAMILY_TYPES',
-          'FAMILY_STATUS',
-          'COMPLEXION',
-          'HOBBIES',
-          'INTERESTS',
-          'MUSIC',
-          'SPORTS',
-          'LANGUAGES',
-          'NAMAZ_HABITS',
-          'QURAN_READING',
-          'ROZA_HABITS',
-          'HIJAB_BEARD',
-          'ZAKAT_HABITS',
-          'HAJJ_UMRAH',
-          'DIET_TYPES',
-          'SMOKE_HABITS',
-          'COOKING_SKILLS',
-          'DISABILITIES',
-          'INCOME_RANGES',
-          'PHOTO_PRIVACY',
-          'DRINK_HABITS',
-          'PROFILE_SECTIONS'
-        ];
+    if (isRetry) {
+      setRetryingProfile(true);
+      setProfileLoadError(null);
+    }
 
-        // Fetch all master data in parallel with profile details
-        const masterPromises = masterTypes.map(t => 
-          fetchMasterDataApi(t)
-            .then(res => ({ type: t, data: res }))
-            .catch(() => ({ type: t, data: [] }))
-        );
-
-        const [profileRes, ...masterResults] = await Promise.all([
-          fetchProfileDetailsApi(0, token),
-          ...masterPromises
-        ]);
-
-        // Merge loaded master data over fallback masters
-        const newMasters: { [key: string]: MasterOption[] } = {};
-        masterResults.forEach((r: any) => {
-          if (r.data && Array.isArray(r.data) && r.data.length > 0) {
-            newMasters[r.type] = r.data;
-          }
-        });
-
-        setMasterData(prev => ({
-          ...prev,
-          ...newMasters
-        }));
-
-        // Hydrate Profile Details
-        if (profileRes?.success && profileRes?.data) {
-          const p = profileRes.data.profile || profileRes.data.Profile || profileRes.data;
-          const g = profileRes.data.gallery || profileRes.data.Gallery || [];
-          const completedFromApi = profileRes.data.completedSections || profileRes.data.CompletedSections || [];
-          if (Array.isArray(completedFromApi)) {
-            setCompletedSections(completedFromApi.map(s => String(s).toLowerCase().trim()));
-          }
-
-          // Robust Name resolver
-          let resolvedName = p.fullName || p.FullName || p.name || p.Name;
-          if (!resolvedName || String(resolvedName).trim() === '' || resolvedName === 'User') {
-            resolvedName = getInitialFullName() || 'Candidate Profile';
-          }
-
-          // Parse Date of Birth into picker state
-          if (p.dateOfBirth) {
-            const dob = new Date(p.dateOfBirth);
-            if (!isNaN(dob.getTime())) {
-              setDobDay(dob.getDate());
-              setDobMonth(dob.getMonth() + 1);
-              setDobYear(dob.getFullYear());
-            }
-          }
-
-          // Income Index resolver
-          const rawIncStr = p.annualIncome || p.AnnualIncome || '';
-          const incStr = rawIncStr ? rawIncStr.replace(/^[?â‚¹\s]+/, '₹ ').trim() : '';
-          if (incStr) {
-            const matchedIncIdx = INCOME_BRACKETS.findIndex(b => b.toLowerCase().replace(/[^a-z0-9]/g, '') === incStr.toLowerCase().replace(/[^a-z0-9]/g, ''));
-            if (matchedIncIdx >= 0) {
-              setIncomeIndex(matchedIncIdx);
-            }
-          }
-
-          setFormData((prev: any) => ({
-            ...prev,
-            UserId: p.userId || p.UserId || 0,
-            FullName: resolvedName,
-            ProfileCreatedFor: p.profileCreatedForId || p.profileCreatedFor || 0,
-            Age: p.age || null,
-            Gender: p.gender || p.Gender || '',
-            DateOfBirth: p.dateOfBirth || '',
-            MaritalStatus: p.maritalStatusId || p.maritalStatus || 0,
-            Sect: p.sectId || p.sect || 0,
-            Height: p.height || p.Height || '',
-            Weight: p.weight || p.Weight || '',
-            Complexion: p.complexionId || p.complexion || 0,
-            Caste: p.casteId || p.caste || 0,
-            Maslak: p.maslakId || p.maslak || 0,
-            MotherTongue: p.motherTongueId || p.motherTongue || 0,
-            Location: (p.currentCityName || p.cityName)
-              ? [p.currentCityName || p.cityName, p.currentStateName || p.stateName, p.currentCountryName || 'India'].filter(Boolean).join(', ')
-              : '',
-            CurrentCountryId: p.currentCountryId || 0,
-            CurrentCountryName: p.currentCountryName || '',
-            CurrentStateId: p.currentStateId || 0,
-            CurrentCityId: p.currentCityId || 0,
-            StateName: p.currentStateName || p.stateName || '',
-            CityName: p.currentCityName || p.cityName || '',
-            Disability: p.disability || '',
-
-            // Education & Career
-            Education: p.highestDegreeId || p.highestDegree || 0,
-            CollegeName: p.collegeName || '',
-            EmployedIn: p.employmentSectorId || p.employmentSector || 0,
-            Occupation: p.designationId || p.designation || 0,
-            OccupationDetails: p.occupationDetails || '',
-            AnnualIncome: incStr,
-
-            // Family
-            FamilyLocation: p.familyCityName ? [p.familyCityName, p.familyStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ') : '',
-            FamilyType: p.familyTypeId || p.familyType || 0,
-            FamilyStatus: p.familyStatusId || p.familyStatus || 0,
-            NativeLocation: p.nativeCityName
-              ? [p.nativeCityName, p.nativeStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ')
-              : (p.familyCityName ? [p.familyCityName, p.familyStateName, p.nativeCountryName || 'India'].filter(Boolean).join(', ') : ''),
-            NativePlaceCountryId: p.nativePlaceCountryId || 0,
-            NativeCountryName: p.nativeCountryName || '',
-            NativePlaceStateId: p.nativePlaceStateId || 0,
-            NativePlaceCityId: p.nativePlaceCityId || 0,
-            FatherName: p.fatherName || p.FatherName || '',
-            FatherOccupation: p.fatherOccupation || p.fatherOccupationName || '',
-            FatherOccupationId: p.fatherOccupationId || 0,
-            MotherName: p.motherName || p.MotherName || '',
-            MotherOccupation: p.motherOccupation || p.motherOccupationName || '',
-            MotherOccupationId: p.motherOccupationId || 0,
-            TotalBrothers: p.totalBrothers !== undefined && p.totalBrothers !== null ? Number(p.totalBrothers) : 0,
-            MarriedBrothers: p.marriedBrothers !== undefined && p.marriedBrothers !== null ? Number(p.marriedBrothers) : 0,
-            TotalSisters: p.totalSisters !== undefined && p.totalSisters !== null ? Number(p.totalSisters) : 0,
-            MarriedSisters: p.marriedSisters !== undefined && p.marriedSisters !== null ? Number(p.marriedSisters) : 0,
-            FamilyAbout: p.familyAbout || '',
-
-            // Contact Details
-            MobileNumber: p.mobileNumber || p.MobileNumber || '',
-            Email: p.email || p.Email || '',
-            WhatsAppNumber: p.whatsAppNumber || p.WhatsAppNumber || p.waliContactNumber || p.WaliContactNumber || '',
-
-            // Religious Details
-            NamazHabit: p.namazHabit || p.NamazHabit || '',
-            QuranReading: p.quranReading || p.QuranReading || '',
-            RozaHabit: p.rozaHabit || p.RozaHabit || '',
-            HijabOrBeard: p.hijabOrBeard || p.HijabOrBeard || '',
-            ZakatHabit: p.zakatHabit || p.ZakatHabit || '',
-            HajjUmrah: p.hajjUmrah || p.HajjUmrah || '',
-
-            // Lifestyle & Interest
-            DietType: p.dietType || '',
-            SmokeHabit: p.smokeHabit || '',
-            DrinkHabit: p.drinkHabit || p.drinkHabitName || '',
-            LanguagesKnown: p.languagesKnown || p.LanguagesKnown || '',
-            CanCook: p.canCook === true ? 'Yes' : (p.canCook === false ? 'No' : (p.canCook || '')),
-            Sports: p.sports || p.Sports || '',
-            Hobbies: p.hobbies || '',
-            Interests: p.interests || '',
-            Music: p.music || p.Music || '',
-
-            // Bio & Trust
-            AboutMe: p.aboutMe || p.bio || '',
-            PartnerExpectations: p.partnerExpectations || '',
-            IsGovtIdVerified: Boolean(p.isGovtIdVerified || p.isVerified),
-            GovtIdDocUrl: p.govtIdDocUrl || '',
-            PhotoPrivacy: p.photoPrivacy || 'All Members',
-          }));
-
-          // Photos (sort main photo first so slot 0 is always the Main DP)
-          if (Array.isArray(g) && g.length > 0) {
-            const mappedPhotos = g.map((item: any, idx: number) => ({
-              photoId: Number(item.photoId || item.PhotoId || 0),
-              photoUrl: item.photoUrl || item.PhotoUrl,
-              isMain: Boolean(item.isMain ?? item.IsMain ?? (idx === 0)),
-              privacy: item.privacy || item.Privacy || 'All Members',
-            }));
-            mappedPhotos.sort((a: any, b: any) => (a.isMain === b.isMain ? 0 : a.isMain ? -1 : 1));
-            setPhotos(mappedPhotos.slice(0, 4));
-          } else if (p.photoUrl || p.mainPhotoUrl) {
-            setPhotos([{
-              photoId: 0,
-              photoUrl: p.photoUrl || p.mainPhotoUrl,
-              isMain: true,
-              privacy: 'All Members',
-            }]);
-          }
-        }
-      } catch (err) {
-        console.error("Error loading edit profile data:", err);
-      } finally {
-        setLoading(false);
+    // 1. Instant 0ms SWR Cache Hydration (never show blank form on slow net!)
+    let hydratedFromCache = false;
+    if (!isRetry) {
+      const cached = getCachedOwnProfile(token);
+      if (cached) {
+        hydratedFromCache = hydrateProfilePayload(cached);
+        if (hydratedFromCache) setLoading(false);
       }
-    };
+    }
 
-    loadAllData();
-  }, [router]);
+    // 2. Single-call Master Bundle in background (replaces 34 separate requests!)
+    fetchMasterBundleApi().then((bundle) => {
+      if (bundle && Object.keys(bundle).length > 0) {
+        setMasterData(prev => ({ ...prev, ...bundle }));
+        if (Array.isArray(bundle.COUNTRIES) && bundle.COUNTRIES.length > 0) {
+          const clean = bundle.COUNTRIES.filter(c => String(c.value || '').toLowerCase() !== 'pakistan');
+          if (clean.length > 0) setCountriesList(clean);
+        }
+      }
+    }).catch(() => {});
+
+    // 3. Dedicated Live Profile Fetch (with built-in 3x auto-retry, never blocked by masters!)
+    try {
+      const profileRes = await fetchProfileDetailsApi(0, token);
+      if (profileRes?.success && profileRes?.data) {
+        hydrateProfilePayload(profileRes.data);
+        setProfileLoadError(null);
+      } else if (!profileRes?.isUnauthorized) {
+        setProfileLoadError(profileRes?.message || 'Unable to load your profile details. Please check your internet connection.');
+      }
+    } catch (err) {
+      console.error("Error loading edit profile data:", err);
+      setProfileLoadError('Weak or offline connection. Please check your internet and try again.');
+    } finally {
+      setLoading(false);
+      setRetryingProfile(false);
+    }
+  }, [router, hydrateProfilePayload]);
+
+  useEffect(() => {
+    loadProfileAndMasters(false);
+  }, [loadProfileAndMasters]);
 
   // Load countries master once
   useEffect(() => {
@@ -2116,6 +2100,37 @@ export default function EditMyProfilePage() {
     );
   }
 
+  // 🛡️ Never render a blank form if first-time profile fetch failed due to network
+  if (!hasLoadedProfile && profileLoadError) {
+    return (
+      <DesktopAccountShell
+        sectionTitle="Edit Biodata"
+        sectionSubtitle="Complete all profile sections to boost your visibility and match quality"
+      >
+        <div className="min-h-[65vh] flex items-center justify-center px-4">
+          <div className="max-w-sm w-full bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-[#d91b5c] flex items-center justify-center mx-auto">
+              <AlertCircle size={24} />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-black text-slate-900">Unable to load your profile</h2>
+              <p className="text-xs text-slate-500 leading-relaxed">{profileLoadError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadProfileAndMasters(true)}
+              disabled={retryingProfile}
+              className="w-full py-3 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white text-xs font-black shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              {retryingProfile ? <Loader2 size={15} className="animate-spin" /> : null}
+              <span>{retryingProfile ? 'Reconnecting...' : 'Retry Now'}</span>
+            </button>
+          </div>
+        </div>
+      </DesktopAccountShell>
+    );
+  }
+
   const activePhotosCount = photos.filter(p => p && p.photoUrl).length;
 
   return (
@@ -2124,6 +2139,26 @@ export default function EditMyProfilePage() {
       sectionSubtitle="Complete all profile sections to boost your visibility and match quality"
     >
       <div className="min-h-screen lg:min-h-0 bg-white lg:bg-transparent text-slate-900 pb-28 lg:pb-0 font-sans selection:bg-[#d91b5c] selection:text-white">
+
+        {/* 🛡️ Offline / Slow-connection banner when showing cached profile */}
+        {profileLoadError && hasLoadedProfile && (
+          <div className="mx-4 mt-16 lg:mt-0 lg:mx-0 mb-3 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle size={15} className="text-amber-600 shrink-0" />
+              <span className="text-[11px] font-semibold text-amber-900 truncate">
+                Weak connection — showing last saved profile.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadProfileAndMasters(true)}
+              disabled={retryingProfile}
+              className="px-3 py-1 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              {retryingProfile ? 'Retrying...' : 'Retry'}
+            </button>
+          </div>
+        )}
 
         {/* 🌟 1. SIGNATURE NIKAH QUBOOL TOP BAR (Mobile Only) */}
         <header className="lg:hidden fixed top-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-100 px-4 py-3">

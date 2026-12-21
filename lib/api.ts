@@ -69,41 +69,118 @@ export const sanitizeErrorMessage = (msg: string | undefined | null): string => 
   return msg;
 };
 
-// ⚡ High-Performance Resilient Fetcher with Timeout Shield + Instant Account Enforcement
+// ⚡ High-Performance Resilient Fetcher with Timeout Shield + Auto-Retry (GET) + Instant Account Enforcement
 export const fetchWithTimeout = async (url: string, options: RequestInit = {}, timeoutMs: number = 25000): Promise<Response> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      ...options,
-      signal: options.signal || controller.signal,
-    });
+  const method = (options.method || 'GET').toUpperCase();
+  const maxAttempts = method === 'GET' && !options.signal ? 3 : 1;
+  let lastError: any = null;
 
-    if (res.status === 401 && typeof window !== "undefined") {
-      try {
-        const cloned = res.clone();
-        const body = await cloned.json();
-        const code = String(body?.errorCode || body?.ErrorCode || "");
-        if (code === "ACCOUNT_BLOCKED" || code === "ACCOUNT_DELETED" || code === "ACCOUNT_DEACTIVATED") {
-          const reasonMsg = body?.message || body?.Message || "Your session has ended. Please log in again.";
-          try {
-            localStorage.clear();
-            sessionStorage.setItem("nq_logout_reason", reasonMsg);
-            document.cookie.split(";").forEach((c) => {
-              document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-            });
-          } catch {}
-          if (!window.location.pathname.startsWith("/login")) {
-            window.location.replace("/login");
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        ...options,
+        signal: options.signal || controller.signal,
+      });
+
+      if (res.status === 401 && typeof window !== "undefined") {
+        try {
+          const cloned = res.clone();
+          const body = await cloned.json();
+          const code = String(body?.errorCode || body?.ErrorCode || "");
+          if (code === "ACCOUNT_BLOCKED" || code === "ACCOUNT_DELETED" || code === "ACCOUNT_DEACTIVATED") {
+            const reasonMsg = body?.message || body?.Message || "Your session has ended. Please log in again.";
+            try {
+              localStorage.clear();
+              sessionStorage.setItem("nq_logout_reason", reasonMsg);
+              document.cookie.split(";").forEach((c) => {
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+              });
+            } catch {}
+            if (!window.location.pathname.startsWith("/login")) {
+              window.location.replace("/login");
+            }
           }
-        }
-      } catch {}
-    }
+        } catch {}
+      }
 
-    return res;
-  } finally {
-    clearTimeout(timer);
+      // Retry transient gateway/overload errors on safe GET requests
+      if (attempt < maxAttempts && (res.status === 502 || res.status === 503 || res.status === 504 || res.status === 429)) {
+        await new Promise((r) => setTimeout(r, attempt * 650));
+        continue;
+      }
+
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 650));
+        continue;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  throw lastError || new Error("Network request failed");
+};
+
+// 🚀 Single-Call Master Bundle Fetcher (Replaces 30+ parallel dropdown calls with 1 RAM-cached request!)
+export const fetchMasterBundleApi = async (): Promise<{ [key: string]: MasterOption[] }> => {
+  const result: { [key: string]: MasterOption[] } = {};
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/Master/bundle`, { method: "GET" }, 20000);
+    if (!res.ok) return result;
+    const json = await res.json();
+    const rawBundle = json?.data || json?.Data || {};
+    if (rawBundle && typeof rawBundle === "object") {
+      const now = Date.now();
+      Object.entries(rawBundle).forEach(([rawKey, rawList]) => {
+        if (!Array.isArray(rawList) || rawList.length === 0) return;
+        const typeKey = rawKey.toUpperCase();
+        const list: MasterOption[] = rawList.map((item: any) => ({
+          id: item.id ?? item.Id ?? item.masterId ?? item.value ?? item.Value,
+          value: item.value ?? item.Value ?? item.name ?? item.Name ?? item.text ?? item.Text ?? String(item.id || item.Id || ''),
+        }));
+        result[typeKey] = list;
+        const cacheKey = `cache_master_${typeKey}`;
+        masterCategoryCache[cacheKey] = list;
+        if (typeof window !== "undefined") {
+          try {
+            sessionStorage.setItem(cacheKey, JSON.stringify(list));
+            localStorage.setItem(cacheKey, JSON.stringify(list));
+            localStorage.setItem(`cache_master_${typeKey}_time`, String(now));
+          } catch {}
+        }
+      });
+    }
+  } catch {}
+  return result;
+};
+
+const getOwnProfileCacheKey = (token?: string | null) => {
+  const suffix = token ? token.slice(-12) : 'anon';
+  return `nq_own_profile_cache_v1_${suffix}`;
+};
+
+export const getCachedOwnProfile = (token?: string | null): any | null => {
+  if (typeof window === "undefined" || !token) return null;
+  try {
+    const raw = localStorage.getItem(getOwnProfileCacheKey(token));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") return parsed;
+  } catch {}
+  return null;
+};
+
+export const saveCachedOwnProfile = (token: string | null | undefined, data: any) => {
+  if (typeof window === "undefined" || !token || !data) return;
+  try {
+    localStorage.setItem(getOwnProfileCacheKey(token), JSON.stringify(data));
+  } catch {}
 };
 
 // 🔓 Public: Profile Created For Master
@@ -789,7 +866,11 @@ export const fetchProfileDetailsApi = async (targetUserId: number, token: string
     if (!res.ok) return { success: false, message: `Server error (${res.status})` };
 
     const data = await res.json();
-    return { success: true, data: data?.data || data };
+    const payload = data?.data || data;
+    if (targetUserId === 0 && payload) {
+      saveCachedOwnProfile(token, payload);
+    }
+    return { success: true, data: payload };
   } catch (error) {
     return { success: false, message: "Failed to connect to backend server." };
   }

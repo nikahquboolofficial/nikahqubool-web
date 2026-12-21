@@ -12,6 +12,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   fetchMasterDataApi,
+  fetchMasterBundleApi,
+  getCachedOwnProfile,
   fetchStatesByCountryApi,
   fetchCitiesApi,
   savePartnerPreferencesApi,
@@ -481,95 +483,102 @@ function SettingsContent() {
     if (activeTab !== 'preferences') return;
     let isMounted = true;
 
-    const loadMastersAndPref = async () => {
-      const types = [
-        'MARITAL_STATUS',
-        'SECTS',
-        'MOTHER_TONGUES',
-        'EDUCATIONS',
-        'OCCUPATIONS',
-        'CASTES',
-        'COUNTRIES',
-        'STATES',
-        'PHOTO_PRIVACY',
-      ];
-      try {
-        const results = await Promise.all(types.map((t) => fetchMasterDataApi(t)));
-        if (!isMounted) return;
-        const newMasterData: { [key: string]: MasterOption[] } = {};
-        types.forEach((t, index) => {
-          newMasterData[t] = results[index] || [];
-        });
-        setMasterData((prev) => ({ ...prev, ...newMasterData }));
+    const hydratePrefsFromPayload = (payload: any) => {
+      if (!payload || !isMounted) return false;
+      const pref = payload.preferences || payload.Preferences;
+      if (!pref || typeof pref !== 'object') return false;
+      const parseList = (val: any) => {
+        if (!val) return [];
+        if (Array.isArray(val)) return val.map(Number);
+        return String(val)
+          .split(',')
+          .map((s) => Number(s.trim()))
+          .filter((n) => !isNaN(n) && n > 0);
+      };
+      const parseStringList = (val: any) => {
+        if (!val) return [];
+        if (Array.isArray(val)) return val.map(String);
+        return String(val)
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      };
+      const firstCountryId = Number(pref.preferredCountryID || pref.preferredCountry || 0);
+      const firstStateId = Number(pref.preferredStateID || pref.preferredState || 0);
+      if (firstCountryId > 0) {
+        fetchStatesByCountryApi(firstCountryId).then((stRes) => {
+          const list = Array.isArray(stRes?.data) ? stRes.data.map((s: any) => ({
+            id: Number(s.id ?? s.Id ?? 0),
+            value: String(s.value ?? s.Value ?? s.stateName ?? '').trim(),
+          })).filter((s: MasterOption) => Number(s.id) > 0 && s.value) : [];
+          if (isMounted) setMasterData((prev) => ({ ...prev, STATES: list }));
+        }).catch(() => {});
+      }
+      if (firstStateId > 0) {
+        fetchCitiesApi(firstStateId).then((cities) => {
+          if (isMounted) setMasterData((prev) => ({ ...prev, CITIES: cities }));
+        }).catch(() => {});
+      }
+      const parsedSectList = parseList(pref.preferredSect);
+      const fallbackSect = Number(pref.preferredSect || 1);
+      setPrefData({
+        minAge: pref.minAge || 18,
+        maxAge: pref.maxAge || 60,
+        minHeight: pref.minHeight ? String(pref.minHeight) : '4.5',
+        maxHeight: pref.maxHeight ? String(pref.maxHeight) : '6.8',
+        maritalStatusList: parseList(pref.preferredMaritalStatus),
+        educationIds: parseList(pref.preferredEducation),
+        occupationIds: parseList(pref.preferredOccupation),
+        casteIds: parseList(pref.preferredCaste),
+        languageIds: parseList(pref.preferredMotherTongue),
+        sectIds:
+          parsedSectList.length > 0
+            ? parsedSectList
+            : fallbackSect > 0 && pref.preferredSect
+              ? [fallbackSect]
+              : [],
+        countryId: firstCountryId,
+        stateId: firstStateId,
+        cityId: Number(pref.preferredCityID || pref.preferredCity || 0),
+        incomeLabel: pref.incomeLabel || 'Any Income',
+        namazHabits: parseStringList(pref.preferredNamazHabit || pref.namazHabit),
+        hijabOrBeard: parseStringList(pref.preferredHijabOrBeard || pref.hijabOrBeard),
+      });
+      return true;
+    };
 
-        const token = getToken();
-        if (token) {
+    const loadMastersAndPref = async () => {
+      const token = getToken();
+      // 1. Instant 0ms cache hydration so preferences never appear blank on slow net
+      const hydratedCache = token ? hydratePrefsFromPayload(getCachedOwnProfile(token)) : false;
+
+      // 2. Single-call Master Bundle in parallel (replaces 9 separate calls!)
+      fetchMasterBundleApi().then((bundle) => {
+        if (!isMounted || !bundle || Object.keys(bundle).length === 0) return;
+        setMasterData((prev) => ({ ...prev, ...bundle }));
+      }).catch(() => {});
+
+      // 3. Live Partner Preferences refresh (with built-in 3x auto-retry)
+      if (token) {
+        try {
           const profileRes = await fetchProfileDetailsApi(0, token);
           if (!isMounted) return;
           if (profileRes.success && profileRes.data) {
-            const pref = profileRes.data.preferences || profileRes.data.Preferences;
-            if (pref && typeof pref === 'object') {
-              const parseList = (val: any) => {
-                if (!val) return [];
-                if (Array.isArray(val)) return val.map(Number);
-                return String(val)
-                  .split(',')
-                  .map((s) => Number(s.trim()))
-                  .filter((n) => !isNaN(n) && n > 0);
-              };
-              const parseStringList = (val: any) => {
-                if (!val) return [];
-                if (Array.isArray(val)) return val.map(String);
-                return String(val)
-                  .split(',')
-                  .map((s) => s.trim())
-                  .filter(Boolean);
-              };
-              const firstCountryId = Number(pref.preferredCountryID || pref.preferredCountry || 0);
-              const firstStateId = Number(pref.preferredStateID || pref.preferredState || 0);
-              if (firstCountryId > 0) {
-                fetchStatesByCountryApi(firstCountryId).then((stRes) => {
-                  const list = Array.isArray(stRes?.data) ? stRes.data.map((s: any) => ({
-                    id: Number(s.id ?? s.Id ?? 0),
-                    value: String(s.value ?? s.Value ?? s.stateName ?? '').trim(),
-                  })).filter((s: MasterOption) => Number(s.id) > 0 && s.value) : [];
-                  if (isMounted) setMasterData((prev) => ({ ...prev, STATES: list }));
-                });
-              }
-              if (firstStateId > 0) {
-                fetchCitiesApi(firstStateId).then((cities) => {
-                  if (isMounted) setMasterData((prev) => ({ ...prev, CITIES: cities }));
-                });
-              }
-              const parsedSectList = parseList(pref.preferredSect);
-              const fallbackSect = Number(pref.preferredSect || 1);
-              setPrefData({
-                minAge: pref.minAge || 18,
-                maxAge: pref.maxAge || 60,
-                minHeight: pref.minHeight ? String(pref.minHeight) : '4.5',
-                maxHeight: pref.maxHeight ? String(pref.maxHeight) : '6.8',
-                maritalStatusList: parseList(pref.preferredMaritalStatus),
-                educationIds: parseList(pref.preferredEducation),
-                occupationIds: parseList(pref.preferredOccupation),
-                casteIds: parseList(pref.preferredCaste),
-                languageIds: parseList(pref.preferredMotherTongue),
-                sectIds:
-                  parsedSectList.length > 0
-                    ? parsedSectList
-                    : fallbackSect > 0 && pref.preferredSect
-                      ? [fallbackSect]
-                      : [],
-                countryId: firstCountryId,
-                stateId: firstStateId,
-                cityId: Number(pref.preferredCityID || pref.preferredCity || 0),
-                incomeLabel: pref.incomeLabel || 'Any Income',
-                namazHabits: parseStringList(pref.preferredNamazHabit || pref.namazHabit),
-                hijabOrBeard: parseStringList(pref.preferredHijabOrBeard || pref.hijabOrBeard),
-              });
-            }
+            hydratePrefsFromPayload(profileRes.data);
+          } else if (!profileRes.isUnauthorized) {
+            toast.error(
+              hydratedCache
+                ? 'Weak connection — showing last saved preferences.'
+                : 'Unable to load partner preferences. Please check your internet and retry.',
+              { id: 'nq-pref-err' }
+            );
+          }
+        } catch {
+          if (isMounted) {
+            toast.error('Weak connection. Please check your internet and try again.', { id: 'nq-pref-err' });
           }
         }
-      } catch {}
+      }
     };
 
     loadMastersAndPref();
