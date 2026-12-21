@@ -392,6 +392,7 @@ export default function EditMyProfilePage() {
   const [familyWizardData, setFamilyWizardData] = useState({
     familyType: 0,
     familyStatus: 0,
+    nativeCountryId: 0,
     nativeStateId: 0,
     nativeCityId: 0,
     nativeLocation: '',
@@ -669,17 +670,18 @@ export default function EditMyProfilePage() {
     }
   }, [selectedCountryId]);
 
-  // Load cities whenever selectedStateId changes
+  // Load cities whenever selectedStateId changes (NEVER auto-select city[0] — require explicit user tap!)
   useEffect(() => {
     if (selectedStateId > 0) {
       fetchCitiesApi(selectedStateId).then(list => {
         setStateCities(list);
-        if (list.length > 0 && !list.some(c => Number(c.id) === selectedCityId)) {
-          setSelectedCityId(Number(list[0].id));
+        if (!list.some(c => Number(c.id) === selectedCityId)) {
+          setSelectedCityId(0);
         }
       });
     } else {
       setStateCities([]);
+      setSelectedCityId(0);
     }
   }, [selectedStateId]);
 
@@ -842,6 +844,7 @@ export default function EditMyProfilePage() {
     setFamilyWizardData({
       familyType: formData.FamilyType || 0,
       familyStatus: formData.FamilyStatus || 0,
+      nativeCountryId: formData.NativePlaceCountryId || 0,
       nativeStateId: formData.NativePlaceStateId || 0,
       nativeCityId: formData.NativePlaceCityId || 0,
       nativeLocation: formData.NativeLocation || '',
@@ -997,6 +1000,9 @@ export default function EditMyProfilePage() {
       fd.append("MarriedBrothers", String(familyWizardData.marriedBrothers || 0));
       fd.append("TotalSisters", String(familyWizardData.totalSisters));
       fd.append("MarriedSisters", String(familyWizardData.marriedSisters || 0));
+      if (familyWizardData.nativeCountryId) {
+        fd.append("NativePlaceCountryId", String(familyWizardData.nativeCountryId));
+      }
       if (familyWizardData.nativeStateId) {
         fd.append("NativePlaceStateId", String(familyWizardData.nativeStateId));
       }
@@ -1022,6 +1028,7 @@ export default function EditMyProfilePage() {
           MarriedBrothers: familyWizardData.marriedBrothers || 0,
           TotalSisters: familyWizardData.totalSisters,
           MarriedSisters: familyWizardData.marriedSisters || 0,
+          NativePlaceCountryId: familyWizardData.nativeCountryId || prev.NativePlaceCountryId,
           NativePlaceStateId: familyWizardData.nativeStateId,
           NativePlaceCityId: familyWizardData.nativeCityId,
           NativeLocation: familyWizardData.nativeLocation || prev.NativeLocation,
@@ -2000,8 +2007,12 @@ export default function EditMyProfilePage() {
         { id: 10, value: 'Retired' },
         { id: 11, value: 'Passed Away' },
       ];
-  const familyTypeOpts = masterData.FAMILY_TYPES || [{ id: 1, value: 'Nuclear Family' }, { id: 2, value: 'Joint Family' }];
-  const familyStatusOpts = masterData.FAMILY_STATUS || [{ id: 1, value: 'Rich/ Affluent' }, { id: 2, value: 'Upper Middle Class' }, { id: 3, value: 'Middle Class' }];
+  const familyTypeOpts = (masterData.FAMILY_TYPES && masterData.FAMILY_TYPES.length > 0)
+    ? masterData.FAMILY_TYPES
+    : [{ id: 1, value: 'Nuclear Family' }, { id: 2, value: 'Joint Family' }];
+  const familyStatusOpts = (masterData.FAMILY_STATUS && masterData.FAMILY_STATUS.length > 0)
+    ? masterData.FAMILY_STATUS
+    : [{ id: 1, value: 'Rich/ Affluent' }, { id: 2, value: 'Upper Middle Class' }, { id: 3, value: 'Middle Class' }];
   const namazOpts = (masterData.NAMAZ_HABITS && masterData.NAMAZ_HABITS.length > 0)
     ? masterData.NAMAZ_HABITS
     : [
@@ -4011,14 +4022,19 @@ export default function EditMyProfilePage() {
                     type="button"
                     onClick={() => {
                       if (openedFromWizard === 'familyWizard') {
+                        if (!selectedCountryId || !selectedStateId || !selectedCityId) {
+                          toast.error("Please select Country, State, and City.", { id: 'nq-toast' });
+                          return;
+                        }
                         const countryObj = countriesList.find(c => Number(c.id) === selectedCountryId);
                         const stateObj = countryStates.find(s => Number(s.id) === selectedStateId);
-                        const cityObj = stateCities.find(c => Number(c.id) === selectedCityId) || stateCities[0];
+                        const cityObj = stateCities.find(c => Number(c.id) === selectedCityId);
                         const cntName = countryObj?.value || '';
                         const sName = stateObj?.value || '';
                         const cName = cityObj?.value || '';
                         setFamilyWizardData(prev => ({
                           ...prev,
+                          nativeCountryId: selectedCountryId,
                           nativeStateId: selectedStateId,
                           nativeCityId: selectedCityId,
                           nativeLocation: [cName, sName, cntName].filter(Boolean).join(', ')
@@ -4029,7 +4045,7 @@ export default function EditMyProfilePage() {
                         handleSaveLocation();
                       }
                     }}
-                    disabled={Boolean(savingField) || !selectedCityId}
+                    disabled={Boolean(savingField) || !selectedCountryId || !selectedStateId || !selectedCityId}
                     className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#d91b5c]"
                   >
                     {savingField ? <Loader2 size={18} className="animate-spin" /> : (!selectedCityId ? "Please select a city" : (locationTargetField === 'NativeLocation' ? "Update Native Location" : "Update Location"))}
