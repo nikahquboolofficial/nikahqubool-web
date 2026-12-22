@@ -27,15 +27,11 @@ interface ActiveCallSession {
   direction: 'OUTGOING' | 'INCOMING';
   status: 'RINGING' | 'CONNECTING' | 'CONNECTED';
   maxAllowedSeconds: number;
+  agoraAppId: string;
+  agoraChannel: string;
+  agoraToken: string;
+  agoraUid: number;
 }
-
-const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' },
-  ],
-};
 
 export function triggerOutgoingCall(detail: {
   targetUserId: number;
@@ -53,20 +49,21 @@ export default function CallOverlayModal() {
   const [session, setSession] = useState<ActiveCallSession | null>(null);
   const [micMuted, setMicMuted] = useState(false);
   const [videoOff, setVideoOff] = useState(false);
-  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  const pcRef = useRef<RTCPeerConnection | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
-  const remoteStreamRef = useRef<MediaStream | null>(null);
-  const localVideoRef = useRef<HTMLVideoElement | null>(null);
-  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
-  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
-  const pendingOfferRef = useRef<string | null>(null);
-  const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
+  const agoraClientRef = useRef<any>(null);
+  const localAudioTrackRef = useRef<any>(null);
+  const localVideoTrackRef = useRef<any>(null);
+  const localVideoContainerRef = useRef<HTMLDivElement | null>(null);
+  const remoteVideoContainerRef = useRef<HTMLDivElement | null>(null);
+  const camerasRef = useRef<MediaDeviceInfo[]>([]);
+  const cameraIdxRef = useRef<number>(0);
+
   const sessionRef = useRef<ActiveCallSession | null>(null);
   const elapsedRef = useRef<number>(0);
   const ringTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endingRef = useRef<boolean>(false);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -76,37 +73,51 @@ export default function CallOverlayModal() {
     elapsedRef.current = elapsedSec;
   }, [elapsedSec]);
 
-  const cleanupMedia = useCallback(() => {
+  const cleanupMedia = useCallback(async () => {
     if (ringTimeoutRef.current) {
       clearTimeout(ringTimeoutRef.current);
       ringTimeoutRef.current = null;
     }
-    if (pcRef.current) {
-      try {
-        pcRef.current.onicecandidate = null;
-        pcRef.current.ontrack = null;
-        pcRef.current.close();
-      } catch {}
-      pcRef.current = null;
-    }
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((t) => t.stop());
-      localStreamRef.current = null;
-    }
-    remoteStreamRef.current = null;
-    pendingOfferRef.current = null;
-    pendingIceRef.current = [];
+
+    try {
+      if (localAudioTrackRef.current) {
+        localAudioTrackRef.current.stop();
+        localAudioTrackRef.current.close();
+        localAudioTrackRef.current = null;
+      }
+    } catch {}
+
+    try {
+      if (localVideoTrackRef.current) {
+        localVideoTrackRef.current.stop();
+        localVideoTrackRef.current.close();
+        localVideoTrackRef.current = null;
+      }
+    } catch {}
+
+    try {
+      if (agoraClientRef.current) {
+        agoraClientRef.current.removeAllListeners();
+        await agoraClientRef.current.leave();
+        agoraClientRef.current = null;
+      }
+    } catch {}
+
     setSession(null);
     setElapsedSec(0);
     setMicMuted(false);
     setVideoOff(false);
+    setHasRemoteVideo(false);
+    endingRef.current = false;
   }, []);
 
   const finalizeCall = useCallback(
     async (status: 'ENDED' | 'MISSED' | 'DECLINED' | 'FAILED', reason: string) => {
+      if (endingRef.current) return;
+      endingRef.current = true;
       const cur = sessionRef.current;
       const dur = elapsedRef.current;
-      cleanupMedia();
+      await cleanupMedia();
       if (!cur) return;
       const token = getAuthToken();
       if (token) {
@@ -116,42 +127,99 @@ export default function CallOverlayModal() {
     [cleanupMedia]
   );
 
-  const createPeerConnection = useCallback(
-    (peerUserId: number, roomId: string) => {
-      const pc = new RTCPeerConnection(ICE_CONFIG);
-      pcRef.current = pc;
+  const joinAgoraChannel = useCallback(
+    async (sess: ActiveCallSession, startVideoMuted: boolean) => {
+      const AgoraRTC = (await import('agora-rtc-sdk-ng')).default;
+      AgoraRTC.setLogLevel(3);
 
-      pc.onicecandidate = (e) => {
-        if (e.candidate && connection) {
-          connection
-            .invoke('SendIceCandidate', peerUserId, roomId, JSON.stringify(e.candidate.toJSON()))
-            .catch(() => {});
+      const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
+      agoraClientRef.current = client;
+
+      client.on('user-joined', () => {
+        if (ringTimeoutRef.current) {
+          clearTimeout(ringTimeoutRef.current);
+          ringTimeoutRef.current = null;
         }
-      };
+        setSession((prev) => (prev ? { ...prev, status: 'CONNECTED' } : prev));
+      });
 
-      pc.ontrack = (e) => {
-        const stream = e.streams[0];
-        if (!stream) return;
-        remoteStreamRef.current = stream;
-        if (remoteVideoRef.current) remoteVideoRef.current.srcObject = stream;
-        if (remoteAudioRef.current) remoteAudioRef.current.srcObject = stream;
-      };
-
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'connected') {
+      client.on('user-published', async (remoteUser: any, mediaType: 'audio' | 'video') => {
+        try {
+          await client.subscribe(remoteUser, mediaType);
           if (ringTimeoutRef.current) {
             clearTimeout(ringTimeoutRef.current);
             ringTimeoutRef.current = null;
           }
           setSession((prev) => (prev ? { ...prev, status: 'CONNECTED' } : prev));
-        } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
-          finalizeCall('ENDED', 'CONNECTION_CLOSED');
-        }
-      };
 
-      return pc;
+          if (mediaType === 'audio') {
+            remoteUser.audioTrack?.play();
+          }
+          if (mediaType === 'video') {
+            setHasRemoteVideo(true);
+            setTimeout(() => {
+              if (remoteVideoContainerRef.current) {
+                remoteUser.videoTrack?.play(remoteVideoContainerRef.current);
+              }
+            }, 60);
+          }
+        } catch {}
+      });
+
+      client.on('user-unpublished', (_remoteUser: any, mediaType: 'audio' | 'video') => {
+        if (mediaType === 'video') {
+          setHasRemoteVideo(false);
+        }
+      });
+
+      client.on('user-left', () => {
+        finalizeCall('ENDED', 'PEER_LEFT');
+      });
+
+      await client.join(
+        sess.agoraAppId,
+        sess.agoraChannel,
+        sess.agoraToken || null,
+        sess.agoraUid
+      );
+
+      const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
+      localAudioTrackRef.current = audioTrack;
+
+      const tracksToPublish: any[] = [audioTrack];
+
+      if (sess.callType === 'VIDEO') {
+        try {
+          camerasRef.current = await AgoraRTC.getCameras();
+          cameraIdxRef.current = 0;
+        } catch {
+          camerasRef.current = [];
+        }
+
+        const videoTrack = await AgoraRTC.createCameraVideoTrack({
+          encoderConfig: '720p_2',
+        });
+        localVideoTrackRef.current = videoTrack;
+
+        if (startVideoMuted) {
+          await videoTrack.setEnabled(false);
+          setVideoOff(true);
+        } else {
+          setVideoOff(false);
+          setTimeout(() => {
+            if (localVideoContainerRef.current) {
+              videoTrack.play(localVideoContainerRef.current);
+            }
+          }, 80);
+        }
+        tracksToPublish.push(videoTrack);
+      } else {
+        setVideoOff(true);
+      }
+
+      await client.publish(tracksToPublish);
     },
-    [connection, finalizeCall]
+    [finalizeCall]
   );
 
   // Start Outgoing Call via CustomEvent
@@ -178,45 +246,31 @@ export default function CallOverlayModal() {
         return;
       }
 
+      if (!initRes.agoraAppId || !initRes.agoraChannel) {
+        toast.error('Calling service configuration unavailable. Please try again.');
+        return;
+      }
+
+      const newSession: ActiveCallSession = {
+        roomId: initRes.roomId,
+        peerUserId: targetUserId,
+        peerName: targetName || 'Member',
+        peerPhoto: targetPhoto || '',
+        callType,
+        direction: 'OUTGOING',
+        status: 'RINGING',
+        maxAllowedSeconds: Number(initRes.maxAllowedSeconds || 900),
+        agoraAppId: initRes.agoraAppId,
+        agoraChannel: initRes.agoraChannel,
+        agoraToken: initRes.agoraToken || '',
+        agoraUid: Number(initRes.agoraUid || 0),
+      };
+
+      setSession(newSession);
+      setVideoOff(callType !== 'VIDEO');
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: callType === 'VIDEO' ? { facingMode: 'user' } : false,
-        });
-        localStreamRef.current = stream;
-
-        const newSession: ActiveCallSession = {
-          roomId: initRes.roomId,
-          peerUserId: targetUserId,
-          peerName: targetName || 'Member',
-          peerPhoto: targetPhoto || '',
-          callType,
-          direction: 'OUTGOING',
-          status: 'RINGING',
-          maxAllowedSeconds: Number(initRes.maxAllowedSeconds || 900),
-        };
-        setSession(newSession);
-        setVideoOff(callType !== 'VIDEO');
-
-        setTimeout(() => {
-          if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-        }, 80);
-
-        const pc = createPeerConnection(targetUserId, initRes.roomId);
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-
-        if (connection) {
-          await connection.invoke(
-            'SendCallOffer',
-            targetUserId,
-            initRes.roomId,
-            callType,
-            JSON.stringify(offer)
-          );
-        }
+        await joinAgoraChannel(newSession, false);
 
         // Auto-miss after 40s if not answered
         ringTimeoutRef.current = setTimeout(() => {
@@ -228,67 +282,38 @@ export default function CallOverlayModal() {
       } catch {
         toast.error('Camera/Microphone permission is required to place a call.');
         await endCallApi(initRes.roomId, 'FAILED', 0, 'MEDIA_PERMISSION_DENIED', token);
-        cleanupMedia();
+        await cleanupMedia();
       }
     };
 
     window.addEventListener('nq:start-call', onStartCall);
     return () => window.removeEventListener('nq:start-call', onStartCall);
-  }, [connection, createPeerConnection, finalizeCall, cleanupMedia]);
+  }, [joinAgoraChannel, finalizeCall, cleanupMedia]);
 
-  // Accept Incoming Call (Receiver joins with Camera OFF by default for Parda!)
+  // Accept Incoming Call (Parda privacy: receiver joins with Camera OFF by default!)
   const handleAcceptIncoming = async () => {
     const cur = sessionRef.current;
-    if (!cur || !connection) return;
+    if (!cur) return;
 
+    setSession((prev) => (prev ? { ...prev, status: 'CONNECTING' } : prev));
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: cur.callType === 'VIDEO' ? { facingMode: 'user' } : false,
-      });
-      // Parda privacy: start receiver video muted until they explicitly tap Camera ON
-      if (cur.callType === 'VIDEO') {
-        stream.getVideoTracks().forEach((t) => (t.enabled = false));
-        setVideoOff(true);
-      } else {
-        setVideoOff(true);
+      if (connection) {
+        connection.invoke('SendCallAction', cur.peerUserId, cur.roomId, 'ACCEPTED').catch(() => {});
       }
-      localStreamRef.current = stream;
-
-      setSession((prev) => (prev ? { ...prev, status: 'CONNECTING' } : prev));
-      setTimeout(() => {
-        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-      }, 80);
-
-      const pc = createPeerConnection(cur.peerUserId, cur.roomId);
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-
-      if (pendingOfferRef.current) {
-        const offerDesc = JSON.parse(pendingOfferRef.current);
-        await pc.setRemoteDescription(new RTCSessionDescription(offerDesc));
-        for (const cand of pendingIceRef.current) {
-          try {
-            await pc.addIceCandidate(new RTCIceCandidate(cand));
-          } catch {}
-        }
-        pendingIceRef.current = [];
-
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await connection.invoke('SendCallAnswer', cur.peerUserId, cur.roomId, JSON.stringify(answer));
-      }
+      await joinAgoraChannel(cur, cur.callType === 'VIDEO');
+      setSession((prev) => (prev ? { ...prev, status: 'CONNECTED' } : prev));
     } catch {
       toast.error('Microphone/Camera permission denied.');
       finalizeCall('FAILED', 'MEDIA_DENIED');
     }
   };
 
-  // SignalR Call Listeners
+  // SignalR Call Listeners (Incoming ring + instant Hangup/Decline)
   useEffect(() => {
     if (!connection) return;
 
     const onIncomingCall = (payload: any) => {
-      if (sessionRef.current) return; // Already busy
+      if (sessionRef.current) return;
       const incoming: ActiveCallSession = {
         roomId: payload.roomId,
         peerUserId: Number(payload.callerId),
@@ -298,6 +323,10 @@ export default function CallOverlayModal() {
         direction: 'INCOMING',
         status: 'RINGING',
         maxAllowedSeconds: Number(payload.maxAllowedSeconds || 900),
+        agoraAppId: payload.agoraAppId || '',
+        agoraChannel: payload.agoraChannel || payload.roomId,
+        agoraToken: payload.agoraToken || '',
+        agoraUid: Number(payload.agoraUid || 0),
       };
       setSession(incoming);
       ringTimeoutRef.current = setTimeout(() => {
@@ -307,42 +336,15 @@ export default function CallOverlayModal() {
       }, 42000);
     };
 
-    const onCallOffer = async (payload: any) => {
-      pendingOfferRef.current = payload.sdp;
-      // If user already tapped accept before offer arrived
-      if (pcRef.current && sessionRef.current?.roomId === payload.roomId) {
-        try {
-          await pcRef.current.setRemoteDescription(new RTCSessionDescription(JSON.parse(payload.sdp)));
-          const answer = await pcRef.current.createAnswer();
-          await pcRef.current.setLocalDescription(answer);
-          await connection.invoke('SendCallAnswer', Number(payload.fromUserId), payload.roomId, JSON.stringify(answer));
-        } catch {}
-      }
-    };
-
-    const onCallAnswer = async (payload: any) => {
-      if (!pcRef.current || sessionRef.current?.roomId !== payload.roomId) return;
-      try {
-        await pcRef.current.setRemoteDescription(new RTCSessionDescription(JSON.parse(payload.sdp)));
-        for (const cand of pendingIceRef.current) {
-          try {
-            await pcRef.current.addIceCandidate(new RTCIceCandidate(cand));
-          } catch {}
+    const onCallAction = (payload: any) => {
+      if (!sessionRef.current || sessionRef.current.roomId !== payload?.roomId) return;
+      if (payload?.action === 'ACCEPTED') {
+        if (ringTimeoutRef.current) {
+          clearTimeout(ringTimeoutRef.current);
+          ringTimeoutRef.current = null;
         }
-        pendingIceRef.current = [];
         setSession((prev) => (prev ? { ...prev, status: 'CONNECTED' } : prev));
-      } catch {}
-    };
-
-    const onIceCandidate = async (payload: any) => {
-      try {
-        const cand = JSON.parse(payload.candidate);
-        if (pcRef.current && pcRef.current.remoteDescription) {
-          await pcRef.current.addIceCandidate(new RTCIceCandidate(cand));
-        } else {
-          pendingIceRef.current.push(cand);
-        }
-      } catch {}
+      }
     };
 
     const onCallEnded = (payload: any) => {
@@ -353,16 +355,12 @@ export default function CallOverlayModal() {
     };
 
     connection.on('IncomingCall', onIncomingCall);
-    connection.on('CallOffer', onCallOffer);
-    connection.on('CallAnswer', onCallAnswer);
-    connection.on('CallIceCandidate', onIceCandidate);
+    connection.on('CallAction', onCallAction);
     connection.on('CallEnded', onCallEnded);
 
     return () => {
       connection.off('IncomingCall', onIncomingCall);
-      connection.off('CallOffer', onCallOffer);
-      connection.off('CallAnswer', onCallAnswer);
-      connection.off('CallIceCandidate', onIceCandidate);
+      connection.off('CallAction', onCallAction);
       connection.off('CallEnded', onCallEnded);
     };
   }, [connection, cleanupMedia]);
@@ -387,42 +385,40 @@ export default function CallOverlayModal() {
     return () => clearInterval(interval);
   }, [session, finalizeCall]);
 
-  const toggleMic = () => {
-    if (!localStreamRef.current) return;
+  const toggleMic = async () => {
+    if (!localAudioTrackRef.current) return;
     const nextMuted = !micMuted;
-    localStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = !nextMuted));
+    await localAudioTrackRef.current.setEnabled(!nextMuted);
     setMicMuted(nextMuted);
   };
 
-  const toggleVideo = () => {
-    if (!localStreamRef.current || session?.callType !== 'VIDEO') return;
+  const toggleVideo = async () => {
+    if (!localVideoTrackRef.current || session?.callType !== 'VIDEO') return;
     const nextOff = !videoOff;
-    localStreamRef.current.getVideoTracks().forEach((t) => (t.enabled = !nextOff));
+    await localVideoTrackRef.current.setEnabled(!nextOff);
     setVideoOff(nextOff);
+    if (!nextOff && localVideoContainerRef.current) {
+      setTimeout(() => {
+        if (localVideoContainerRef.current) {
+          localVideoTrackRef.current?.play(localVideoContainerRef.current);
+        }
+      }, 50);
+    }
   };
 
   const switchCamera = async () => {
-    if (!localStreamRef.current || !pcRef.current || session?.callType !== 'VIDEO') return;
-    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    if (!localVideoTrackRef.current || session?.callType !== 'VIDEO') return;
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: nextFacing },
-        audio: false,
-      });
-      const newVideoTrack = newStream.getVideoTracks()[0];
-      const sender = pcRef.current.getSenders().find((s) => s.track?.kind === 'video');
-      if (sender && newVideoTrack) {
-        await sender.replaceTrack(newVideoTrack);
-        localStreamRef.current.getVideoTracks().forEach((t) => t.stop());
-        const combined = new MediaStream([
-          ...localStreamRef.current.getAudioTracks(),
-          newVideoTrack,
-        ]);
-        localStreamRef.current = combined;
-        if (localVideoRef.current) localVideoRef.current.srcObject = combined;
-        setFacingMode(nextFacing);
-        setVideoOff(false);
+      if (camerasRef.current.length < 2) {
+        const AgoraRTC = (await import('agora-rtc-sdk-ng')).default;
+        camerasRef.current = await AgoraRTC.getCameras();
       }
+      if (camerasRef.current.length < 2) {
+        toast.info('Only one camera detected on this device.');
+        return;
+      }
+      cameraIdxRef.current = (cameraIdxRef.current + 1) % camerasRef.current.length;
+      await localVideoTrackRef.current.setDevice(camerasRef.current[cameraIdxRef.current].deviceId);
     } catch {
       toast.error('Unable to switch camera on this device.');
     }
@@ -436,22 +432,18 @@ export default function CallOverlayModal() {
 
   return (
     <div className="fixed inset-0 z-[10050] bg-gradient-to-br from-[#0F0A14] via-[#1E0A19] to-[#0B1324] text-white flex flex-col items-center justify-between p-6 select-none">
-      <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
-
-      {/* Remote Fullscreen Video (when VIDEO & CONNECTED) */}
+      {/* Remote Fullscreen Video (Agora HD Video Container) */}
       {session.callType === 'VIDEO' && (
-        <video
-          ref={remoteVideoRef}
-          autoPlay
-          playsInline
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-            session.status === 'CONNECTED' ? 'opacity-100' : 'opacity-20'
+        <div
+          ref={remoteVideoContainerRef}
+          className={`absolute inset-0 w-full h-full transition-opacity duration-300 ${
+            session.status === 'CONNECTED' && hasRemoteVideo ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />
       )}
 
       {/* Top Gradient & VIP Header */}
-      <div className="relative z-10 w-full max-w-lg flex items-center justify-between bg-black/35 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
+      <div className="relative z-10 w-full max-w-lg flex items-center justify-between bg-black/40 backdrop-blur-md border border-white/15 rounded-full px-4 py-2">
         <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
           <ShieldCheck size={15} />
           <span>Nikah Qubool Private {session.callType === 'VIDEO' ? 'Video' : 'Audio'} Call</span>
@@ -468,7 +460,7 @@ export default function CallOverlayModal() {
 
       {/* Center Avatar / Status */}
       <div className="relative z-10 flex flex-col items-center text-center space-y-4 my-auto">
-        {(session.callType === 'AUDIO' || session.status !== 'CONNECTED') && (
+        {(session.callType === 'AUDIO' || session.status !== 'CONNECTED' || !hasRemoteVideo) && (
           <>
             <div className="relative">
               <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-rose-400/60 shadow-[0_0_50px_rgba(226,30,91,0.45)] bg-slate-800 flex items-center justify-center">
@@ -492,7 +484,7 @@ export default function CallOverlayModal() {
                     : 'Ringing...'
                   : session.status === 'CONNECTING'
                     ? 'Connecting securely...'
-                    : `${mm}:${ss} • Encrypted Call`}
+                    : `${mm}:${ss} • HD Encrypted Call`}
               </p>
             </div>
           </>
@@ -502,12 +494,9 @@ export default function CallOverlayModal() {
       {/* Local PiP Video */}
       {session.callType === 'VIDEO' && session.status !== 'RINGING' && (
         <div className="absolute bottom-28 right-5 z-20 w-28 h-40 sm:w-36 sm:h-52 rounded-2xl overflow-hidden border-2 border-white/30 shadow-2xl bg-slate-900">
-          <video
-            ref={localVideoRef}
-            autoPlay
-            muted
-            playsInline
-            className={`w-full h-full object-cover ${videoOff ? 'opacity-0' : 'opacity-100'}`}
+          <div
+            ref={localVideoContainerRef}
+            className={`w-full h-full ${videoOff ? 'opacity-0' : 'opacity-100'}`}
           />
           {videoOff && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/95 text-[10px] font-bold text-slate-300 gap-1">
