@@ -412,6 +412,24 @@ export default function CallOverlayModal() {
         agoraUid: Number(payload.agoraUid ?? payload.AgoraUid ?? 0),
       };
       setSession(incoming);
+      // Fire Browser Desktop Notification if user is on another tab/minimized window
+      try {
+        if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState !== 'visible') {
+          if (Notification.permission === 'granted') {
+            const n = new Notification(
+              `${incoming.callType === 'VIDEO' ? '📹 Incoming Video Call' : '📞 Incoming Audio Call'}`,
+              {
+                body: `${incoming.peerName} is calling you on Nikah Qubool — Click to answer!`,
+                requireInteraction: true,
+              }
+            );
+            n.onclick = () => {
+              window.focus();
+              n.close();
+            };
+          }
+        }
+      } catch {}
       ringTimeoutRef.current = setTimeout(() => {
         if (sessionRef.current?.status === 'RINGING') {
           cleanupMedia();
