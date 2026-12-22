@@ -27,7 +27,9 @@ import {
   reportUserApiCall, 
   formatLastSeen,
   fetchMasterDataApi,
-  fetchCitiesApi
+  fetchMasterBundleApi,
+  fetchStatesByCountriesApi,
+  fetchCitiesByStatesApi
 } from '@/lib/api';
 import { 
   resolveMasterText, 
@@ -47,6 +49,7 @@ export default function ProfileDetailPage() {
   const [profileData, setProfileData] = useState<any>(null);
   const [gallery, setGallery] = useState<any[]>([]);
   const [preferences, setPreferences] = useState<any>(null);
+  const [masterCountries, setMasterCountries] = useState<any[]>([]);
   const [masterStates, setMasterStates] = useState<any[]>([]);
   const [masterCities, setMasterCities] = useState<any[]>([]);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -55,19 +58,35 @@ export default function ProfileDetailPage() {
   const [reportSubmitting, setReportSubmitting] = useState(false);
 
   useEffect(() => {
-    fetchMasterDataApi('STATES').then(res => {
-      if (Array.isArray(res) && res.length > 0) setMasterStates(res);
+    fetchMasterBundleApi().then(bundle => {
+      const countries = Array.isArray(bundle?.COUNTRIES) ? bundle.COUNTRIES : [];
+      if (countries.length > 0) setMasterCountries(countries);
     }).catch(() => {});
   }, []);
 
   useEffect(() => {
-    const sId = Number(preferences?.preferredStateID || preferences?.preferredState || 0);
-    if (sId > 0) {
-      fetchCitiesApi(sId).then(res => {
+    const rawCountry = String(preferences?.preferredCountryID ?? preferences?.PreferredCountryID ?? preferences?.preferredCountry ?? preferences?.PreferredCountry ?? '').trim();
+    const countryIds = rawCountry.split(',').map(s => Number(s.trim())).filter(n => n > 0);
+    if (countryIds.length > 0) {
+      fetchStatesByCountriesApi(countryIds).then(res => {
+        if (Array.isArray(res) && res.length > 0) setMasterStates(res);
+      }).catch(() => {});
+    } else {
+      fetchMasterDataApi('STATES').then(res => {
+        if (Array.isArray(res) && res.length > 0) setMasterStates(res);
+      }).catch(() => {});
+    }
+  }, [preferences?.preferredCountryID, preferences?.PreferredCountryID, preferences?.preferredCountry, preferences?.PreferredCountry]);
+
+  useEffect(() => {
+    const rawState = String(preferences?.preferredStateID ?? preferences?.PreferredStateID ?? preferences?.preferredState ?? preferences?.PreferredState ?? '').trim();
+    const stateIds = rawState.split(',').map(s => Number(s.trim())).filter(n => n > 0);
+    if (stateIds.length > 0) {
+      fetchCitiesByStatesApi(stateIds).then(res => {
         if (Array.isArray(res) && res.length > 0) setMasterCities(res);
       }).catch(() => {});
     }
-  }, [preferences?.preferredStateID, preferences?.preferredState]);
+  }, [preferences?.preferredStateID, preferences?.PreferredStateID, preferences?.preferredState, preferences?.PreferredState]);
 
   // 🌟 Clean Human-Readable Partner Preferences & Expectations (Zero Numeric IDs)
   const expectationsNote = profileData?.partnerExpectations || profileData?.PartnerExpectations || preferences?.partnerExpectations;
@@ -112,13 +131,60 @@ export default function ProfileDetailPage() {
     return resolveMultiMasterList('HIJAB_BEARD', preferences?.preferredHijabOrBeard || preferences?.hijabOrBeard);
   }, [preferences?.preferredHijabOrBeard, preferences?.hijabOrBeard]);
 
-  const prefLocationText = useMemo(() => {
-    const sId = preferences?.preferredStateID || preferences?.preferredState;
-    const cId = preferences?.preferredCityID || preferences?.preferredCity;
-    const sName = preferences?.preferredStateName || preferences?.stateName || (sId ? resolveMasterText('STATES', sId, masterStates) : '');
-    const cName = preferences?.preferredCityName || preferences?.cityName || (cId ? resolveMasterText('CITIES', cId, masterCities) : '');
-    return [cName, sName].filter(Boolean).join(', ');
-  }, [preferences, masterStates, masterCities]);
+  const { prefCountryText, prefStateText, prefCityText, prefLocationText } = useMemo(() => {
+    const resolveMultiLoc = (rawIds: any, rawName: any, list: any[], fallbackType?: string): string => {
+      const cleanName = String(rawName ?? '').trim();
+      if (cleanName && !/^\d+(\s*,\s*\d+)*$/.test(cleanName)) {
+        return cleanName;
+      }
+      const raw = String(rawIds ?? '').trim();
+      if (!raw || raw.toLowerCase() === 'any' || raw.toLowerCase() === 'open to all') return '';
+      const tokens = raw.split(',').map(s => s.trim()).filter(Boolean);
+      const resolved: string[] = [];
+      for (const tok of tokens) {
+        if (/^\d+$/.test(tok)) {
+          const num = Number(tok);
+          const match = list.find(m => Number(m?.id ?? m?.Id ?? m?.ID) === num);
+          if (match) {
+            const label = String(match.value || match.name || match.Name || '').trim();
+            if (label && !resolved.includes(label)) resolved.push(label);
+          } else if (fallbackType) {
+            const fb = resolveMasterText(fallbackType, tok, list);
+            if (fb && !/^\d+$/.test(fb) && !resolved.includes(fb)) resolved.push(fb);
+          }
+        } else if (!resolved.includes(tok)) {
+          resolved.push(tok);
+        }
+      }
+      return resolved.join(', ');
+    };
+
+    const countryText = resolveMultiLoc(
+      preferences?.preferredCountryID ?? preferences?.PreferredCountryID ?? preferences?.preferredCountry ?? preferences?.PreferredCountry,
+      preferences?.preferredCountryName ?? preferences?.PreferredCountryName ?? preferences?.countryName,
+      masterCountries
+    );
+    const stateText = resolveMultiLoc(
+      preferences?.preferredStateID ?? preferences?.PreferredStateID ?? preferences?.preferredState ?? preferences?.PreferredState,
+      preferences?.preferredStateName ?? preferences?.PreferredStateName ?? preferences?.stateName,
+      masterStates,
+      'STATES'
+    );
+    const cityText = resolveMultiLoc(
+      preferences?.preferredCityID ?? preferences?.PreferredCityID ?? preferences?.preferredCity ?? preferences?.PreferredCity,
+      preferences?.preferredCityName ?? preferences?.PreferredCityName ?? preferences?.cityName,
+      masterCities,
+      'CITIES'
+    );
+
+    const combined = [cityText, stateText, countryText].filter(Boolean).join(' • ');
+    return {
+      prefCountryText: countryText,
+      prefStateText: stateText,
+      prefCityText: cityText,
+      prefLocationText: combined,
+    };
+  }, [preferences, masterCountries, masterStates, masterCities]);
 
   const hasAnyPreference = Boolean(
     expectationsNote ||
@@ -2296,17 +2362,29 @@ export default function ProfileDetailPage() {
                   </div>
                 )}
 
-                {/* 7. Preferred Location */}
+                {/* 7. Preferred Location (Country / State / City — Resolved Names Only) */}
                 {prefLocationText && (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
                       <MapPin size={16} />
                     </div>
-                    <div className="min-w-0 pt-0.5">
+                    <div className="min-w-0 pt-0.5 space-y-1">
                       <span className="text-[11.5px] text-slate-400 font-medium block">Preferred Location</span>
-                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                        {prefLocationText}
-                      </span>
+                      {prefCountryText && (
+                        <span className="text-[13.5px] font-medium text-slate-800 block">
+                          <span className="text-slate-400 font-normal">Country: </span>{prefCountryText}
+                        </span>
+                      )}
+                      {prefStateText && (
+                        <span className="text-[13.5px] font-medium text-slate-800 block">
+                          <span className="text-slate-400 font-normal">State: </span>{prefStateText}
+                        </span>
+                      )}
+                      {prefCityText && (
+                        <span className="text-[13.5px] font-medium text-slate-800 block">
+                          <span className="text-slate-400 font-normal">City: </span>{prefCityText}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}

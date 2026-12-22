@@ -2,7 +2,7 @@
 
 import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { 
   Crown,
@@ -572,9 +572,10 @@ export default function ChatWindow({
     setUnreadWhileScrolled(0);
     try {
       if (scrollRef.current) {
-        if (typeof scrollRef.current.scrollTo === 'function') {
-          scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior });
+        if (behavior === "smooth" && typeof scrollRef.current.scrollTo === 'function') {
+          scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
         } else {
+          // Instant 0ms jump — no visible scroll animation from top to bottom!
           scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
         }
       }
@@ -589,33 +590,44 @@ export default function ChatWindow({
 
   const didInitialScrollRef = useRef<boolean>(false);
   const lastMsgIdRef = useRef<string | number | null>(null);
+  const chatOpenedAtRef = useRef<number>(Date.now());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     didInitialScrollRef.current = false;
     lastMsgIdRef.current = null;
+    chatOpenedAtRef.current = Date.now();
     setReplyingTo(null);
-    requestAnimationFrame(() => scrollToBottom("auto"));
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
   }, [receiverId]);
 
-  // 🚀 WhatsApp-Style Instant Bottom Jump on Chat Open + Smooth Auto-Scroll on New Message
-  useEffect(() => {
+  // 🚀 WhatsApp-Style Instant Bottom Jump BEFORE Paint on Chat Open + Smooth Auto-Scroll on New Message
+  useLayoutEffect(() => {
     if (!scrollRef.current || messages.length === 0) return;
     try {
       const latestMsg = messages[messages.length - 1];
       const latestId = latestMsg?.id ?? latestMsg?.messageId ?? messages.length;
 
-      // 1. First render after opening a chat: ALWAYS jump straight to the latest message!
+      // 1. First render after opening a chat: jump synchronously BEFORE paint so user opens directly at the last message!
       if (!didInitialScrollRef.current) {
         didInitialScrollRef.current = true;
         lastMsgIdRef.current = latestId;
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
         requestAnimationFrame(() => {
-          scrollToBottom("auto");
-          setTimeout(() => scrollToBottom("auto"), 90);
+          if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
         });
         return;
       }
 
-      // 2. When a NEW message is added at the end (sent by me or received from partner):
+      // 2. If fresh history arrived right after opening (within 1.5s), snap instantly instead of animating!
+      if (Date.now() - chatOpenedAtRef.current < 1500) {
+        lastMsgIdRef.current = latestId;
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        return;
+      }
+
+      // 3. When a NEW message is added at the end (sent by me or received from partner):
       if (latestId !== lastMsgIdRef.current) {
         lastMsgIdRef.current = latestId;
         const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
@@ -626,7 +638,7 @@ export default function ChatWindow({
         return;
       }
 
-      // 3. Typing indicator appeared while near bottom
+      // 4. Typing indicator appeared while near bottom
       if (isUserTyping) {
         const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
         if (scrollHeight - scrollTop - clientHeight < 350) {
@@ -1064,7 +1076,7 @@ export default function ChatWindow({
       <div 
         ref={scrollRef} 
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 sm:px-5 md:px-6 space-y-3 bg-[#FCFBFD] scroll-smooth overscroll-contain"
+        className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 sm:px-5 md:px-6 space-y-3 bg-[#FCFBFD] overscroll-contain"
       >
         {loading && messages.length === 0 ? (
           <div className="text-center py-12 space-y-2">
