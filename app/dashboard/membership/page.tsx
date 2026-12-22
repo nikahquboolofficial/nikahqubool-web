@@ -486,10 +486,16 @@ export default function MembershipPage() {
                 VIP Membership Plans
               </h1>
               {isActivePaid && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
                   <Sparkles size={11} />
                   {activeSub.planName || activeSub.PlanName} &bull;{' '}
-                  {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} left
+                  {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts
+                  {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0 && (
+                    <> &bull; 📞 {activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes}m</>
+                  )}
+                  {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0 && (
+                    <> &bull; 📹 {activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes}m</>
+                  )}
                 </span>
               )}
             </div>
@@ -527,14 +533,29 @@ export default function MembershipPage() {
       <main className="max-w-5xl mx-auto px-4 pt-3.5 sm:pt-4 space-y-3.5">
         {/* MOBILE ACTIVE PLAN COMPACT PILL */}
         {isActivePaid && (
-          <div className="sm:hidden flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs">
-            <div className="flex items-center gap-1.5 font-bold text-emerald-900 truncate">
-              <Sparkles size={13} className="text-emerald-600 shrink-0" />
-              <span className="truncate">Active: {activeSub.planName || activeSub.PlanName}</span>
+          <div className="sm:hidden flex flex-col gap-1.5 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-bold text-emerald-900 truncate">
+                <Sparkles size={13} className="text-emerald-600 shrink-0" />
+                <span className="truncate">Active: {activeSub.planName || activeSub.PlanName}</span>
+              </div>
+              <span className="text-[11px] font-extrabold text-emerald-700 shrink-0">
+                {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts left
+              </span>
             </div>
-            <span className="text-[11px] font-extrabold text-emerald-700 shrink-0">
-              {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts left
-            </span>
+            <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-800">
+              <span>
+                📞 Audio: {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0
+                  ? `${activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes} mins left`
+                  : 'Not in plan'}
+              </span>
+              <span>&bull;</span>
+              <span>
+                📹 Video: {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0
+                  ? `${activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes} mins left`
+                  : 'Not in plan'}
+              </span>
+            </div>
           </div>
         )}
 
