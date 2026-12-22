@@ -63,7 +63,86 @@ export default function CallOverlayModal() {
   const sessionRef = useRef<ActiveCallSession | null>(null);
   const elapsedRef = useRef<number>(0);
   const ringTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ringIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const endingRef = useRef<boolean>(false);
+
+  const stopWebRingtone = useCallback(() => {
+    if (ringIntervalRef.current) {
+      clearInterval(ringIntervalRef.current);
+      ringIntervalRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      try {
+        audioCtxRef.current.close();
+      } catch {}
+      audioCtxRef.current = null;
+    }
+  }, []);
+
+  const startWebRingtone = useCallback(
+    (mode: 'INCOMING' | 'OUTGOING') => {
+      stopWebRingtone();
+      if (typeof window === 'undefined') return;
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const playBurst = () => {
+        try {
+          const ctx = audioCtxRef.current || new AudioCtx();
+          audioCtxRef.current = ctx;
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          const now = ctx.currentTime;
+          if (mode === 'INCOMING') {
+            // Pleasant WhatsApp-style dual chime (C6 -> E6 -> G6)
+            const freqs = [523.25, 659.25, 783.99, 659.25];
+            freqs.forEach((f, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(f, now + idx * 0.16);
+              gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+              gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.16 + 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.15);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + idx * 0.16);
+              osc.stop(now + idx * 0.16 + 0.16);
+            });
+          } else {
+            // Classic soft ringback tone ("trrring...")
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.78);
+          }
+        } catch {}
+      };
+
+      playBurst();
+      ringIntervalRef.current = setInterval(playBurst, mode === 'INCOMING' ? 2000 : 2800);
+    },
+    [stopWebRingtone]
+  );
+
+  // Play ringtone while RINGING, stop immediately when CONNECTED or ended
+  useEffect(() => {
+    if (session && session.status === 'RINGING') {
+      startWebRingtone(session.direction);
+    } else {
+      stopWebRingtone();
+    }
+    return () => stopWebRingtone();
+  }, [session?.status, session?.direction, startWebRingtone, stopWebRingtone]);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -510,24 +589,30 @@ export default function CallOverlayModal() {
       {/* Bottom Controls */}
       <div className="relative z-20 w-full max-w-md flex items-center justify-center gap-4 sm:gap-5 bg-black/45 backdrop-blur-xl border border-white/15 rounded-full px-6 py-4 shadow-2xl">
         {session.direction === 'INCOMING' && session.status === 'RINGING' ? (
-          <>
-            <button
-              type="button"
-              onClick={() => finalizeCall('DECLINED', 'USER_DECLINED')}
-              className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
-              title="Decline"
-            >
-              <PhoneOff size={26} />
-            </button>
-            <button
-              type="button"
-              onClick={handleAcceptIncoming}
-              className="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-lg animate-bounce active:scale-95 transition cursor-pointer"
-              title="Accept Call"
-            >
-              {session.callType === 'VIDEO' ? <Video size={26} /> : <Phone size={26} />}
-            </button>
-          </>
+          <div className="flex items-center justify-center gap-12">
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => finalizeCall('DECLINED', 'USER_DECLINED')}
+                className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
+                title="Decline"
+              >
+                <PhoneOff size={26} />
+              </button>
+              <span className="text-xs font-bold text-rose-200">Decline</span>
+            </div>
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleAcceptIncoming}
+                className="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-lg animate-bounce active:scale-95 transition cursor-pointer"
+                title="Accept Call"
+              >
+                {session.callType === 'VIDEO' ? <Video size={26} /> : <Phone size={26} />}
+              </button>
+              <span className="text-xs font-extrabold text-emerald-300">Accept</span>
+            </div>
+          </div>
         ) : (
           <>
             <button
