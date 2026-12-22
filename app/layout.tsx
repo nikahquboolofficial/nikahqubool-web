@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
 import NetworkStatusBanner from "@/components/NetworkStatusBanner";
@@ -15,10 +15,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://nikahqubool.in'),
   title: {
-    default: "Nikah Qubool™ | Trusted Muslim Matrimony, Shaadi & Marriage Bureau India",
+    default: "Nikah Quboolâ„¢ | Trusted Muslim Matrimony, Shaadi & Marriage Bureau India",
     template: "%s | Nikah Qubool Matrimony"
   },
-  description: "Nikah Qubool™ is India's trusted Halal Muslim matrimony & marriage bureau by Nikah Qubool Matrimony Pvt. Ltd. (Bareilly). Find OTP & ID verified rishte across every Indian city.",
+  description: "Nikah Quboolâ„¢ is India's trusted Halal Muslim matrimony & marriage bureau by Nikah Qubool Matrimony Pvt. Ltd. (Bareilly). Find OTP & ID verified rishte across every Indian city.",
   keywords: [
     "Nikah Qubool",
     "Nikah Qubool Matrimony",
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
         url: '/opengraph-image',
         width: 1200,
         height: 630,
-        alt: 'Nikah Qubool Halal Matrimony – Verified Muslim Rishte in Bareilly & India',
+        alt: 'Nikah Qubool Halal Matrimony â€“ Verified Muslim Rishte in Bareilly & India',
       },
     ],
     type: 'website',
@@ -100,7 +100,7 @@ export default function RootLayout({
       {
         '@type': 'Organization',
         '@id': 'https://nikahqubool.in/#organization',
-        name: 'Nikah Qubool™',
+        name: 'Nikah Quboolâ„¢',
         legalName: 'Nikah Qubool Matrimony Private Limited',
         alternateName: [
           'Nikah Qubool',
@@ -115,7 +115,7 @@ export default function RootLayout({
           '@type': 'ImageObject',
           url: 'https://nikahqubool.in/nikah-qubool-logo.png',
         },
-        description: 'Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) is India’s trusted Halal Muslim Matrimony, Shaadi & Marriage Bureau platform founded by Yasar Mishkat (Founder & CEO), headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh 243001.',
+        description: 'Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) is Indiaâ€™s trusted Halal Muslim Matrimony, Shaadi & Marriage Bureau platform founded by Yasar Mishkat (Founder & CEO), headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh 243001.',
         foundingDate: '2026-12-08',
         identifier: {
           '@type': 'PropertyValue',
@@ -134,7 +134,7 @@ export default function RootLayout({
             jobTitle: 'Founder & CEO',
             url: 'https://www.linkedin.com/in/yasar-mishkat',
             sameAs: ['https://www.linkedin.com/in/yasar-mishkat'],
-            description: 'Yasar Mishkat holds a Master of Computer Applications (MCA) degree and serves as Founder & CEO of Nikah Qubool™ (Nikah Qubool Matrimony Private Limited), leading product strategy, software architecture, privacy engineering, and verified Halal matchmaking across India.',
+            description: 'Yasar Mishkat holds a Master of Computer Applications (MCA) degree and serves as Founder & CEO of Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited), leading product strategy, software architecture, privacy engineering, and verified Halal matchmaking across India.',
             worksFor: { '@id': 'https://nikahqubool.in/#organization' },
           },
           {
@@ -156,12 +156,12 @@ export default function RootLayout({
             worksFor: { '@id': 'https://nikahqubool.in/#organization' },
           },
         ],
-        telephone: '+91-88790-77002',
+        telephone: '+91-86790-77002',
         email: 'support@nikahqubool.in',
         contactPoint: [
           {
             '@type': 'ContactPoint',
-            telephone: '+91-88790-77002',
+            telephone: '+91-86790-77002',
             email: 'support@nikahqubool.in',
             contactType: 'customer support',
             areaServed: 'IN',
@@ -169,7 +169,7 @@ export default function RootLayout({
           },
           {
             '@type': 'ContactPoint',
-            telephone: '+91-88790-77002',
+            telephone: '+91-86790-77002',
             email: 'info@nikahqubool.in',
             contactType: 'general inquiries',
             areaServed: 'IN',
@@ -189,12 +189,12 @@ export default function RootLayout({
       {
         '@type': 'LocalBusiness',
         '@id': 'https://nikahqubool.in/#localbusiness',
-        name: 'Nikah Qubool Muslim Matrimony – Bareilly',
+        name: 'Nikah Qubool Muslim Matrimony â€“ Bareilly',
         url: 'https://nikahqubool.in/matrimony/bareilly-muslim-matrimony',
         image: 'https://nikahqubool.in/nikah-qubool-logo.png',
-        telephone: '+91-88790-77002',
+        telephone: '+91-86790-77002',
         email: 'info@nikahqubool.in',
-        priceRange: 'Free – ₹₹',
+        priceRange: 'Free â€“ â‚¹â‚¹',
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'SA-15, Deen Dayal Puram',

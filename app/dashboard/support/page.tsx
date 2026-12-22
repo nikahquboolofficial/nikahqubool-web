@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -99,7 +99,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'contact-credits-usage',
         title: 'How do contact unlock credits work?',
         solution:
-          'Viewing a new member’s phone number uses 1 contact credit. Once unlocked, that member’s contact stays visible in your history without using another credit.',
+          'Viewing a new memberâ€™s phone number uses 1 contact credit. Once unlocked, that memberâ€™s contact stays visible in your history without using another credit.',
         actionText: 'Check Billing & Credits',
         actionUrl: '/dashboard/payment-info',
       },
@@ -115,7 +115,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'payment-activation-delay',
         title: 'Amount debited but plan not active yet?',
         solution:
-          'Bank and UPI confirmations normally complete within 2–5 minutes. If your VIP status has not updated after 10 minutes, send your transaction ID on WhatsApp for priority activation.',
+          'Bank and UPI confirmations normally complete within 2â€“5 minutes. If your VIP status has not updated after 10 minutes, send your transaction ID on WhatsApp for priority activation.',
         actionText: 'Message Advisor on WhatsApp',
         actionUrl: 'whatsapp',
       },
@@ -187,7 +187,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'saving-shortlisted-proposals',
         title: 'Where to find shortlisted profiles',
         solution:
-          'Tap the bookmark icon on any card to save it privately. Revisit all saved profiles under Activity → Shortlist.',
+          'Tap the bookmark icon on any card to save it privately. Revisit all saved profiles under Activity â†’ Shortlist.',
         actionText: 'Open My Shortlist',
         actionUrl: '/dashboard/activity?cat=shortlist&tab=shortlisted-by-me',
       },
@@ -203,7 +203,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'unlocking-realtime-chat',
         title: 'How to start a conversation',
         solution:
-          'Once a proposal is mutually accepted—or if you hold an active VIP plan—you can open live halal chat directly from the profile or Messages tab.',
+          'Once a proposal is mutually acceptedâ€”or if you hold an active VIP planâ€”you can open live halal chat directly from the profile or Messages tab.',
         actionText: 'Open Messages',
         actionUrl: '/dashboard/messages',
       },
@@ -211,7 +211,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'requesting-hidden-photos',
         title: 'Requesting access to private photos',
         solution:
-          'When a member’s photos are protected, tap "Request Photo" inside their profile. Once approved, their gallery unlocks automatically.',
+          'When a memberâ€™s photos are protected, tap "Request Photo" inside their profile. Once approved, their gallery unlocks automatically.',
         actionText: 'Photo Access Requests',
         actionUrl: '/dashboard/activity?cat=gallery&tab=gallery-requests-received',
       },
@@ -305,7 +305,7 @@ export default function HelpAndSupportPage() {
     if (!url) return;
     if (url === 'whatsapp') {
       window.open(
-        'https://wa.me/918879077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account.',
+        'https://wa.me/918679077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account.',
         '_blank'
       );
       return;
@@ -554,7 +554,7 @@ export default function HelpAndSupportPage() {
               {/* Quick Direct Channels */}
               <div className="grid grid-cols-2 gap-2.5">
                 <a
-                  href="https://wa.me/918879077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
+                  href="https://wa.me/918679077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-emerald-300 transition flex items-center gap-3 group"
@@ -573,7 +573,7 @@ export default function HelpAndSupportPage() {
                 </a>
 
                 <a
-                  href="tel:+918879077002"
+                  href="tel:+918679077002"
                   className="p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-rose-300 transition flex items-center gap-3 group"
                 >
                   <div className="w-9 h-9 rounded-full bg-rose-50 text-[#d91b5c] flex items-center justify-center shrink-0">
@@ -584,7 +584,7 @@ export default function HelpAndSupportPage() {
                       Call Helpline
                     </span>
                     <span className="text-[10.5px] text-slate-400 font-medium block truncate">
-                      10 AM – 7 PM IST
+                      10 AM â€“ 7 PM IST
                     </span>
                   </div>
                 </a>
@@ -701,7 +701,7 @@ export default function HelpAndSupportPage() {
 
               <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
                 <a
-                  href="https://wa.me/918879077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
+                  href="https://wa.me/918679077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Member%20Care%2C%20I%20need%20help%20with%20my%20account."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
@@ -712,14 +712,14 @@ export default function HelpAndSupportPage() {
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">WhatsApp Advisory</span>
-                      <span className="text-[11px] text-slate-400 block">+91 88790 77002</span>
+                      <span className="text-[11px] text-slate-400 block">+91 86790 77002</span>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </a>
 
                 <a
-                  href="tel:+918879077002"
+                  href="tel:+918679077002"
                   className="px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
                 >
                   <div className="flex items-center gap-3">
@@ -728,7 +728,7 @@ export default function HelpAndSupportPage() {
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">Direct Helpline</span>
-                      <span className="text-[11px] text-slate-400 block">Mon – Sat, 10 AM – 7 PM IST</span>
+                      <span className="text-[11px] text-slate-400 block">Mon â€“ Sat, 10 AM â€“ 7 PM IST</span>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />

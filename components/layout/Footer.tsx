@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React from 'react';
 import Link from 'next/link';
@@ -11,7 +11,7 @@ export default function Footer() {
   return (
     <footer className="w-full bg-[#fcf1f3] text-slate-700 border-t border-rose-200 font-sans">
       
-      {/* 🌸 SUBTLE TOP ACCENT LINE */}
+      {/* ðŸŒ¸ SUBTLE TOP ACCENT LINE */}
       <div className="w-full h-1 bg-gradient-to-r from-[#d91b5c] via-rose-300 to-[#d91b5c]" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16">
@@ -37,7 +37,7 @@ export default function Footer() {
             <div className="p-4 rounded-2xl bg-white/95 border border-rose-200/90 shadow-xs space-y-2 text-xs">
               <div className="flex items-center gap-2 text-slate-800 font-bold">
                 <Phone size={14} className="text-[#d91b5c]" />
-                <span>Helpline: +91 88790 77002</span>
+                <span>Helpline: +91 86790 77002</span>
               </div>
               <div className="flex items-center gap-2 text-slate-600 font-medium">
                 <Mail size={14} className="text-[#d91b5c]" />
@@ -45,7 +45,7 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-2 text-slate-500 text-[11px]">
                 <Clock size={13} className="text-slate-400" />
-                <span>Mon – Sat, 10:00 AM – 7:00 PM IST</span>
+                <span>Mon â€“ Sat, 10:00 AM â€“ 7:00 PM IST</span>
               </div>
             </div>
 
@@ -111,7 +111,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/biodata-maker" className="text-[#d91b5c] hover:underline transition-colors font-bold">
-                  Free Islamic Biodata Maker ✨
+                  Free Islamic Biodata Maker âœ¨
                 </Link>
               </li>
               <li>
@@ -222,7 +222,7 @@ export default function Footer() {
 
         </div>
 
-        {/* 🌍 POPULAR CITIES & COMMUNITIES SEO STRIP */}
+        {/* ðŸŒ POPULAR CITIES & COMMUNITIES SEO STRIP */}
         <div className="mt-10 pt-6 border-t border-rose-200/70 space-y-2.5 text-left">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-700">
@@ -265,32 +265,32 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* 🕌 ISLAMIC QUOTE ACCENT STRIP */}
+        {/* ðŸ•Œ ISLAMIC QUOTE ACCENT STRIP */}
         <div className="mt-10 pt-6 border-t border-rose-200/70 text-center">
           <p className="font-serif italic text-xs sm:text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">
             &ldquo;And of His signs is that He created for you spouses from among yourselves, that you may find tranquility in them; and He placed between you love and mercy.&rdquo;
           </p>
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#d91b5c] mt-1 block">
-            — Surah Ar-Rum (30:21)
+            â€” Surah Ar-Rum (30:21)
           </span>
         </div>
 
-        {/* ⚖️ MEITY & STATUTORY ANTI-DOWRY / INTERMEDIARY DISCLAIMER */}
+        {/* âš–ï¸ MEITY & STATUTORY ANTI-DOWRY / INTERMEDIARY DISCLAIMER */}
         <div className="mt-6 p-4 rounded-2xl bg-white/80 border border-rose-200/80 text-[11px] text-slate-600 leading-relaxed text-center sm:text-left">
           <strong className="text-slate-800">Statutory Notice (IT Act, 2000 &amp; MeitY Advisory):</strong>{' '}
-          Nikah Qubool™ (<strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Registered Office: SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in / info@nikahqubool.in).
+          Nikah Quboolâ„¢ (<strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Registered Office: SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in / info@nikahqubool.in).
         </div>
 
         {/* BOTTOM COPYRIGHT & COMPLIANCE BAR */}
         <div className="mt-8 pt-6 border-t border-rose-200/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-slate-600">
           <p>
-            © 2026 Nikah Qubool™ (Nikah Qubool Matrimony Private Limited &bull; CIN: U96091UP2026PTC255730). All Rights Reserved.
+            Â© 2026 Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited &bull; CIN: U96091UP2026PTC255730). All Rights Reserved.
           </p>
           <div className="flex items-center gap-4 text-[11px]">
             <span className="flex items-center gap-1 text-slate-700 font-bold">
               <CheckCircle2 size={12} className="text-emerald-600" /> 256-Bit SSL Encrypted
             </span>
-            <span>•</span>
+            <span>â€¢</span>
             <span className="text-slate-700 font-bold">Sunnah-Guided Halal Ethos</span>
           </div>
         </div>

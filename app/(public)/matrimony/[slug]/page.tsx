@@ -86,7 +86,7 @@ export default async function DynamicMatrimonyPage({
       '@id': 'https://nikahqubool.in/#organization',
       name: 'Nikah Qubool Matrimony Private Limited',
       url: 'https://nikahqubool.in',
-      telephone: '+91-88790-77002',
+      telephone: '+91-86790-77002',
       founder: { '@id': 'https://nikahqubool.in/#founder-yasar-mishkat' },
     },
   };

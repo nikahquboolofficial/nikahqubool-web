@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { RefreshCw, CheckCircle2, AlertTriangle, Clock, ShieldCheck } from 'lucide-react';
@@ -87,7 +87,7 @@ export default function RefundPolicyPage() {
               4. Cancellation &amp; Zero Auto-Renewal Assurance
             </h2>
             <p>
-              Nikah Qubool VIP memberships are <strong>one-time prepaid plans</strong> — we do <strong>not</strong> lock members into hidden recurring auto-debit mandates. When your validity period expires, your account simply returns to Free Member status unless you voluntarily choose to renew. You may also pause or permanently delete your profile at any time from <em>Account Settings</em> without any cancellation penalty.
+              Nikah Qubool VIP memberships are <strong>one-time prepaid plans</strong> â€” we do <strong>not</strong> lock members into hidden recurring auto-debit mandates. When your validity period expires, your account simply returns to Free Member status unless you voluntarily choose to renew. You may also pause or permanently delete your profile at any time from <em>Account Settings</em> without any cancellation penalty.
             </p>
           </section>
 
@@ -97,14 +97,14 @@ export default function RefundPolicyPage() {
             </h2>
             <p>If your transaction qualifies under Section 2, please raise a request within <strong>7 days of the transaction date</strong>:</p>
             <ol className="list-decimal pl-5 space-y-1.5">
-              <li>Email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> or WhatsApp <strong>+91 88790 77002</strong> with the subject <em>&ldquo;Billing / Refund Request&rdquo;</em>.</li>
+              <li>Email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> or WhatsApp <strong>+91 86790 77002</strong> with the subject <em>&ldquo;Billing / Refund Request&rdquo;</em>.</li>
               <li>Include your <strong>Registered Mobile Number</strong>, <strong>Member ID</strong>, <strong>Payment Date</strong>, and <strong>Transaction / UTR / Payment Gateway Order ID</strong> (along with payment screenshot).</li>
-              <li>Under the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our billing grievance desk acknowledges your complaint within <strong>24–48 business hours</strong> (and within 15 days final disposal).</li>
-              <li>Once approved, the refund is initiated back to your <strong>original payment source</strong> (UPI / Debit Card / Credit Card / Net Banking) and typically reflects in your bank statement within <strong>5–7 working days</strong> depending on your bank&apos;s settlement cycle. (Failed, uncaptured checkout attempts auto-reverse via your bank within <strong>3–5 business days</strong>.)</li>
+              <li>Under the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our billing grievance desk acknowledges your complaint within <strong>24â€“48 business hours</strong> (and within 15 days final disposal).</li>
+              <li>Once approved, the refund is initiated back to your <strong>original payment source</strong> (UPI / Debit Card / Credit Card / Net Banking) and typically reflects in your bank statement within <strong>5â€“7 working days</strong> depending on your bank&apos;s settlement cycle. (Failed, uncaptured checkout attempts auto-reverse via your bank within <strong>3â€“5 business days</strong>.)</li>
             </ol>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3 text-xs text-slate-700 mt-3">
               <Clock size={18} className="text-[#d91b5c] shrink-0" />
-              <span><strong>Standard Refund Processing Time:</strong> Approved refunds are processed within 2 business days by Nikah Qubool and credited to your source bank/UPI account within <strong>5–7 working days</strong>.</span>
+              <span><strong>Standard Refund Processing Time:</strong> Approved refunds are processed within 2 business days by Nikah Qubool and credited to your source bank/UPI account within <strong>5â€“7 working days</strong>.</span>
             </div>
           </section>
 
@@ -113,7 +113,7 @@ export default function RefundPolicyPage() {
               6. Billing Grievance Officer &amp; Jurisdiction
             </h2>
             <p>
-              <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; Designated Grievance Officer: <strong>Mr. Yasar Mishkat</strong>, SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> &bull; Helpline: <strong>+91 88790 77002</strong>. All billing disputes are governed by Indian law under the exclusive jurisdiction of courts in Bareilly, Uttar Pradesh.
+              <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; Designated Grievance Officer: <strong>Mr. Yasar Mishkat</strong>, SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001, India &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> &bull; Helpline: <strong>+91 86790 77002</strong>. All billing disputes are governed by Indian law under the exclusive jurisdiction of courts in Bareilly, Uttar Pradesh.
             </p>
           </section>
 
@@ -122,7 +122,7 @@ export default function RefundPolicyPage() {
               <p className="font-bold text-sm text-amber-300 flex items-center gap-1.5">
                 <ShieldCheck size={16} /> Need Urgent Billing Help?
               </p>
-              <p className="text-xs text-slate-300">Reach our Bareilly billing support team directly before raising any bank chargeback — we resolve genuine gateway issues on priority.</p>
+              <p className="text-xs text-slate-300">Reach our Bareilly billing support team directly before raising any bank chargeback â€” we resolve genuine gateway issues on priority.</p>
             </div>
             <Link href="/contact-us" className="px-5 py-2.5 rounded-xl bg-[#E21E5B] hover:bg-rose-600 text-white text-xs font-bold shrink-0 transition-all">
               Contact Billing Desk

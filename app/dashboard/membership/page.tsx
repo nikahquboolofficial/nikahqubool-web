@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -74,16 +74,16 @@ export default function MembershipPage() {
   );
   const [activeGateways, setActiveGateways] = useState<ActivePaymentGatewayInfo[]>([]);
   const [selectedGateway, setSelectedGateway] = useState<string>('');
-  const [currencySymbol, setCurrencySymbol] = useState<string>('₹');
+  const [currencySymbol, setCurrencySymbol] = useState<string>('â‚¹');
   const [isIndiaUser, setIsIndiaUser] = useState<boolean>(true);
   const [hasUsedFreePlan, setHasUsedFreePlan] = useState<boolean>(false);
 
   const formatMoney = (inrAmount: number, usdOverride?: number | null) => {
     if (inrAmount <= 0) {
-      return isIndiaUser ? '₹0' : '$0';
+      return isIndiaUser ? 'â‚¹0' : '$0';
     }
     if (isIndiaUser) {
-      return `₹${Math.round(inrAmount).toLocaleString('en-IN')}`;
+      return `â‚¹${Math.round(inrAmount).toLocaleString('en-IN')}`;
     }
     const usd = usdOverride && usdOverride > 0 ? usdOverride : Math.max(1, Math.round((inrAmount / 84) * 100) / 100);
     return `$${usd % 1 === 0 ? usd.toFixed(0) : usd.toFixed(2)}`;
@@ -122,7 +122,7 @@ export default function MembershipPage() {
       try {
         const geo = await detectUserGeo();
         setIsIndiaUser(geo.isIndia);
-        setCurrencySymbol(geo.isIndia ? '₹' : '$');
+        setCurrencySymbol(geo.isIndia ? 'â‚¹' : '$');
       } catch {}
       try {
         const plansRes = await fetchSubscriptionPlansApi();
@@ -491,10 +491,10 @@ export default function MembershipPage() {
                   {activeSub.planName || activeSub.PlanName} &bull;{' '}
                   {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts
                   {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0 && (
-                    <> &bull; 📞 {activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes}m</>
+                    <> &bull; ðŸ“ž {activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes}m</>
                   )}
                   {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0 && (
-                    <> &bull; 📹 {activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes}m</>
+                    <> &bull; ðŸ“¹ {activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes}m</>
                   )}
                 </span>
               )}
@@ -545,13 +545,13 @@ export default function MembershipPage() {
             </div>
             <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-800">
               <span>
-                📞 Audio: {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0
+                ðŸ“ž Audio: {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0
                   ? `${activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes} mins left`
                   : 'Not in plan'}
               </span>
               <span>&bull;</span>
               <span>
-                📹 Video: {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0
+                ðŸ“¹ Video: {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0
                   ? `${activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes} mins left`
                   : 'Not in plan'}
               </span>
@@ -741,7 +741,7 @@ export default function MembershipPage() {
                   <Tag size={14} className="text-[#E21E5B]" />
                   <span>
                     {appliedPromo
-                      ? `Promo Applied: ${appliedPromo.code} (-₹${appliedPromo.discountAmount})`
+                      ? `Promo Applied: ${appliedPromo.code} (-â‚¹${appliedPromo.discountAmount})`
                       : 'Have a promo or referral code?'}
                   </span>
                 </div>
@@ -781,7 +781,7 @@ export default function MembershipPage() {
                     ) : (
                       <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800">
                         <span>
-                          {appliedPromo.code} applied — ₹{appliedPromo.discountAmount} off
+                          {appliedPromo.code} applied â€” â‚¹{appliedPromo.discountAmount} off
                         </span>
                         <button
                           type="button"
@@ -801,7 +801,7 @@ export default function MembershipPage() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN (DESKTOP): LIVE PLAN DETAILS + INSTANT CHECKOUT — ZERO SCROLLING! */}
+          {/* RIGHT COLUMN (DESKTOP): LIVE PLAN DETAILS + INSTANT CHECKOUT â€” ZERO SCROLLING! */}
           {activePlan && (
             <aside className="hidden lg:block lg:col-span-5 sticky top-36">
               <div className="rounded-2xl bg-white border border-slate-200 shadow-[0_10px_35px_rgba(15,23,42,0.06)] overflow-hidden">
@@ -821,7 +821,7 @@ export default function MembershipPage() {
                     </div>
                     {totalSavings > 0 && (
                       <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold shrink-0">
-                        Save ₹{totalSavings.toLocaleString('en-IN')}
+                        Save â‚¹{totalSavings.toLocaleString('en-IN')}
                       </span>
                     )}
                   </div>
@@ -836,7 +836,7 @@ export default function MembershipPage() {
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700 shadow-2xs">
                       <Crown size={12} className="text-amber-500 fill-amber-400" />
-                      ₹{activePlan.monthlyRate.toLocaleString('en-IN')}/month
+                      â‚¹{activePlan.monthlyRate.toLocaleString('en-IN')}/month
                     </span>
                   </div>
                 </div>
@@ -867,7 +867,7 @@ export default function MembershipPage() {
                       <span className="flex items-center gap-2">
                         <Tag size={13} className="text-[#E21E5B]" />
                         {appliedPromo
-                          ? `Promo: ${appliedPromo.code} (-₹${appliedPromo.discountAmount})`
+                          ? `Promo: ${appliedPromo.code} (-â‚¹${appliedPromo.discountAmount})`
                           : 'Apply Promo Code'}
                       </span>
                       {isPromoOpen ? (
@@ -906,7 +906,7 @@ export default function MembershipPage() {
                           ) : (
                             <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 text-xs font-bold text-emerald-800">
                               <span>
-                                {appliedPromo.code} (-₹{appliedPromo.discountAmount})
+                                {appliedPromo.code} (-â‚¹{appliedPromo.discountAmount})
                               </span>
                               <button
                                 type="button"
@@ -937,7 +937,7 @@ export default function MembershipPage() {
                         </span>
                       )}
                       <span className={`text-2xl font-black ${finalPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
-                        {finalPrice <= 0 ? 'FREE (₹0)' : formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
+                        {finalPrice <= 0 ? 'FREE (â‚¹0)' : formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
                       </span>
                     </div>
                   </div>
@@ -962,7 +962,7 @@ export default function MembershipPage() {
                               }`}
                             >
                               {gw.displayName.split(' ')[0]}
-                              {gw.isDefault ? ' ★' : ''}
+                              {gw.isDefault ? ' â˜…' : ''}
                             </button>
                           );
                         })}
@@ -1154,7 +1154,7 @@ export default function MembershipPage() {
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                            {start} &bull; ₹{pPrice.toLocaleString('en-IN')}
+                            {start} &bull; â‚¹{pPrice.toLocaleString('en-IN')}
                           </span>
                         </div>
                         <button
@@ -1218,7 +1218,7 @@ export default function MembershipPage() {
 
               <div className="space-y-2.5">
                 <a
-                  href="https://wa.me/918879077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
+                  href="https://wa.me/918679077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
@@ -1227,11 +1227,11 @@ export default function MembershipPage() {
                   <span>WhatsApp Advisor</span>
                 </a>
                 <a
-                  href="tel:+918879077002"
+                  href="tel:+918679077002"
                   className="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
                 >
                   <Phone size={15} />
-                  <span>Call +91 88790 77002</span>
+                  <span>Call +91 86790 77002</span>
                 </a>
               </div>
             </motion.div>
@@ -1357,7 +1357,7 @@ export default function MembershipPage() {
                         </td>
                         <td className="py-4 px-4 text-center text-slate-500 font-medium">1</td>
                         <td className="py-4 px-4 text-right text-slate-900 font-bold">
-                          ₹{selectedInvoice.pPrice}
+                          â‚¹{selectedInvoice.pPrice}
                         </td>
                       </tr>
                     </tbody>
@@ -1378,18 +1378,18 @@ export default function MembershipPage() {
                   <div className="w-full sm:w-64 bg-[#FFF6F9] p-4 rounded-2xl border border-rose-100 space-y-1.5 text-xs">
                     <div className="flex justify-between text-slate-600">
                       <span>Plan Fee</span>
-                      <span className="font-semibold">₹{selectedInvoice.pPrice}</span>
+                      <span className="font-semibold">â‚¹{selectedInvoice.pPrice}</span>
                     </div>
                     <div className="flex justify-between text-slate-900 font-black text-sm pt-1.5 border-t border-rose-200">
                       <span>Total Paid</span>
-                      <span className="text-[#d91b5c]">₹{selectedInvoice.pPrice}</span>
+                      <span className="text-[#d91b5c]">â‚¹{selectedInvoice.pPrice}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
                   <span className="font-semibold text-emerald-700">
-                    ✓ Digitally Verified by Nikah Qubool Matrimony Pvt. Ltd.
+                    âœ“ Digitally Verified by Nikah Qubool Matrimony Pvt. Ltd.
                   </span>
                   <span>Computer-generated official payment receipt</span>
                 </div>

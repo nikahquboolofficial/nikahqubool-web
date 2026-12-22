@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -84,7 +84,7 @@ export default function PaymentInfoPage() {
     const candidateName = userDetails?.fullName || userDetails?.FullName || userDetails?.name || 'Valued Candidate';
     const userIdNum = userDetails?.userId || userDetails?.UserId || 1;
     const memberId = userDetails?.memberId || userDetails?.MemberId || `NQ${(8800000 + Number(userIdNum)).toString()}`;
-    const candidatePhone = userDetails?.mobileNumber || userDetails?.phoneNumber || '+91 ••••••••••';
+    const candidatePhone = userDetails?.mobileNumber || userDetails?.phoneNumber || '+91 â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢';
     const candidateCity = userDetails?.cityName || userDetails?.city || 'India';
     const originUrl = typeof window !== 'undefined' ? window.location.origin : '';
     const brandLogoUrl = `${originUrl}/nikah-qubool-logo-trimmed.png`;
@@ -221,7 +221,7 @@ export default function PaymentInfoPage() {
                   <img class="brand-logo" src="${brandLogoUrl}" alt="Nikah Qubool Logo" style="height:52px;" />
                 </div>
                 <div class="inv-badge-wrap">
-                  <span class="tax-badge">✓ Official Payment Receipt &bull; Paid</span>
+                  <span class="tax-badge">âœ“ Official Payment Receipt &bull; Paid</span>
                   <div class="inv-meta">Receipt: <strong>${invoiceNo}</strong></div>
                   <div class="inv-meta">Date: ${formattedDate}</div>
                 </div>
@@ -236,7 +236,7 @@ export default function PaymentInfoPage() {
                 <div style="text-align: right;">
                   <strong>Official Member Billing Desk</strong><br/>
                   Website: https://nikahqubool.in<br/>
-                  support@nikahqubool.in / info@nikahqubool.in | +91 88790 77002
+                  support@nikahqubool.in / info@nikahqubool.in | +91 86790 77002
                 </div>
               </div>
 
@@ -249,7 +249,7 @@ export default function PaymentInfoPage() {
                 </div>
                 <div class="card-box">
                   <div class="card-lbl">Payment Summary</div>
-                  <div class="card-val-name">₹${amount.toLocaleString('en-IN')} <span style="font-size:11px; font-weight:700; color:#047857;">(Paid)</span></div>
+                  <div class="card-val-name">â‚¹${amount.toLocaleString('en-IN')} <span style="font-size:11px; font-weight:700; color:#047857;">(Paid)</span></div>
                   <div class="card-val-sub">Ref ID: <code>${txnId}</code></div>
                   <div class="card-val-sub">Channel: ${item?.gatewayCode || item?.GatewayCode || item?.paymentMethod || 'Authorized Indian Gateway'}</div>
                 </div>
@@ -270,18 +270,18 @@ export default function PaymentInfoPage() {
                       <span style="font-size:10.5px; color:#64748b;">Verified Contact Unlocks &bull; Unlimited Halal Chat &bull; VIP Privileges</span>
                     </td>
                     <td style="text-align:center;">1</td>
-                    <td>₹${amount.toLocaleString('en-IN')}</td>
+                    <td>â‚¹${amount.toLocaleString('en-IN')}</td>
                   </tr>
                 </tbody>
               </table>
 
               <div class="summary-box">
-                <div class="sum-row"><span>Plan Amount</span><strong>₹${amount.toLocaleString('en-IN')}</strong></div>
-                <div class="sum-row total"><span>Total Paid</span><span>₹${amount.toLocaleString('en-IN')}</span></div>
+                <div class="sum-row"><span>Plan Amount</span><strong>â‚¹${amount.toLocaleString('en-IN')}</strong></div>
+                <div class="sum-row total"><span>Total Paid</span><span>â‚¹${amount.toLocaleString('en-IN')}</span></div>
               </div>
 
               <div class="footer-row">
-                <div class="seal-badge">✓ Digitally Verified Official Receipt &mdash; Nikah Qubool Matrimony Pvt. Ltd.</div>
+                <div class="seal-badge">âœ“ Digitally Verified Official Receipt &mdash; Nikah Qubool Matrimony Pvt. Ltd.</div>
                 <div>Computer-generated payment receipt. No physical signature required.</div>
               </div>
             </div>

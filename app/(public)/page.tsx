@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -17,7 +17,7 @@ export default function HomePage() {
   const [profileType, setProfileType] = useState<'bride' | 'groom'>('bride');
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
-  // 🕌 High-Quality Halal Muslim Couple Banners
+  // ðŸ•Œ High-Quality Halal Muslim Couple Banners
   const slides = [
     { img: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=1600" },
     { img: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=1600" },
@@ -51,11 +51,11 @@ export default function HomePage() {
     },
     {
       q: "Who is the Founder, CEO & Owner of Nikah Qubool Matrimony Private Limited?",
-      a: "Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) was founded by Yasar Mishkat (Founder & CEO, MCA) alongside Co-Founders & Directors Amaan Hussain (MBA) and Amaan Ali (B.Com), headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001."
+      a: "Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) was founded by Yasar Mishkat (Founder & CEO, MCA) alongside Co-Founders & Directors Amaan Hussain (MBA) and Amaan Ali (B.Com), headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001."
     },
     {
-      q: "Nikah Qubool ke founder, CEO aur malik (owner) kaun hain? (निक़ाह क़बूल के संस्थापक कौन हैं?)",
-      a: "Nikah Qubool™ (Nikah Qubool Matrimony Private Limited) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur unke saath Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly (UP 243001) mein sthit hai."
+      q: "Nikah Qubool ke founder, CEO aur malik (owner) kaun hain? (à¤¨à¤¿à¥˜à¤¾à¤¹ à¥˜à¤¬à¥‚à¤² à¤•à¥‡ à¤¸à¤‚à¤¸à¥à¤¥à¤¾à¤ªà¤• à¤•à¥Œà¤¨ à¤¹à¥ˆà¤‚?)",
+      a: "Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur unke saath Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly (UP 243001) mein sthit hai."
     }
   ];
 
@@ -299,7 +299,7 @@ export default function HomePage() {
                     </div>
                     <p className="text-sm font-bold leading-snug">{cat.title}</p>
                     <span className="text-[10px] font-semibold text-rose-200 mt-1">
-                      Photos Protected • Login to View Real Matches
+                      Photos Protected â€¢ Login to View Real Matches
                     </span>
                   </div>
 
@@ -525,7 +525,7 @@ export default function HomePage() {
               {
                 badge: 'Dedicated Advisory',
                 title: 'Bareilly HQ & Pan-India Support Desk',
-                text: 'Headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 (+91 88790 77002 | support@nikahqubool.in / info@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
+                text: 'Headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001 (+91 86790 77002 | support@nikahqubool.in / info@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
                 footer: 'Real Human Support',
               },
             ].map((item) => (

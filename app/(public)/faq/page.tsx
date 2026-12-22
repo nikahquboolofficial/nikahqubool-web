@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import type { Metadata } from 'next';
 import FaqClient, { FaqItem } from '@/components/public/FaqClient';
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: 'https://nikahqubool.in/faq' },
   openGraph: {
-    title: 'FAQ – Nikah Qubool Halal Muslim Matrimony',
+    title: 'FAQ â€“ Nikah Qubool Halal Muslim Matrimony',
     description: 'Detailed answers about registration, verification, photo locks, VIP plans, privacy, and safety on Nikah Qubool.',
     url: 'https://nikahqubool.in/faq',
     siteName: 'Nikah Qubool Matrimony',
@@ -48,12 +48,12 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'Privacy & Photo Protection',
     q: 'How can I hide or lock my photos from unknown users?',
-    a: 'Go to My Profile → Manage Photos or Account Settings → Photo Privacy. You can select "Visible to Approved Requests Only" (Private Album) or "Visible to VIP Members Only". When set to Approved Requests Only, your photos remain blurred until someone sends a Photo Access Request and you personally tap Allow inside Activity → Photo Access.',
+    a: 'Go to My Profile â†’ Manage Photos or Account Settings â†’ Photo Privacy. You can select "Visible to Approved Requests Only" (Private Album) or "Visible to VIP Members Only". When set to Approved Requests Only, your photos remain blurred until someone sends a Photo Access Request and you personally tap Allow inside Activity â†’ Photo Access.',
   },
   {
     category: 'Privacy & Photo Protection',
     q: 'Will my mobile number be shown publicly to everyone?',
-    a: 'No, never! Your registered mobile number is completely hidden from free users and search engines. Only eligible verified VIP members within their contact unlock quota can request your contact details, and you can immediately see who viewed your contact inside Activity → Contacts → Viewed Yours.',
+    a: 'No, never! Your registered mobile number is completely hidden from free users and search engines. Only eligible verified VIP members within their contact unlock quota can request your contact details, and you can immediately see who viewed your contact inside Activity â†’ Contacts â†’ Viewed Yours.',
   },
   {
     category: 'Privacy & Photo Protection',
@@ -63,17 +63,17 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'Proposals & Activity Center',
     q: 'What happens when someone accepts my proposal?',
-    a: 'When either side accepts a proposal, both members move to the Connected tab inside Activity → Proposals → Connected. On connected profiles, the Send Interest button automatically hides so you see clean Shortlist and Message options to take the conversation forward.',
+    a: 'When either side accepts a proposal, both members move to the Connected tab inside Activity â†’ Proposals â†’ Connected. On connected profiles, the Send Interest button automatically hides so you see clean Shortlist and Message options to take the conversation forward.',
   },
   {
     category: 'Proposals & Activity Center',
     q: 'Can I withdraw a sent proposal or reconsider a declined proposal?',
-    a: 'Yes! If you accidentally sent an interest, tap Withdraw on the profile or inside Proposals → Outgoing (it moves to Proposals → Withdrawn where you can resend later if you change your mind). Similarly, if you declined someone’s proposal and later reconsider, visit Proposals → Declined and tap Accept.',
+    a: 'Yes! If you accidentally sent an interest, tap Withdraw on the profile or inside Proposals â†’ Outgoing (it moves to Proposals â†’ Withdrawn where you can resend later if you change your mind). Similarly, if you declined someoneâ€™s proposal and later reconsider, visit Proposals â†’ Declined and tap Accept.',
   },
   {
     category: 'Proposals & Activity Center',
     q: 'How do Online indicators work on Nikah Qubool?',
-    a: 'Nikah Qubool uses live WebSocket presence across Dashboard, Activity, Find Match, Profile Detail, and Chat. You see a green Online indicator ONLY when a member is actively online right now — once they close the app or go offline, the indicator disappears automatically.',
+    a: 'Nikah Qubool uses live WebSocket presence across Dashboard, Activity, Find Match, Profile Detail, and Chat. You see a green Online indicator ONLY when a member is actively online right now â€” once they close the app or go offline, the indicator disappears automatically.',
   },
   {
     category: 'VIP Membership & Billing',
@@ -83,7 +83,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'VIP Membership & Billing',
     q: 'How quickly does my VIP plan activate after payment?',
-    a: 'Activation is instant (typically 0–5 seconds, maximum 15 minutes) via Razorpay / Cashfree using UPI, Debit Card, Credit Card, or Net Banking. You can immediately download your digital payment receipt from My Profile → Payment Info.',
+    a: 'Activation is instant (typically 0â€“5 seconds, maximum 15 minutes) via Razorpay / Cashfree using UPI, Debit Card, Credit Card, or Net Banking. You can immediately download your digital payment receipt from My Profile â†’ Payment Info.',
   },
   {
     category: 'VIP Membership & Billing',
@@ -93,27 +93,27 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'Bareilly & Pan-India Coverage',
     q: 'Does Nikah Qubool have verified Muslim proposals from Bareilly and Uttar Pradesh?',
-    a: 'Yes! Nikah Qubool is headquartered at SA-15, Deen Dayal Puram, Bareilly (UP 243001) and has one of the strongest verified communities across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR — along with active verified proposals from Mumbai, Hyderabad, Bengaluru, Pune, Patna, Bhopal, Jaipur, Kolkata, and NRI families.',
+    a: 'Yes! Nikah Qubool is headquartered at SA-15, Deen Dayal Puram, Bareilly (UP 243001) and has one of the strongest verified communities across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR â€” along with active verified proposals from Mumbai, Hyderabad, Bengaluru, Pune, Patna, Bhopal, Jaipur, Kolkata, and NRI families.',
   },
   {
     category: 'Bareilly & Pan-India Coverage',
     q: 'Which Muslim sects and biradaris are supported?',
-    a: 'Nikah Qubool welcomes all Muslim sects and communities including Sunni, Shia, Hanafi, Barelvi, Deobandi, Ahl-e-Hadees, and biradaris such as Syed, Sheikh, Pathan, Ansari, Siddiqui, Qureshi, Khan, Malik, Mansoori, Saifi, Farooqui, Usmani, Rizvi, and Zaidi — plus "Open to All" preference options.',
+    a: 'Nikah Qubool welcomes all Muslim sects and communities including Sunni, Shia, Hanafi, Barelvi, Deobandi, Ahl-e-Hadees, and biradaris such as Syed, Sheikh, Pathan, Ansari, Siddiqui, Qureshi, Khan, Malik, Mansoori, Saifi, Farooqui, Usmani, Rizvi, and Zaidi â€” plus "Open to All" preference options.',
   },
   {
     category: 'Safety & Support',
     q: 'What should I do if someone behaves inappropriately or asks for money/dowry?',
-    a: 'Never transfer money or share OTPs with any member. Immediately open the 3-dot menu on their Profile or Chat Window and tap Block User and Report Profile. You can also contact our Safety Desk directly at +91 88790 77002 or support@nikahqubool.in / info@nikahqubool.in for immediate moderation action.',
+    a: 'Never transfer money or share OTPs with any member. Immediately open the 3-dot menu on their Profile or Chat Window and tap Block User and Report Profile. You can also contact our Safety Desk directly at +91 86790 77002 or support@nikahqubool.in / info@nikahqubool.in for immediate moderation action.',
   },
   {
     category: 'Company & Leadership',
     q: 'Who is the founder, CEO, and owner of Nikah Qubool Matrimony Private Limited?',
-    a: 'Yasar Mishkat (MCA) is the Founder & CEO of Nikah Qubool™ (Nikah Qubool Matrimony Private Limited), alongside Co-Founders & Directors Amaan Hussain (MBA) and Amaan Ali (B.Com). The company is officially registered as a Private Limited entity in India (CIN: U96091UP2026PTC255730) with its headquarters at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001.',
+    a: 'Yasar Mishkat (MCA) is the Founder & CEO of Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited), alongside Co-Founders & Directors Amaan Hussain (MBA) and Amaan Ali (B.Com). The company is officially registered as a Private Limited entity in India (CIN: U96091UP2026PTC255730) with its headquarters at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001.',
   },
   {
     category: 'Company & Leadership',
-    q: 'Nikah Qubool ka founder, owner aur CEO kaun hai? (निक़ाह क़बूल के संस्थापक और मालिक कौन हैं?)',
-    a: 'Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur unke saath Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh (243001) mein sthit hai.',
+    q: 'Nikah Qubool ka founder, owner aur CEO kaun hai? (à¤¨à¤¿à¥˜à¤¾à¤¹ à¥˜à¤¬à¥‚à¤² à¤•à¥‡ à¤¸à¤‚à¤¸à¥à¤¥à¤¾à¤ªà¤• à¤”à¤° à¤®à¤¾à¤²à¤¿à¤• à¤•à¥Œà¤¨ à¤¹à¥ˆà¤‚?)',
+    a: 'Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur unke saath Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh (243001) mein sthit hai.',
   },
 ];
 

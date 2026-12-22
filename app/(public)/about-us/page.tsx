@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: 'About Us & Leadership | Nikah Qubool Matrimony Private Limited (Yasar Mishkat)',
   description:
-    'Nikah Qubool™ (Nikah Qubool Matrimony Private Limited), founded by Yasar Mishkat (Founder & CEO) with Co-Founders Amaan Hussain & Amaan Ali, is India’s trusted Halal Muslim matrimony & marriage bureau headquartered at SA-15, Deen Dayal Puram, Bareilly.',
+    'Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited), founded by Yasar Mishkat (Founder & CEO) with Co-Founders Amaan Hussain & Amaan Ali, is Indiaâ€™s trusted Halal Muslim matrimony & marriage bureau headquartered at SA-15, Deen Dayal Puram, Bareilly.',
   keywords: [
     'About Nikah Qubool',
     'Nikah Qubool Founder',
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: 'https://nikahqubool.in/about-us' },
   openGraph: {
-    title: 'About Nikah Qubool™ & Leadership | Founded by Yasar Mishkat',
+    title: 'About Nikah Quboolâ„¢ & Leadership | Founded by Yasar Mishkat',
     description:
       'Operated by Nikah Qubool Matrimony Private Limited (SA-15, Deen Dayal Puram, Bareilly). Led by Founder & CEO Yasar Mishkat and Co-Founders Amaan Hussain & Amaan Ali.',
     url: 'https://nikahqubool.in/about-us',
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'About Nikah Qubool Matrimony Pvt. Ltd.',
-    description: 'Meet the leadership behind Nikah Qubool™: Yasar Mishkat (Founder & CEO), Amaan Hussain, and Amaan Ali.',
+    description: 'Meet the leadership behind Nikah Quboolâ„¢: Yasar Mishkat (Founder & CEO), Amaan Hussain, and Amaan Ali.',
     images: ['/nikah-qubool-logo.png'],
   },
 };
@@ -46,10 +46,10 @@ export default function AboutUsPage() {
     name: 'About Nikah Qubool Matrimony Private Limited',
     url: 'https://nikahqubool.in/about-us',
     description:
-      'Nikah Qubool is India’s Halal Muslim matrimony platform operated by Nikah Qubool Matrimony Private Limited, founded by Yasar Mishkat (Founder & CEO) alongside Co-Founders Amaan Hussain and Amaan Ali, headquartered in Bareilly, Uttar Pradesh.',
+      'Nikah Qubool is Indiaâ€™s Halal Muslim matrimony platform operated by Nikah Qubool Matrimony Private Limited, founded by Yasar Mishkat (Founder & CEO) alongside Co-Founders Amaan Hussain and Amaan Ali, headquartered in Bareilly, Uttar Pradesh.',
     mainEntity: {
       '@type': 'Organization',
-      name: 'Nikah Qubool™',
+      name: 'Nikah Quboolâ„¢',
       legalName: 'Nikah Qubool Matrimony Private Limited',
       foundingDate: '2026-12-08',
       identifier: {
@@ -61,7 +61,7 @@ export default function AboutUsPage() {
       url: 'https://nikahqubool.in',
       sameAs: ['https://www.linkedin.com/company/nikahqubool'],
       logo: 'https://nikahqubool.in/nikah-qubool-logo.png',
-      telephone: '+91-88790-77002',
+      telephone: '+91-86790-77002',
       email: 'support@nikahqubool.in',
       founder: [
         {
@@ -107,15 +107,15 @@ export default function AboutUsPage() {
         name: 'Who is the founder, CEO, and owner of Nikah Qubool?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yasar Mishkat (MCA) is the Founder & CEO of Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730), alongside Co-Founders and Directors Amaan Hussain (MBA) and Amaan Ali (B.Com). The company is headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001.',
+          text: 'Yasar Mishkat (MCA) is the Founder & CEO of Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730), alongside Co-Founders and Directors Amaan Hussain (MBA) and Amaan Ali (B.Com). The company is headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Nikah Qubool ka owner, founder aur CEO kaun hai? (निक़ाह क़बूल के मालिक और संस्थापक कौन हैं?)',
+        name: 'Nikah Qubool ka owner, founder aur CEO kaun hai? (à¤¨à¤¿à¥˜à¤¾à¤¹ à¥˜à¤¬à¥‚à¤² à¤•à¥‡ à¤®à¤¾à¤²à¤¿à¤• à¤”à¤° à¤¸à¤‚à¤¸à¥à¤¥à¤¾à¤ªà¤• à¤•à¥Œà¤¨ à¤¹à¥ˆà¤‚?)',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Nikah Qubool™ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly (UP 243001) mein hai.',
+          text: 'Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited, CIN: U96091UP2026PTC255730) ke Founder aur CEO Yasar Mishkat (MCA) hain, aur Co-Founders & Directors Amaan Hussain (MBA) aur Amaan Ali (B.Com) hain. Company ka registered office SA-15, Deen Dayal Puram, Bareilly (UP 243001) mein hai.',
         },
       },
     ],
@@ -158,7 +158,7 @@ export default function AboutUsPage() {
               Searching for a righteous life partner is one of the most sacred responsibilities for any Muslim individual and their family. Yet for years, Indian Muslim families had to choose between slow traditional word-of-mouth marriage bureaus with steep commissions or unverified online portals lacking modesty and photo safety.
             </p>
             <p>
-              Operated by <strong className="text-slate-900">Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong className="font-mono text-slate-800">U96091UP2026PTC255730</strong>) from our corporate headquarters in <strong className="text-slate-900">Bareilly, Uttar Pradesh</strong>, <strong className="text-slate-900">Nikah Qubool™</strong> bridges Islamic values (<em>Haya</em>) and verified technology—enabling brides, grooms, and parents across India to connect safely and respectfully for serious Nikah proposals.
+              Operated by <strong className="text-slate-900">Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong className="font-mono text-slate-800">U96091UP2026PTC255730</strong>) from our corporate headquarters in <strong className="text-slate-900">Bareilly, Uttar Pradesh</strong>, <strong className="text-slate-900">Nikah Quboolâ„¢</strong> bridges Islamic values (<em>Haya</em>) and verified technologyâ€”enabling brides, grooms, and parents across India to connect safely and respectfully for serious Nikah proposals.
             </p>
           </div>
 
@@ -198,7 +198,7 @@ export default function AboutUsPage() {
               </div>
               <h3 className="text-xl font-serif font-black text-slate-900">Our Vision</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                To become India&apos;s most trusted, privacy-first Halal Muslim matrimonial ecosystem—where every family across cities, towns, and NRI communities can find pious, well-matched life partners with complete confidence, dignity, and zero broker interference.
+                To become India&apos;s most trusted, privacy-first Halal Muslim matrimonial ecosystemâ€”where every family across cities, towns, and NRI communities can find pious, well-matched life partners with complete confidence, dignity, and zero broker interference.
               </p>
               <ul className="space-y-1.5 text-xs text-slate-600 pt-1">
                 <li className="flex items-center gap-2">
@@ -218,7 +218,7 @@ export default function AboutUsPage() {
               </div>
               <h3 className="text-xl font-serif font-black text-slate-900">Our Mission</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                To empower Muslim brides, grooms, and parents with multi-layer identity verification, granular Allow/Deny photo-access controls, and transparent matchmaking tools across every Indian city—backed by responsive human Member Care.
+                To empower Muslim brides, grooms, and parents with multi-layer identity verification, granular Allow/Deny photo-access controls, and transparent matchmaking tools across every Indian cityâ€”backed by responsive human Member Care.
               </p>
               <ul className="space-y-1.5 text-xs text-slate-600 pt-1">
                 <li className="flex items-center gap-2">
@@ -243,9 +243,9 @@ export default function AboutUsPage() {
                 Board of Directors &amp; Founding Leadership
               </h2>
               <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
-                <strong>Nikah Qubool™ (Nikah Qubool Matrimony Private Limited)</strong> is led by{' '}
+                <strong>Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited)</strong> is led by{' '}
                 <strong className="text-slate-900">Yasar Mishkat (Founder &amp; CEO, MCA)</strong> alongside Co-Founders &amp; Directors{' '}
-                <strong className="text-slate-900">Amaan Hussain (MBA)</strong> and <strong className="text-slate-900">Amaan Ali (B.Com)</strong> — combining software engineering, business strategy, and transparent administration to serve families across India.
+                <strong className="text-slate-900">Amaan Hussain (MBA)</strong> and <strong className="text-slate-900">Amaan Ali (B.Com)</strong> â€” combining software engineering, business strategy, and transparent administration to serve families across India.
               </p>
             </div>
             <a
@@ -451,7 +451,7 @@ export default function AboutUsPage() {
               From Rohilkhand &amp; Uttar Pradesh to Every Major Indian City
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Headquartered at <strong className="text-slate-900">SA-15, Deen Dayal Puram, Bareilly (UP 243001)</strong>, Nikah Qubool holds deep community roots across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR — while connecting thousands of verified Muslim brides and grooms across Mumbai, Hyderabad, Bengaluru, Pune, Bhopal, Patna, Jaipur, Ahmedabad, Surat, Kolkata, and NRI families abroad.
+              Headquartered at <strong className="text-slate-900">SA-15, Deen Dayal Puram, Bareilly (UP 243001)</strong>, Nikah Qubool holds deep community roots across Bareilly, Pilibhit, Badaun, Shahjahanpur, Rampur, Moradabad, Aligarh, Lucknow, Kanpur, Agra, and Delhi NCR â€” while connecting thousands of verified Muslim brides and grooms across Mumbai, Hyderabad, Bengaluru, Pune, Bhopal, Patna, Jaipur, Ahmedabad, Surat, Kolkata, and NRI families abroad.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {[
@@ -485,20 +485,20 @@ export default function AboutUsPage() {
               <p className="text-amber-200/95 font-mono text-xs">CIN: U96091UP2026PTC255730 &bull; Inc. 8 Dec 2026</p>
               <p className="flex items-start gap-2">
                 <MapPin size={14} className="text-rose-400 shrink-0 mt-1" />
-                <span>SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India</span>
+                <span>SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001, India</span>
               </p>
               <p className="pt-1 flex items-center gap-2 text-white font-semibold">
                 <PhoneCall size={14} className="text-rose-400 shrink-0" />
-                <span>Member Helpline &amp; WhatsApp: +91 88790 77002</span>
+                <span>Member Helpline &amp; WhatsApp: +91 86790 77002</span>
               </p>
-              <p className="text-[11px] text-slate-400 pl-5">Support Hours: Monday – Saturday, 10:00 AM – 7:00 PM IST</p>
+              <p className="text-[11px] text-slate-400 pl-5">Support Hours: Monday â€“ Saturday, 10:00 AM â€“ 7:00 PM IST</p>
               <p className="flex items-center gap-2 text-rose-300 font-semibold">
                 <Mail size={14} className="text-rose-400 shrink-0" />
                 <span>support@nikahqubool.in / info@nikahqubool.in</span>
               </p>
               <div className="pt-2 mt-2 border-t border-white/10 text-[11px] text-slate-300 space-y-1">
                 <p><strong className="text-white">Grievance Officer (IT Rules 2021):</strong> Mr. Yasar Mishkat</p>
-                <p className="text-slate-400">All privacy, photo misuse, or billing queries are acknowledged within 24–48 business hours.</p>
+                <p className="text-slate-400">All privacy, photo misuse, or billing queries are acknowledged within 24â€“48 business hours.</p>
               </div>
             </div>
             <div className="pt-2 flex flex-wrap gap-3">

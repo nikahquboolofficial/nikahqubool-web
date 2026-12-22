@@ -1,10 +1,10 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Scale, ShieldAlert, CheckCircle2, FileText } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Terms & Conditions – User Agreement | Nikah Qubool Matrimony',
+  title: 'Terms & Conditions â€“ User Agreement | Nikah Qubool Matrimony',
   description:
     'Read the complete Terms and Conditions of Nikah Qubool Matrimony. Covers eligibility, legal marriage age, verification, VIP memberships, anti-dowry rules, conduct, intermediary liability, and Bareilly jurisdiction.',
   keywords: [
@@ -124,7 +124,7 @@ export default function TermsConditionsPage() {
               7. Reporting, Moderation &amp; Account Termination
             </h2>
             <p>
-              Members can immediately <strong>Block</strong> any user from Profile Detail or Chat to stop all communication and visibility, and may submit an in-app <strong>Report</strong> or write directly to our Grievance Desk (<a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a>). Nikah Qubool reserves the right to review accounts, request supporting KYC documents, suspend visibility, remove violating content, or permanently terminate accounts — without any obligation to refund remaining membership fees in cases of policy violations. Complaints regarding impersonation or morphed/non-consensual photos are acted upon within <strong>24 hours</strong> of verified reporting per IT Rules 2021.
+              Members can immediately <strong>Block</strong> any user from Profile Detail or Chat to stop all communication and visibility, and may submit an in-app <strong>Report</strong> or write directly to our Grievance Desk (<a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a>). Nikah Qubool reserves the right to review accounts, request supporting KYC documents, suspend visibility, remove violating content, or permanently terminate accounts â€” without any obligation to refund remaining membership fees in cases of policy violations. Complaints regarding impersonation or morphed/non-consensual photos are acted upon within <strong>24 hours</strong> of verified reporting per IT Rules 2021.
             </p>
           </section>
 
@@ -133,7 +133,7 @@ export default function TermsConditionsPage() {
               8. Intellectual Property Rights
             </h2>
             <p>
-              <strong>Nikah Qubool™</strong> is a brand of <strong>Nikah Qubool Matrimony Private Limited</strong> (Trade Marks Act, 1999). All trademarks, brand logos, UI design, software code, database architecture, and written content on this website are the exclusive intellectual property of <strong>Nikah Qubool Matrimony Private Limited</strong>. Unauthorized copying, reverse engineering, framing, or commercial reproduction is strictly prohibited. You retain ownership of your uploaded photographs while granting Nikah Qubool a limited, revocable license to host and display them strictly within your chosen privacy tier on the platform.
+              <strong>Nikah Quboolâ„¢</strong> is a brand of <strong>Nikah Qubool Matrimony Private Limited</strong> (Trade Marks Act, 1999). All trademarks, brand logos, UI design, software code, database architecture, and written content on this website are the exclusive intellectual property of <strong>Nikah Qubool Matrimony Private Limited</strong>. Unauthorized copying, reverse engineering, framing, or commercial reproduction is strictly prohibited. You retain ownership of your uploaded photographs while granting Nikah Qubool a limited, revocable license to host and display them strictly within your chosen privacy tier on the platform.
             </p>
           </section>
 
@@ -173,7 +173,7 @@ export default function TermsConditionsPage() {
                 <FileText size={16} className="text-[#d91b5c]" /> Grievance &amp; Compliance Officer: Mr. Yasar Mishkat
               </p>
               <p className="text-xs text-slate-600">
-                Nikah Qubool Matrimony Private Limited (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; SA-15, Deen Dayal Puram, Bareilly, UP – 243001 &bull; Email: <strong>support@nikahqubool.in / info@nikahqubool.in</strong> &bull; Helpline: <strong>+91 88790 77002</strong>
+                Nikah Qubool Matrimony Private Limited (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; SA-15, Deen Dayal Puram, Bareilly, UP â€“ 243001 &bull; Email: <strong>support@nikahqubool.in / info@nikahqubool.in</strong> &bull; Helpline: <strong>+91 86790 77002</strong>
               </p>
             </div>
             <Link

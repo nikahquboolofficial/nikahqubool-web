@@ -1,11 +1,11 @@
-import React from 'react';
+﻿import React from 'react';
 import type { Metadata } from 'next';
 import ContactUsClient from '@/components/public/ContactUsClient';
 
 export const metadata: Metadata = {
-  title: 'Contact Us – Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
+  title: 'Contact Us â€“ Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
   description:
-    'Contact Nikah Qubool Matrimony (SA-15, Deen Dayal Puram, Bareilly, UP 243001). Helpline & WhatsApp: +91 88790 77002 | Email: support@nikahqubool.in / info@nikahqubool.in.',
+    'Contact Nikah Qubool Matrimony (SA-15, Deen Dayal Puram, Bareilly, UP 243001). Helpline & WhatsApp: +91 86790 77002 | Email: support@nikahqubool.in / info@nikahqubool.in.',
   keywords: [
     'Contact Nikah Qubool',
     'Nikah Qubool Bareilly Office',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://nikahqubool.in/contact-us' },
   openGraph: {
     title: 'Contact Nikah Qubool Matrimony | Bareilly HQ & Support Desk',
-    description: 'Reach our dedicated matrimonial advisors via Phone/WhatsApp (+91 88790 77002) or Email (support@nikahqubool.in / info@nikahqubool.in).',
+    description: 'Reach our dedicated matrimonial advisors via Phone/WhatsApp (+91 86790 77002) or Email (support@nikahqubool.in / info@nikahqubool.in).',
     url: 'https://nikahqubool.in/contact-us',
     siteName: 'Nikah Qubool Matrimony',
     images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'Contact Nikah Qubool' }],
@@ -32,7 +32,7 @@ export default function ContactUsPage() {
     url: 'https://nikahqubool.in/contact-us',
     mainEntity: {
       '@type': 'LocalBusiness',
-      name: 'Nikah Qubool™',
+      name: 'Nikah Quboolâ„¢',
       legalName: 'Nikah Qubool Matrimony Private Limited',
       identifier: {
         '@type': 'PropertyValue',
@@ -42,7 +42,7 @@ export default function ContactUsPage() {
             url: 'https://nikahqubool.in',
       sameAs: ['https://www.linkedin.com/company/nikahqubool'],
       image: 'https://nikahqubool.in/nikah-qubool-logo.png',
-      telephone: '+91-88790-77002',
+      telephone: '+91-86790-77002',
       email: 'support@nikahqubool.in',
       address: {
         '@type': 'PostalAddress',
