@@ -76,8 +76,12 @@ export default function MembershipPage() {
   const [selectedGateway, setSelectedGateway] = useState<string>('');
   const [currencySymbol, setCurrencySymbol] = useState<string>('₹');
   const [isIndiaUser, setIsIndiaUser] = useState<boolean>(true);
+  const [hasUsedFreePlan, setHasUsedFreePlan] = useState<boolean>(false);
 
   const formatMoney = (inrAmount: number, usdOverride?: number | null) => {
+    if (inrAmount <= 0) {
+      return isIndiaUser ? '₹0' : '$0';
+    }
     if (isIndiaUser) {
       return `₹${Math.round(inrAmount).toLocaleString('en-IN')}`;
     }
@@ -194,18 +198,29 @@ export default function MembershipPage() {
           });
 
           const durKeys = Object.keys(grouped);
+          const apiUsedFree = Boolean((plansRes as any)?.hasUsedFreePlan);
+          if (typeof (plansRes as any)?.hasUsedFreePlan === 'boolean') {
+            setHasUsedFreePlan(apiUsedFree);
+          }
           if (durKeys.length > 0) {
             try {
               localStorage.setItem('cached_subscription_plans', JSON.stringify(grouped));
             } catch {}
             setDynamicPlansConfig(grouped);
             setAvailableDurations(durKeys);
-            const defaultDur = durKeys.includes('3 Months') ? '3 Months' : durKeys[0];
+            const freeDur = durKeys.find((k) => grouped[k]?.some((x) => Number(x.discountPrice) <= 0));
+            const defaultDur =
+              freeDur && !apiUsedFree
+                ? freeDur
+                : durKeys.includes('3 Months')
+                  ? '3 Months'
+                  : durKeys[0];
             setSelectedDuration(defaultDur);
             const firstGroup = grouped[defaultDur];
             const preferred =
               firstGroup.find(
                 (x) =>
+                  Number(x.discountPrice) <= 0 ||
                   x.isPopular ||
                   String(x.badge || '').toLowerCase().includes('best') ||
                   String(x.name || '').toLowerCase().includes('gold')
@@ -233,6 +248,11 @@ export default function MembershipPage() {
           setLoadingHistory(false);
           if (histRes && histRes.success && Array.isArray(histRes.data)) {
             setHistoryList(histRes.data);
+            const usedFree = histRes.data.some((h: any) => {
+              const paid = Number(h.finalPaidAmount ?? h.FinalPaidAmount ?? h.amountPaid ?? h.AmountPaid ?? h.price ?? h.Price ?? 1);
+              return !Number.isNaN(paid) && paid <= 0;
+            });
+            if (usedFree) setHasUsedFreePlan(true);
           }
         } catch {
           setLoadingHistory(false);
@@ -302,17 +322,27 @@ export default function MembershipPage() {
       return;
     }
 
-    setPurchasing(true);
-    try {
-      // Direct 1-click VIP activation when no payment gateway is configured yet
-      if (activeGateways.length === 0) {
+    const currentFinalPrice = Math.max(
+      0,
+      Number(activePlan.discountPrice ?? 0) - Number(appliedPromo?.discountAmount ?? 0)
+    );
+
+    // 1. ZERO-PRICE (FREE) PLAN: Skip payment gateway, enforce one-time free guard
+    if (currentFinalPrice <= 0) {
+      if (hasUsedFreePlan) {
+        showToast('You have already availed a free plan once. Please select a paid plan.', 'error');
+        return;
+      }
+      setPurchasing(true);
+      try {
         const directRes = await purchaseSubscriptionApi(
           activePlan.backendPlanId,
           appliedPromo ? appliedPromo.code : null,
           token
         );
         if (directRes && directRes.success) {
-          showToast(directRes.message || 'VIP Membership activated successfully!', 'success');
+          setHasUsedFreePlan(true);
+          showToast(directRes.message || 'Free VIP Membership activated successfully!', 'success');
           try {
             const freshSub = await fetchActiveSubscriptionApi(token);
             if (freshSub && freshSub.success && freshSub.data) {
@@ -321,10 +351,23 @@ export default function MembershipPage() {
           } catch {}
           setTimeout(() => router.push('/dashboard'), 900);
         } else {
-          showToast(directRes?.message || 'Unable to activate membership. Please try again.', 'error');
+          if ((directRes as any)?.code === 'FREE_PLAN_ALREADY_USED') setHasUsedFreePlan(true);
+          showToast(directRes?.message || 'Unable to activate free membership.', 'error');
         }
-        return;
+      } finally {
+        setPurchasing(false);
       }
+      return;
+    }
+
+    // 2. PAID PLAN (currentFinalPrice > 0): NEVER activate without payment gateway!
+    if (activeGateways.length === 0) {
+      showToast('Online payment gateway is being activated soon. Paid plans cannot be activated right now.', 'error');
+      return;
+    }
+
+    setPurchasing(true);
+    try {
 
       const checkoutRes = await launchGatewayCheckout({
         purpose: 'SUBSCRIPTION',
@@ -602,13 +645,13 @@ export default function MembershipPage() {
                                 {formatMoney(plan.originalPrice, plan.originalPriceUsd)}
                               </span>
                             )}
-                            <span className="text-lg font-black text-slate-900 leading-none">
-                              {formatMoney(plan.discountPrice, plan.discountPriceUsd)}
+                            <span className={`text-lg font-black leading-none ${plan.discountPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
+                              {plan.discountPrice <= 0 ? 'FREE' : formatMoney(plan.discountPrice, plan.discountPriceUsd)}
                             </span>
                           </div>
                           <div className="flex items-center justify-end gap-1.5 mt-1">
                             <span className="text-[11px] text-slate-500 font-semibold">
-                              {formatMoney(plan.monthlyRate)}/mo
+                              {plan.discountPrice <= 0 ? `${formatMoney(0)}/mo` : `${formatMoney(plan.monthlyRate)}/mo`}
                             </span>
                             {plan.pctOff > 0 && (
                               <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.2 rounded">
@@ -858,13 +901,13 @@ export default function MembershipPage() {
                           {formatMoney(originalPrice, activePlan?.originalPriceUsd)}
                         </span>
                       )}
-                      <span className="text-2xl font-black text-slate-900">
-                        {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
+                      <span className={`text-2xl font-black ${finalPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
+                        {finalPrice <= 0 ? 'FREE (₹0)' : formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
                       </span>
                     </div>
                   </div>
 
-                  {activeGateways.length > 1 && (
+                  {finalPrice > 0 && activeGateways.length > 1 && (
                     <div className="space-y-1.5">
                       <span className="text-[11px] font-bold text-slate-500 block">
                         Choose Payment Gateway (Auto-Backup Enabled)
@@ -895,14 +938,27 @@ export default function MembershipPage() {
                   <button
                     type="button"
                     onClick={handlePurchase}
-                    disabled={purchasing}
-                    className="w-full py-3.5 px-5 bg-gradient-to-r from-[#E21E5B] to-[#C2185B] hover:brightness-105 text-white font-bold text-sm rounded-full shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                    disabled={purchasing || (finalPrice <= 0 && hasUsedFreePlan)}
+                    className={`w-full py-3.5 px-5 ${
+                      finalPrice <= 0 && !hasUsedFreePlan
+                        ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
+                        : 'bg-gradient-to-r from-[#E21E5B] to-[#C2185B]'
+                    } hover:brightness-105 text-white font-bold text-sm rounded-full shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
                   >
                     {purchasing ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />
-                        <span>Processing Secure Checkout...</span>
+                        <span>{finalPrice <= 0 ? 'Activating Free Plan...' : 'Processing Secure Checkout...'}</span>
                       </>
+                    ) : finalPrice <= 0 && hasUsedFreePlan ? (
+                      <span>Free Plan Already Used</span>
+                    ) : finalPrice <= 0 ? (
+                      <>
+                        <span>Activate Free Plan ({formatMoney(0)})</span>
+                        <ArrowRight size={16} />
+                      </>
+                    ) : activeGateways.length === 0 ? (
+                      <span>Payment Gateway Coming Soon</span>
                     ) : (
                       <>
                         <span>Pay {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)} &amp; Activate</span>
@@ -931,8 +987,8 @@ export default function MembershipPage() {
                 {activePlan.name} &bull; {selectedDuration}
               </span>
               <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-xl font-black text-slate-900">
-                  {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
+                <span className={`text-xl font-black ${finalPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
+                  {finalPrice <= 0 ? 'FREE' : formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
                 </span>
                 {originalPrice > finalPrice && (
                   <span className="text-xs text-slate-400 line-through">
@@ -945,14 +1001,27 @@ export default function MembershipPage() {
             <button
               type="button"
               onClick={handlePurchase}
-              disabled={purchasing}
-              className="flex-1 max-w-[230px] py-3 px-4 bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white font-bold text-sm rounded-full shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60"
+              disabled={purchasing || (finalPrice <= 0 && hasUsedFreePlan)}
+              className={`flex-1 max-w-[230px] py-3 px-4 ${
+                finalPrice <= 0 && !hasUsedFreePlan
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
+                  : 'bg-gradient-to-r from-[#E21E5B] to-[#C2185B]'
+              } text-white font-bold text-sm rounded-full shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               {purchasing ? (
                 <>
                   <Loader2 size={15} className="animate-spin" />
-                  <span>Processing...</span>
+                  <span>{finalPrice <= 0 ? 'Activating...' : 'Processing...'}</span>
                 </>
+              ) : finalPrice <= 0 && hasUsedFreePlan ? (
+                <span>Already Used</span>
+              ) : finalPrice <= 0 ? (
+                <>
+                  <span>Activate Free</span>
+                  <ArrowRight size={15} />
+                </>
+              ) : activeGateways.length === 0 ? (
+                <span>Coming Soon</span>
               ) : (
                 <>
                   <span>Pay {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}</span>
