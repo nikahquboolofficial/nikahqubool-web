@@ -15,7 +15,7 @@ import {
 import { toast } from 'sonner';
 import { useSignalR } from '@/context/SignalRContext';
 import { getAuthToken } from '@/lib/auth';
-import { endCallApi, initiateCallApi, type CallType } from '@/lib/callApi';
+import { endCallApi, fetchPendingIncomingCallApi, initiateCallApi, type CallType } from '@/lib/callApi';
 import { getOptimizedImageUrl } from '@/lib/imageUtils';
 
 interface ActiveCallSession {
@@ -61,6 +61,7 @@ export default function CallOverlayModal() {
   const cameraIdxRef = useRef<number>(0);
 
   const sessionRef = useRef<ActiveCallSession | null>(null);
+  const handledRoomsRef = useRef<Set<string>>(new Set());
   const elapsedRef = useRef<number>(0);
   const ringTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ringIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -393,19 +394,22 @@ export default function CallOverlayModal() {
 
     const onIncomingCall = (payload: any) => {
       if (sessionRef.current) return;
+      const rId = String(payload?.roomId ?? payload?.RoomId ?? '');
+      if (!rId || handledRoomsRef.current.has(rId)) return;
+      handledRoomsRef.current.add(rId);
       const incoming: ActiveCallSession = {
-        roomId: payload.roomId,
-        peerUserId: Number(payload.callerId),
-        peerName: payload.callerName || 'Member',
-        peerPhoto: payload.callerPhoto || '',
-        callType: payload.callType === 'VIDEO' ? 'VIDEO' : 'AUDIO',
+        roomId: rId,
+        peerUserId: Number(payload.callerId ?? payload.CallerId ?? 0),
+        peerName: payload.callerName || payload.CallerName || 'Member',
+        peerPhoto: payload.callerPhoto || payload.CallerPhoto || '',
+        callType: String(payload.callType ?? payload.CallType ?? 'AUDIO').toUpperCase() === 'VIDEO' ? 'VIDEO' : 'AUDIO',
         direction: 'INCOMING',
         status: 'RINGING',
-        maxAllowedSeconds: Number(payload.maxAllowedSeconds || 900),
-        agoraAppId: payload.agoraAppId || '',
-        agoraChannel: payload.agoraChannel || payload.roomId,
-        agoraToken: payload.agoraToken || '',
-        agoraUid: Number(payload.agoraUid || 0),
+        maxAllowedSeconds: Number(payload.maxAllowedSeconds ?? payload.MaxAllowedSeconds ?? 900),
+        agoraAppId: payload.agoraAppId || payload.AgoraAppId || '',
+        agoraChannel: payload.agoraChannel || payload.AgoraChannel || rId,
+        agoraToken: payload.agoraToken || payload.AgoraToken || '',
+        agoraUid: Number(payload.agoraUid ?? payload.AgoraUid ?? 0),
       };
       setSession(incoming);
       ringTimeoutRef.current = setTimeout(() => {
@@ -414,6 +418,23 @@ export default function CallOverlayModal() {
         }
       }, 42000);
     };
+
+    const checkPendingCall = async () => {
+      if (sessionRef.current) return;
+      const token = getAuthToken();
+      if (!token) return;
+      const res = await fetchPendingIncomingCallApi(token);
+      if (res?.success && res?.hasIncoming && res?.roomId) {
+        onIncomingCall(res);
+      }
+    };
+
+    const onFocusCheck = () => {
+      if (document.visibilityState === 'visible') checkPendingCall();
+    };
+    const pendingInterval = setInterval(checkPendingCall, 4000);
+    document.addEventListener('visibilitychange', onFocusCheck);
+    window.addEventListener('focus', checkPendingCall);
 
     const onCallAction = (payload: any) => {
       if (!sessionRef.current || sessionRef.current.roomId !== payload?.roomId) return;
@@ -438,6 +459,9 @@ export default function CallOverlayModal() {
     connection.on('CallEnded', onCallEnded);
 
     return () => {
+      clearInterval(pendingInterval);
+      document.removeEventListener('visibilitychange', onFocusCheck);
+      window.removeEventListener('focus', checkPendingCall);
       connection.off('IncomingCall', onIncomingCall);
       connection.off('CallAction', onCallAction);
       connection.off('CallEnded', onCallEnded);

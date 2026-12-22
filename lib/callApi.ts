@@ -103,6 +103,18 @@ export async function initiateCallApi(targetUserId: number, callType: CallType, 
   }
 }
 
+export async function fetchPendingIncomingCallApi(token: string) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/Call/pending`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return { success: false, hasIncoming: false };
+    return await res.json();
+  } catch {
+    return { success: false, hasIncoming: false };
+  }
+}
+
 export async function endCallApi(
   roomId: string,
   status: 'ENDED' | 'MISSED' | 'DECLINED' | 'FAILED',
