@@ -837,6 +837,53 @@ export default function BiodataMakerClient() {
             </div>
           </div>
         </div>
+
+        {/* SEO-RICH GUIDE & FAQ SECTION FOR GOOGLE #1 RANKING (PRINT HIDDEN) */}
+        <section className="mt-12 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6 print:hidden">
+          <div className="space-y-2">
+            <h2 className="text-xl sm:text-2xl font-serif font-black text-slate-900">
+              Free Online Marriage Biodata Maker &amp; Muslim Shaadi Biodata Creator
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Looking for the best <strong>online biodata maker</strong> to create a clean, royal <strong>marriage biodata</strong> or <strong>Muslim shaadi biodata</strong> without logging in? Nikah Qubool&apos;s free <strong>marriage biodata creator</strong> lets boys, girls, and parents design a customized Nikah biodata with Arabic Bismillah calligraphy, custom colors, font styles, optional photo privacy, and instant HD PNG or PDF download for WhatsApp sharing.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+              <h3 className="text-sm font-black text-slate-900">No Login &amp; 100% Free Download</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Create unlimited marriage biodata formats for boy or girl without registration or hidden fees. Download crisp HD PNG or printable A4 PDF in 1 click.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+              <h3 className="text-sm font-black text-slate-900">Custom Color, Font &amp; Fields</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Choose from Royal Mughal Gold, Emerald Nikah, Rose Velvet, or Navy Classic templates — edit every line, change fonts, pick any color, and add custom fields.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+              <h3 className="text-sm font-black text-slate-900">100% Browser Privacy (Parda Safe)</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Your personal biodata details and optional photograph stay 100% private inside your own browser — nothing is uploaded or stored on any external server.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 space-y-3">
+            <h3 className="text-base font-black text-slate-900">Frequently Asked Questions — Marriage Biodata Maker</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-1">
+                <p className="font-bold text-slate-900">Kya is biodata maker ke liye login zaroori hai?</p>
+                <p className="text-slate-600">Bilkul nahi! Yeh 100% public aur free tool hai — bina login kiye apna marriage biodata banayein aur turant HD PNG ya PDF download karein.</p>
+              </div>
+              <div className="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-1">
+                <p className="font-bold text-slate-900">Kya ladke aur ladki dono ka shaadi biodata ban sakta hai?</p>
+                <p className="text-slate-600">Haan! Aap naam, umar, education, sect/maslak, family details aur photo (ya bina photo parda mode) set karke dono ka biodata bana sakte hain.</p>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

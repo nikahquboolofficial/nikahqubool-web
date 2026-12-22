@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { LogIn, UserPlus } from 'lucide-react';
+import { LogIn, UserPlus, FileText } from 'lucide-react';
 
 export default function Navbar() {
   return (
@@ -19,8 +19,17 @@ export default function Navbar() {
         </Link>
       </div>
 
-      {/* ACTION BUTTONS: BOTH VISIBLE ON MOBILE & DESKTOP (CLEAN & COMPACT) */}
+      {/* ACTION BUTTONS: ALL PUBLIC & VISIBLE BEFORE LOGIN */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* FREE BIODATA MAKER (NO LOGIN NEEDED) */}
+        <Link
+          href="/biodata-maker"
+          className="hidden md:flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide shadow-xs active:scale-95 transition-all cursor-pointer"
+        >
+          <FileText size={13} className="shrink-0 text-emerald-700" />
+          <span>Free Biodata Maker</span>
+        </Link>
+
         {/* REGISTER BUTTON */}
         <Link
           href="/login"
