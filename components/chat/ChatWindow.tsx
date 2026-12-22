@@ -935,6 +935,12 @@ export default function ChatWindow({
 
   const [callStatus, setCallStatus] = useState<CallStatusResponse | null>(null);
   const [callBusy, setCallBusy] = useState(false);
+  const [callDialog, setCallDialog] = useState<{
+    mode: 'PRIVACY' | 'UPGRADE' | 'PENDING' | 'REQUEST';
+    callType: CallType;
+    title: string;
+    message: string;
+  } | null>(null);
 
   const loadCallStatus = async () => {
     const token = getAuthToken();
@@ -977,60 +983,105 @@ export default function ChatWindow({
     // 1. Respect target's global call privacy (STRICT: if OFF, cannot even request!)
     const priv = st?.targetCallPrivacy || 'BOTH';
     if (priv === 'DISABLED') {
-      toast.info(`${displayName} has disabled Audio & Video calls in privacy settings.`, { id: 'nq-toast' });
+      setCallDialog({
+        mode: 'PRIVACY',
+        callType: type,
+        title: 'Calls Disabled by Member',
+        message: `${displayName} has disabled Audio & Video calls in their privacy settings.`,
+      });
       return;
     }
     if (priv === 'AUDIO_ONLY' && type === 'VIDEO') {
-      toast.info(`${displayName} allows Audio Calls only.`, { id: 'nq-toast' });
+      setCallDialog({
+        mode: 'PRIVACY',
+        callType: type,
+        title: 'Audio Calls Only',
+        message: `${displayName} allows Audio Calls only in their privacy settings.`,
+      });
       return;
     }
     if (priv === 'VIDEO_ONLY' && type === 'AUDIO') {
-      toast.info(`${displayName} allows Video Calls only.`, { id: 'nq-toast' });
+      setCallDialog({
+        mode: 'PRIVACY',
+        callType: type,
+        title: 'Video Calls Only',
+        message: `${displayName} allows Video Calls only in their privacy settings.`,
+      });
       return;
     }
 
     // 2. Check caller's VIP plan call quota
     if (st && !st.callerPlan.hasPaidPlan) {
-      toast.error('Upgrade to a VIP plan with Call Minutes to use Audio & Video calling.', { id: 'nq-toast' });
-      router.push('/dashboard/membership');
+      setCallDialog({
+        mode: 'UPGRADE',
+        callType: type,
+        title: `Unlock Private ${type === 'VIDEO' ? 'Video' : 'Audio'} Calling`,
+        message: 'Activate your Free 1-Month Launch Plan (30m Audio + 30m Video) or a VIP Membership to place private calls.',
+      });
       return;
     }
     if (st && type === 'VIDEO' && (!st.callerPlan.allowVideoCall || st.callerPlan.remainingVideoMinutes <= 0)) {
-      toast.error('No Video Call minutes remaining in your current plan. Upgrade to Silver, Gold, or Assisted VIP.', { id: 'nq-toast' });
-      router.push('/dashboard/membership');
+      setCallDialog({
+        mode: 'UPGRADE',
+        callType: type,
+        title: 'No Video Call Minutes Left',
+        message: 'You have 0 Video Call minutes remaining in your current plan. Upgrade to Silver, Gold, or Assisted VIP for HD Video Calling.',
+      });
       return;
     }
     if (st && type === 'AUDIO' && (!st.callerPlan.allowAudioCall || st.callerPlan.remainingAudioMinutes <= 0)) {
-      toast.error('No Audio Call minutes remaining in your current plan. Please upgrade.', { id: 'nq-toast' });
-      router.push('/dashboard/membership');
+      setCallDialog({
+        mode: 'UPGRADE',
+        callType: type,
+        title: 'No Audio Call Minutes Left',
+        message: 'You have 0 Audio Call minutes remaining in your current plan. Please upgrade to continue calling.',
+      });
       return;
     }
 
-    // 3. Check per-match call permission (ALWAYS request first if not yet ALLOWED!)
+    // 3. Check per-match call permission (ALWAYS ask via VIP Popup first if not yet ALLOWED!)
     if (!st || st.permissionStatus !== 'ALLOWED') {
       if (st?.permissionStatus === 'PENDING' && st.isRequester) {
-        toast.info('Call permission request already sent. Waiting for approval.', { id: 'nq-toast' });
+        setCallDialog({
+          mode: 'PENDING',
+          callType: type,
+          title: 'Call Request Pending',
+          message: `Your call permission request has already been sent to ${displayName}. You can call as soon as they approve.`,
+        });
         return;
       }
-      setCallBusy(true);
-      const reqRes = await requestCallPermissionApi(receiverId, type, token);
-      setCallBusy(false);
-      if (reqRes?.success) {
-        toast.success(reqRes.message || 'Call permission request sent!', { id: 'nq-toast' });
-        loadCallStatus();
-      } else {
-        toast.error(reqRes?.message || 'Unable to send call request.', { id: 'nq-toast' });
-      }
+      setCallDialog({
+        mode: 'REQUEST',
+        callType: type,
+        title: `Request ${type === 'VIDEO' ? 'Video' : 'Audio'} Call Permission`,
+        message: `For Halal privacy, ${displayName} needs to approve your call request once before you can place Audio or Video calls.`,
+      });
       return;
     }
 
-    // 4. Allowed! Launch VIP WebRTC Call
+    // 4. Allowed! Launch VIP Agora Call
     triggerOutgoingCall({
       targetUserId: receiverId,
       targetName: displayName,
       targetPhoto: resolvedPhoto || '',
       callType: type,
     });
+  };
+
+  const handleConfirmSendCallRequest = async () => {
+    if (!callDialog || callBusy) return;
+    const token = getAuthToken();
+    if (!token) return;
+    setCallBusy(true);
+    const reqRes = await requestCallPermissionApi(receiverId, callDialog.callType, token);
+    setCallBusy(false);
+    setCallDialog(null);
+    if (reqRes?.success) {
+      toast.success(reqRes.message || 'Call permission request sent!', { id: 'nq-toast' });
+      loadCallStatus();
+    } else {
+      toast.error(reqRes?.message || 'Unable to send call request.', { id: 'nq-toast' });
+    }
   };
 
   const handleRespondCallPerm = async (action: 'ALLOW' | 'DECLINE' | 'REVOKE') => {
@@ -1568,6 +1619,87 @@ export default function ChatWindow({
           </div>
         )}
       </div>
+
+      {/* VIP Call Permission / Privacy / Upgrade Popup Modal (App Parity) */}
+      {callDialog && (
+        <div
+          className="fixed inset-0 z-[10020] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !callBusy && setCallDialog(null)}
+        >
+          <div
+            className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-rose-100 p-6 text-center space-y-4 animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFF1F5] to-[#FFE4EC] border border-rose-200 flex items-center justify-center text-[#E21E5B]">
+              {callDialog.callType === 'VIDEO' ? <Video size={26} /> : <Phone size={26} />}
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-extrabold text-slate-900">{callDialog.title}</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{callDialog.message}</p>
+            </div>
+
+            {callStatus?.callerPlan?.hasPaidPlan && (
+              <div className="flex items-center justify-center gap-3 text-[11px] font-bold text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-3">
+                <span>📞 Audio: {callStatus.callerPlan.remainingAudioMinutes}m left</span>
+                <span className="text-slate-300">|</span>
+                <span>📹 Video: {callStatus.callerPlan.remainingVideoMinutes}m left</span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2.5 pt-1">
+              {callDialog.mode === 'REQUEST' ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={callBusy}
+                    onClick={() => setCallDialog(null)}
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={callBusy}
+                    onClick={handleConfirmSendCallRequest}
+                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white text-xs font-bold shadow-md hover:brightness-105 transition cursor-pointer disabled:opacity-60"
+                  >
+                    {callBusy ? 'Sending...' : 'Send Request'}
+                  </button>
+                </>
+              ) : callDialog.mode === 'UPGRADE' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCallDialog(null)}
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    Later
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCallDialog(null);
+                      router.push('/dashboard/membership');
+                    }}
+                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#E21E5B] to-[#C2185B] text-white text-xs font-bold shadow-md hover:brightness-105 transition cursor-pointer"
+                  >
+                    View VIP Plans
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCallDialog(null)}
+                  className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Got It
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
