@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -63,7 +63,7 @@ export default function ContactUsClient() {
                       +91 86790 77002
                     </a>
                     <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                      <Clock size={11} /> Mon â€“ Sat, 10:00 AM â€“ 7:00 PM IST
+                      <Clock size={11} /> Mon – Sat, 10:00 AM – 7:00 PM IST
                     </p>
                   </div>
                 </div>
@@ -80,7 +80,7 @@ export default function ContactUsClient() {
                     <a href="mailto:info@nikahqubool.in" className="text-slate-700 font-semibold hover:text-[#d91b5c] block mt-0.5">
                       info@nikahqubool.in
                     </a>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Response within 4â€“6 business hours</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Response within 4–6 business hours</p>
                   </div>
                 </div>
 
@@ -91,10 +91,10 @@ export default function ContactUsClient() {
                   <div>
                     <p className="font-bold text-slate-900">Registered Corporate Office</p>
                     <p className="text-slate-600 mt-0.5 leading-relaxed">
-                      Nikah Quboolâ„¢ (Nikah Qubool Matrimony Private Limited)<br />
+                      Nikah Qubool™ (Nikah Qubool Matrimony Private Limited)<br />
                       <span className="font-mono text-[11px] font-semibold text-slate-700">CIN: U96091UP2026PTC255730</span><br />
                       SA-15, Deen Dayal Puram, Bareilly,<br />
-                      Uttar Pradesh â€“ 243001, India
+                      Uttar Pradesh – 243001, India
                     </p>
                   </div>
                 </div>
@@ -128,7 +128,7 @@ export default function ContactUsClient() {
                 <FileCheck2 size={15} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat
               </p>
               <p className="text-xs text-slate-600 leading-relaxed">
-                For formal privacy, takedown, photo misuse, or billing grievances under Indian IT Rules 2021, email <strong>support@nikahqubool.in / info@nikahqubool.in</strong> with your Member ID and registered mobile number. Acknowledged within 24â€“48 hours.
+                For formal privacy, takedown, photo misuse, or billing grievances under Indian IT Rules 2021, email <strong>support@nikahqubool.in / info@nikahqubool.in</strong> with your Member ID and registered mobile number. Acknowledged within 24–48 hours.
               </p>
             </div>
           </div>
@@ -141,7 +141,7 @@ export default function ContactUsClient() {
                   <CheckCircle2 size={34} />
                 </div>
                 <h2 className="text-xl font-serif font-bold text-slate-900">
-                  Inquiry Prepared â€” Choose Instant Dispatch
+                  Inquiry Prepared — Choose Instant Dispatch
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
                   JazakAllah Khair, <strong>{form.name}</strong>! For the fastest response from our Bareilly support desk, tap below to send your pre-filled inquiry directly via WhatsApp or Email:

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
@@ -54,7 +54,7 @@ export default function SafetyTipsPage() {
               Golden Rule: NEVER Send Money, Gifts, or OTPs to Any Match
             </h2>
             <p className="text-xs sm:text-sm text-rose-900/90 leading-relaxed">
-              No genuine bride, groom, or respectable Muslim family will ever ask you for urgent medical money, customs clearance fees for an &ldquo;NRI gift parcel&rdquo;, flight tickets, crypto/stock investments, loan transfers, or bank OTPs. If anyone asks for money â€” even after weeks of polite conversation â€” <strong>stop immediately, block them, and report the profile</strong>.
+              No genuine bride, groom, or respectable Muslim family will ever ask you for urgent medical money, customs clearance fees for an &ldquo;NRI gift parcel&rdquo;, flight tickets, crypto/stock investments, loan transfers, or bank OTPs. If anyone asks for money — even after weeks of polite conversation — <strong>stop immediately, block them, and report the profile</strong>.
             </p>
           </div>
         </div>
@@ -70,7 +70,7 @@ export default function SafetyTipsPage() {
             {
               icon: Lock,
               title: '2. Use Nikah Qubool Photo Privacy Locks',
-              body: 'Prefer our "Approved Requests Only" setting in Photo Privacy if you want strict modesty. Your photos stay blurred until you personally review the requesterâ€™s profile and tap Allow. Avoid sharing private family photos on external apps until trust is verified.',
+              body: 'Prefer our "Approved Requests Only" setting in Photo Privacy if you want strict modesty. Your photos stay blurred until you personally review the requester’s profile and tap Allow. Avoid sharing private family photos on external apps until trust is verified.',
             },
             {
               icon: Eye,
@@ -85,7 +85,7 @@ export default function SafetyTipsPage() {
             {
               icon: ShieldCheck,
               title: '5. Keep Initial Chats Inside Nikah Qubool',
-              body: 'Use Nikah Quboolâ€™s encrypted in-app messaging until you are comfortable with the personâ€™s etiquette and sincerity. Moving too quickly to WhatsApp or social media exposes your personal number and private social profiles prematurely.',
+              body: 'Use Nikah Qubool’s encrypted in-app messaging until you are comfortable with the person’s etiquette and sincerity. Moving too quickly to WhatsApp or social media exposes your personal number and private social profiles prematurely.',
             },
             {
               icon: Flag,
@@ -115,7 +115,7 @@ export default function SafetyTipsPage() {
             {[
               'Refuses video calls or family phone introductions repeatedly with excuses.',
               'Claims to be an NRI/Doctor/Businessman abroad and suddenly faces an "airport customs" or "bank freeze" emergency.',
-              'Pressures you into rapid emotional attachment within 24â€“48 hours or hides existing marriage/children.',
+              'Pressures you into rapid emotional attachment within 24–48 hours or hides existing marriage/children.',
               'Asks for dowry (Jahez), cash gifts, or expensive items directly or through relatives.',
               'Profile details contradict what they say during calls (age, city, previous marriage, or job). For NRI matches, always verify passport, visa & overseas employment independently.',
               'Sends suspicious external links or asks you to install unknown APK / screen-sharing apps (AnyDesk / TeamViewer).',
@@ -142,7 +142,7 @@ export default function SafetyTipsPage() {
             </div>
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
               <p className="font-bold text-white">National Cyber Crime Portal</p>
-              <p>24Ã—7 Toll-Free Helpline: <strong className="text-emerald-300">1930</strong></p>
+              <p>24×7 Toll-Free Helpline: <strong className="text-emerald-300">1930</strong></p>
               <p>Portal: <strong className="text-emerald-300">cybercrime.gov.in</strong></p>
               <p className="text-[11px] text-slate-400">Report financial scams, blackmail, or fake profiles immediately</p>
             </div>
@@ -150,7 +150,7 @@ export default function SafetyTipsPage() {
               <p className="font-bold text-white">Women &amp; Police Helplines</p>
               <p>Women Helpline: <strong className="text-amber-300">181 / 1091</strong></p>
               <p>Emergency Police: <strong className="text-amber-300">112</strong></p>
-              <p className="text-[11px] text-slate-400">24Ã—7 Govt. of India emergency protection &amp; legal assistance</p>
+              <p className="text-[11px] text-slate-400">24×7 Govt. of India emergency protection &amp; legal assistance</p>
             </div>
           </div>
           <div className="pt-1 flex flex-wrap gap-3">

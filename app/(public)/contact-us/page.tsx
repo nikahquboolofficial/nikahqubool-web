@@ -1,9 +1,9 @@
-﻿import React from 'react';
+import React from 'react';
 import type { Metadata } from 'next';
 import ContactUsClient from '@/components/public/ContactUsClient';
 
 export const metadata: Metadata = {
-  title: 'Contact Us â€“ Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
+  title: 'Contact Us – Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
   description:
     'Contact Nikah Qubool Matrimony (SA-15, Deen Dayal Puram, Bareilly, UP 243001). Helpline & WhatsApp: +91 86790 77002 | Email: support@nikahqubool.in / info@nikahqubool.in.',
   keywords: [
@@ -32,7 +32,7 @@ export default function ContactUsPage() {
     url: 'https://nikahqubool.in/contact-us',
     mainEntity: {
       '@type': 'LocalBusiness',
-      name: 'Nikah Quboolâ„¢',
+      name: 'Nikah Qubool™',
       legalName: 'Nikah Qubool Matrimony Private Limited',
       identifier: {
         '@type': 'PropertyValue',

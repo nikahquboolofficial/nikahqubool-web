@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { CheckCircle2, Zap, ShieldCheck, Crown, CreditCard, Lock, FileText } from 'lucide-react';
@@ -48,7 +48,7 @@ export default function PricingPolicyPage() {
             </h2>
             <p>
               Creating an account on <strong>Nikah Qubool</strong> is <strong>100% Free</strong>. Members who want unlimited profile browsing, direct chat initiation, verified contact number unlocks, and priority visibility may voluntarily upgrade to any paid VIP Membership Plan or optional Profile Boost shown on our{' '}
-              <Link href="/dashboard/membership" className="text-[#d91b5c] font-bold underline">VIP Membership Page</Link>. All listed prices are displayed in <strong>Indian Rupees (INR â‚¹)</strong> as final payable amounts with <strong>zero hidden fees and zero forced auto-renewals</strong>. Should statutory taxes apply in future, complete tax breakdowns will be shown explicitly before payment confirmation.
+              <Link href="/dashboard/membership" className="text-[#d91b5c] font-bold underline">VIP Membership Page</Link>. All listed prices are displayed in <strong>Indian Rupees (INR ₹)</strong> as final payable amounts with <strong>zero hidden fees and zero forced auto-renewals</strong>. Should statutory taxes apply in future, complete tax breakdowns will be shown explicitly before payment confirmation.
             </p>
           </section>
 
@@ -127,8 +127,8 @@ export default function PricingPolicyPage() {
             <ul className="list-disc pl-5 space-y-1.5">
               <li>All online checkouts run over 256-bit HTTPS/TLS encrypted connections through authorized, RBI-compliant, PCI-DSS certified Indian payment gateway partners.</li>
               <li>Nikah Qubool <strong>never sees or stores</strong> your card number, CVV, OTP, or UPI PIN.</li>
-              <li>If a bank deduction occurs during a failed checkout session where our gateway did not capture the payment, your issuing bank automatically reverses the held amount within <strong>3â€“5 business days</strong>. If captured without plan activation, we activate your plan immediately or process a 100% refund per our <Link href="/refund-policy" className="text-[#d91b5c] font-bold underline">Refund Policy</Link>.</li>
-              <li><strong>Consumer Grievance Officer:</strong> Mr. Yasar Mishkat &bull; SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001 &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> &bull; Helpline: <strong>+91 86790 77002</strong>.</li>
+              <li>If a bank deduction occurs during a failed checkout session where our gateway did not capture the payment, your issuing bank automatically reverses the held amount within <strong>3–5 business days</strong>. If captured without plan activation, we activate your plan immediately or process a 100% refund per our <Link href="/refund-policy" className="text-[#d91b5c] font-bold underline">Refund Policy</Link>.</li>
+              <li><strong>Consumer Grievance Officer:</strong> Mr. Yasar Mishkat &bull; SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> &bull; Helpline: <strong>+91 86790 77002</strong>.</li>
             </ul>
           </section>
 

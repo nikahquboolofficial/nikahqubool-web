@@ -1,10 +1,10 @@
-﻿import React from 'react';
+import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ShieldCheck, Lock, EyeOff, FileCheck2, Trash2, Mail, PhoneCall } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy â€“ Data, Photo & Identity Protection | Nikah Qubool',
+  title: 'Privacy Policy – Data, Photo & Identity Protection | Nikah Qubool',
   description:
     'Read the comprehensive Privacy Policy of Nikah Qubool Matrimony. Learn how we protect your personal data, private photo albums, selfie verification, contact numbers, and DPDP Act 2023 privacy rights.',
   keywords: [
@@ -68,7 +68,7 @@ export default function PrivacyPolicyPage() {
               1. Introduction &amp; Statutory Compliance
             </h2>
             <p>
-              <strong>Nikah Quboolâ„¢</strong> (operated by <strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Bareilly, Uttar Pradesh, India â€” hereinafter &ldquo;Nikah Qubool&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is deeply committed to protecting the dignity, modesty, and personal data of every individual and family registering on our platform. This Privacy Policy is published in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong>, the <strong>Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021</strong>, the <strong>MeitY Matrimonial Websites Advisory (2016)</strong>, and the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> of India.
+              <strong>Nikah Qubool™</strong> (operated by <strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Bareilly, Uttar Pradesh, India — hereinafter &ldquo;Nikah Qubool&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is deeply committed to protecting the dignity, modesty, and personal data of every individual and family registering on our platform. This Privacy Policy is published in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong>, the <strong>Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021</strong>, the <strong>MeitY Matrimonial Websites Advisory (2016)</strong>, and the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> of India.
             </p>
             <p>
               By creating an account, ticking the registration consent checkbox, logging in via SMS OTP, browsing profiles, uploading media, or using our messaging and subscription features, you expressly consent to the collection, processing, and safeguarding of your information strictly for bona fide Muslim matrimonial matchmaking as described in this Privacy Policy.
@@ -155,11 +155,11 @@ export default function PrivacyPolicyPage() {
             <h2 className="font-serif font-bold text-lg text-slate-900 border-l-4 border-[#d91b5c] pl-3">
               8. Data Retention, Consent Withdrawal &amp; Your DPDP Act 2023 Rights
             </h2>
-            <p>Under the Digital Personal Data Protection Act, 2023 (Sections 6, 11â€“13), you have full rights over your personal data:</p>
+            <p>Under the Digital Personal Data Protection Act, 2023 (Sections 6, 11–13), you have full rights over your personal data:</p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li><strong>Right to Access &amp; Correction:</strong> Edit your biodata, partner preferences, photos, privacy settings, or registered mobile number anytime from <em>Edit Profile</em> or <em>Account Settings</em>.</li>
               <li><strong>Profile Pause (Temporary Deactivation):</strong> Instantly hide your profile from search and discovery feeds via <em>Account Settings &rarr; Pause Profile</em>; signing in again restores active status.</li>
-              <li><strong>Self-Deletion &amp; Permanent Media/Database Erasure:</strong> Using <em>Account Settings &rarr; Delete Account</em> (typing <code>DELETE</code> to confirm) <strong>immediately marks your account as Deleted, removes you from all member feeds and searches, and permanently blocks future sign-ins with that account</strong>. To request <strong>complete hard erasure</strong> of historical uploaded photos, selfies, Government ID files, or database records from backup/object storage (Right to Erasure / Consent Withdrawal), email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> from your registered details â€” our team completes hard purge requests within <strong>15â€“30 days</strong>.</li>
+              <li><strong>Self-Deletion &amp; Permanent Media/Database Erasure:</strong> Using <em>Account Settings &rarr; Delete Account</em> (typing <code>DELETE</code> to confirm) <strong>immediately marks your account as Deleted, removes you from all member feeds and searches, and permanently blocks future sign-ins with that account</strong>. To request <strong>complete hard erasure</strong> of historical uploaded photos, selfies, Government ID files, or database records from backup/object storage (Right to Erasure / Consent Withdrawal), email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> from your registered details — our team completes hard purge requests within <strong>15–30 days</strong>.</li>
               <li><strong>Right to Withdraw Consent &amp; Statutory Retention:</strong> You may withdraw consent at any time via account deletion or written notice to our Grievance Officer; withdrawing consent terminates platform matchmaking access. Please note that minimal legal audit logs (<code>user_legal_audit_logs</code>), payment transaction history, and cyber-safety/fraud logs are retained as required by the IT Act 2000, Companies Act 2013, and Indian tax/accounting statutes even after profile erasure.</li>
             </ul>
           </section>
@@ -182,12 +182,12 @@ export default function PrivacyPolicyPage() {
             </p>
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs sm:text-sm">
               <p className="font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck2 size={16} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat (Founder &amp; CEO â€” Nikah Qubool Matrimony Private Limited)
+                <FileCheck2 size={16} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat (Founder &amp; CEO — Nikah Qubool Matrimony Private Limited)
               </p>
               <p><strong>CIN:</strong> U96091UP2026PTC255730</p>
-              <p><strong>Registered Office:</strong> SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh â€“ 243001, India</p>
+              <p><strong>Registered Office:</strong> SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India</p>
               <p className="flex items-center gap-1.5"><Mail size={14} className="text-[#d91b5c]" /> <strong>Email:</strong> support@nikahqubool.in / info@nikahqubool.in (Subject: &ldquo;Privacy / Grievance / Erasure Request&rdquo;)</p>
-              <p className="flex items-center gap-1.5"><PhoneCall size={14} className="text-[#d91b5c]" /> <strong>Helpline:</strong> +91 86790 77002 (Mon â€“ Sat, 10:00 AM â€“ 7:00 PM IST)</p>
+              <p className="flex items-center gap-1.5"><PhoneCall size={14} className="text-[#d91b5c]" /> <strong>Helpline:</strong> +91 86790 77002 (Mon – Sat, 10:00 AM – 7:00 PM IST)</p>
               <p className="text-slate-500 text-xs pt-1"><strong>Statutory Timelines:</strong> All grievances are acknowledged within <strong>24 hours</strong> and resolved within <strong>15 days</strong>. Complaints involving impersonation or morphed/non-consensual imagery are actioned on priority within <strong>24 hours</strong> of verification.</p>
             </div>
           </section>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -99,7 +99,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'contact-credits-usage',
         title: 'How do contact unlock credits work?',
         solution:
-          'Viewing a new memberâ€™s phone number uses 1 contact credit. Once unlocked, that memberâ€™s contact stays visible in your history without using another credit.',
+          'Viewing a new member’s phone number uses 1 contact credit. Once unlocked, that member’s contact stays visible in your history without using another credit.',
         actionText: 'Check Billing & Credits',
         actionUrl: '/dashboard/payment-info',
       },
@@ -115,7 +115,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'payment-activation-delay',
         title: 'Amount debited but plan not active yet?',
         solution:
-          'Bank and UPI confirmations normally complete within 2â€“5 minutes. If your VIP status has not updated after 10 minutes, send your transaction ID on WhatsApp for priority activation.',
+          'Bank and UPI confirmations normally complete within 2–5 minutes. If your VIP status has not updated after 10 minutes, send your transaction ID on WhatsApp for priority activation.',
         actionText: 'Message Advisor on WhatsApp',
         actionUrl: 'whatsapp',
       },
@@ -187,7 +187,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'saving-shortlisted-proposals',
         title: 'Where to find shortlisted profiles',
         solution:
-          'Tap the bookmark icon on any card to save it privately. Revisit all saved profiles under Activity â†’ Shortlist.',
+          'Tap the bookmark icon on any card to save it privately. Revisit all saved profiles under Activity → Shortlist.',
         actionText: 'Open My Shortlist',
         actionUrl: '/dashboard/activity?cat=shortlist&tab=shortlisted-by-me',
       },
@@ -203,7 +203,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'unlocking-realtime-chat',
         title: 'How to start a conversation',
         solution:
-          'Once a proposal is mutually acceptedâ€”or if you hold an active VIP planâ€”you can open live halal chat directly from the profile or Messages tab.',
+          'Once a proposal is mutually accepted—or if you hold an active VIP plan—you can open live halal chat directly from the profile or Messages tab.',
         actionText: 'Open Messages',
         actionUrl: '/dashboard/messages',
       },
@@ -211,7 +211,7 @@ const SUPPORT_CATEGORIES: SupportCategory[] = [
         id: 'requesting-hidden-photos',
         title: 'Requesting access to private photos',
         solution:
-          'When a memberâ€™s photos are protected, tap "Request Photo" inside their profile. Once approved, their gallery unlocks automatically.',
+          'When a member’s photos are protected, tap "Request Photo" inside their profile. Once approved, their gallery unlocks automatically.',
         actionText: 'Photo Access Requests',
         actionUrl: '/dashboard/activity?cat=gallery&tab=gallery-requests-received',
       },
@@ -584,7 +584,7 @@ export default function HelpAndSupportPage() {
                       Call Helpline
                     </span>
                     <span className="text-[10.5px] text-slate-400 font-medium block truncate">
-                      10 AM â€“ 7 PM IST
+                      10 AM – 7 PM IST
                     </span>
                   </div>
                 </a>
@@ -728,7 +728,7 @@ export default function HelpAndSupportPage() {
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">Direct Helpline</span>
-                      <span className="text-[11px] text-slate-400 block">Mon â€“ Sat, 10 AM â€“ 7 PM IST</span>
+                      <span className="text-[11px] text-slate-400 block">Mon – Sat, 10 AM – 7 PM IST</span>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
