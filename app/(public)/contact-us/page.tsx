@@ -5,7 +5,7 @@ import ContactUsClient from '@/components/public/ContactUsClient';
 export const metadata: Metadata = {
   title: 'Contact Us – Bareilly Office, Helpline & WhatsApp Support | Nikah Qubool',
   description:
-    'Contact Nikah Qubool Matrimony (SA-15, Deen Dayal Puram, Bareilly, UP 243001). Helpline & WhatsApp: +91 84452 20256 | Email: support@nikahqubool.in.',
+    'Contact Nikah Qubool Matrimony (SA-15, Deen Dayal Puram, Bareilly, UP 243001). Helpline & WhatsApp: +91 88790 77002 | Email: support@nikahqubool.in / info@nikahqubool.in.',
   keywords: [
     'Contact Nikah Qubool',
     'Nikah Qubool Bareilly Office',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://nikahqubool.in/contact-us' },
   openGraph: {
     title: 'Contact Nikah Qubool Matrimony | Bareilly HQ & Support Desk',
-    description: 'Reach our dedicated matrimonial advisors via Phone/WhatsApp (+91 84452 20256) or Email (support@nikahqubool.in).',
+    description: 'Reach our dedicated matrimonial advisors via Phone/WhatsApp (+91 88790 77002) or Email (support@nikahqubool.in / info@nikahqubool.in).',
     url: 'https://nikahqubool.in/contact-us',
     siteName: 'Nikah Qubool Matrimony',
     images: [{ url: '/nikah-qubool-logo.png', width: 1200, height: 630, alt: 'Contact Nikah Qubool' }],
@@ -42,7 +42,7 @@ export default function ContactUsPage() {
             url: 'https://nikahqubool.in',
       sameAs: ['https://www.linkedin.com/company/nikahqubool'],
       image: 'https://nikahqubool.in/nikah-qubool-logo.png',
-      telephone: '+91-84452-20256',
+      telephone: '+91-88790-77002',
       email: 'support@nikahqubool.in',
       address: {
         '@type': 'PostalAddress',

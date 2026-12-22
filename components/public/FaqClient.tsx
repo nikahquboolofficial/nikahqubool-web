@@ -97,8 +97,8 @@ export default function FaqClient({ items }: { items: FaqItem[] }) {
               Our Bareilly support advisors are happy to help you personally via call, WhatsApp, or email.
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold text-amber-300">
-              <span className="inline-flex items-center gap-1.5"><PhoneCall size={13} /> +91 84452 20256</span>
-              <span className="inline-flex items-center gap-1.5"><Mail size={13} /> support@nikahqubool.in</span>
+              <span className="inline-flex items-center gap-1.5"><PhoneCall size={13} /> +91 88790 77002</span>
+              <span className="inline-flex items-center gap-1.5"><Mail size={13} /> support@nikahqubool.in / info@nikahqubool.in</span>
             </div>
           </div>
           <Link

@@ -61,7 +61,7 @@ export default function AboutUsPage() {
       url: 'https://nikahqubool.in',
       sameAs: ['https://www.linkedin.com/company/nikahqubool'],
       logo: 'https://nikahqubool.in/nikah-qubool-logo.png',
-      telephone: '+91-84452-20256',
+      telephone: '+91-88790-77002',
       email: 'support@nikahqubool.in',
       founder: [
         {
@@ -489,12 +489,12 @@ export default function AboutUsPage() {
               </p>
               <p className="pt-1 flex items-center gap-2 text-white font-semibold">
                 <PhoneCall size={14} className="text-rose-400 shrink-0" />
-                <span>Member Helpline &amp; WhatsApp: +91 84452 20256</span>
+                <span>Member Helpline &amp; WhatsApp: +91 88790 77002</span>
               </p>
               <p className="text-[11px] text-slate-400 pl-5">Support Hours: Monday – Saturday, 10:00 AM – 7:00 PM IST</p>
               <p className="flex items-center gap-2 text-rose-300 font-semibold">
                 <Mail size={14} className="text-rose-400 shrink-0" />
-                <span>support@nikahqubool.in</span>
+                <span>support@nikahqubool.in / info@nikahqubool.in</span>
               </p>
               <div className="pt-2 mt-2 border-t border-white/10 text-[11px] text-slate-300 space-y-1">
                 <p><strong className="text-white">Grievance Officer (IT Rules 2021):</strong> Mr. Yasar Mishkat</p>

@@ -97,7 +97,7 @@ export default function RefundPolicyPage() {
             </h2>
             <p>If your transaction qualifies under Section 2, please raise a request within <strong>7 days of the transaction date</strong>:</p>
             <ol className="list-decimal pl-5 space-y-1.5">
-              <li>Email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> or WhatsApp <strong>+91 84452 20256</strong> with the subject <em>&ldquo;Billing / Refund Request&rdquo;</em>.</li>
+              <li>Email <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> or WhatsApp <strong>+91 88790 77002</strong> with the subject <em>&ldquo;Billing / Refund Request&rdquo;</em>.</li>
               <li>Include your <strong>Registered Mobile Number</strong>, <strong>Member ID</strong>, <strong>Payment Date</strong>, and <strong>Transaction / UTR / Payment Gateway Order ID</strong> (along with payment screenshot).</li>
               <li>Under the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our billing grievance desk acknowledges your complaint within <strong>24–48 business hours</strong> (and within 15 days final disposal).</li>
               <li>Once approved, the refund is initiated back to your <strong>original payment source</strong> (UPI / Debit Card / Credit Card / Net Banking) and typically reflects in your bank statement within <strong>5–7 working days</strong> depending on your bank&apos;s settlement cycle. (Failed, uncaptured checkout attempts auto-reverse via your bank within <strong>3–5 business days</strong>.)</li>
@@ -113,7 +113,7 @@ export default function RefundPolicyPage() {
               6. Billing Grievance Officer &amp; Jurisdiction
             </h2>
             <p>
-              <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; Designated Grievance Officer: <strong>Mr. Yasar Mishkat</strong>, SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> &bull; Helpline: <strong>+91 84452 20256</strong>. All billing disputes are governed by Indian law under the exclusive jurisdiction of courts in Bareilly, Uttar Pradesh.
+              <strong>Nikah Qubool Matrimony Private Limited</strong> (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; Designated Grievance Officer: <strong>Mr. Yasar Mishkat</strong>, SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> &bull; Helpline: <strong>+91 88790 77002</strong>. All billing disputes are governed by Indian law under the exclusive jurisdiction of courts in Bareilly, Uttar Pradesh.
             </p>
           </section>
 

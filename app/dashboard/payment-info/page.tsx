@@ -236,7 +236,7 @@ export default function PaymentInfoPage() {
                 <div style="text-align: right;">
                   <strong>Official Member Billing Desk</strong><br/>
                   Website: https://nikahqubool.in<br/>
-                  support@nikahqubool.in | +91 84452 20256
+                  support@nikahqubool.in / info@nikahqubool.in | +91 88790 77002
                 </div>
               </div>
 

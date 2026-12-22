@@ -103,7 +103,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     category: 'Safety & Support',
     q: 'What should I do if someone behaves inappropriately or asks for money/dowry?',
-    a: 'Never transfer money or share OTPs with any member. Immediately open the 3-dot menu on their Profile or Chat Window and tap Block User and Report Profile. You can also contact our Safety Desk directly at +91 84452 20256 or support@nikahqubool.in for immediate moderation action.',
+    a: 'Never transfer money or share OTPs with any member. Immediately open the 3-dot menu on their Profile or Chat Window and tap Block User and Report Profile. You can also contact our Safety Desk directly at +91 88790 77002 or support@nikahqubool.in / info@nikahqubool.in for immediate moderation action.',
   },
   {
     category: 'Company & Leadership',

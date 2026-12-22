@@ -37,11 +37,11 @@ export default function Footer() {
             <div className="p-4 rounded-2xl bg-white/95 border border-rose-200/90 shadow-xs space-y-2 text-xs">
               <div className="flex items-center gap-2 text-slate-800 font-bold">
                 <Phone size={14} className="text-[#d91b5c]" />
-                <span>Helpline: +91 84452 20256</span>
+                <span>Helpline: +91 88790 77002</span>
               </div>
               <div className="flex items-center gap-2 text-slate-600 font-medium">
                 <Mail size={14} className="text-[#d91b5c]" />
-                <span>support@nikahqubool.in</span>
+                <span>support@nikahqubool.in &bull; info@nikahqubool.in</span>
               </div>
               <div className="flex items-center gap-2 text-slate-500 text-[11px]">
                 <Clock size={13} className="text-slate-400" />
@@ -263,7 +263,7 @@ export default function Footer() {
         {/* ⚖️ MEITY & STATUTORY ANTI-DOWRY / INTERMEDIARY DISCLAIMER */}
         <div className="mt-6 p-4 rounded-2xl bg-white/80 border border-rose-200/80 text-[11px] text-slate-600 leading-relaxed text-center sm:text-left">
           <strong className="text-slate-800">Statutory Notice (IT Act, 2000 &amp; MeitY Advisory):</strong>{' '}
-          Nikah Qubool™ (<strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Registered Office: SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in).
+          Nikah Qubool™ (<strong>Nikah Qubool Matrimony Private Limited</strong>, CIN: <strong>U96091UP2026PTC255730</strong>, Registered Office: SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001) operates strictly as an online matrimonial intermediary for eligible adults (18+ Female, 21+ Male) seeking lawful Nikah. Families bear sole responsibility for independently verifying identity, employment, and background before marriage. Demanding or accepting dowry (<em>Jahez</em>) is a punishable offence under the <strong>Dowry Prohibition Act, 1961</strong>. Grievance Officer: <strong>Mr. Yasar Mishkat</strong> (support@nikahqubool.in / info@nikahqubool.in).
         </div>
 
         {/* BOTTOM COPYRIGHT & COMPLIANCE BAR */}

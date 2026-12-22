@@ -17,7 +17,7 @@ export default function ContactUsClient() {
     setSubmitted(true);
   };
 
-  const whatsappDirectUrl = `https://wa.me/918445220256?text=${encodeURIComponent(
+  const whatsappDirectUrl = `https://wa.me/918879077002?text=${encodeURIComponent(
     `Assalamu Alaikum Nikah Qubool Team,\nName: ${form.name || 'Member'}\nMobile: ${form.mobile || ''}\nTopic: ${form.topic}\nMessage: ${form.message || 'Need assistance with my matrimony profile.'}`
   )}`;
 
@@ -59,8 +59,8 @@ export default function ContactUsClient() {
                   </div>
                   <div>
                     <p className="font-bold text-slate-900">Phone &amp; WhatsApp Helpline</p>
-                    <a href="tel:+918445220256" className="text-[#d91b5c] font-bold hover:underline block mt-0.5">
-                      +91 84452 20256
+                    <a href="tel:+918879077002" className="text-[#d91b5c] font-bold hover:underline block mt-0.5">
+                      +91 88790 77002
                     </a>
                     <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                       <Clock size={11} /> Mon – Sat, 10:00 AM – 7:00 PM IST
@@ -73,9 +73,12 @@ export default function ContactUsClient() {
                     <Mail size={17} />
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">Official Support &amp; Billing Email</p>
+                    <p className="font-bold text-slate-900">Official Support &amp; General Emails</p>
                     <a href="mailto:support@nikahqubool.in" className="text-slate-700 font-semibold hover:text-[#d91b5c] block mt-0.5">
-                      support@nikahqubool.in
+                      support@nikahqubool.in / info@nikahqubool.in
+                    </a>
+                    <a href="mailto:info@nikahqubool.in" className="text-slate-700 font-semibold hover:text-[#d91b5c] block mt-0.5">
+                      info@nikahqubool.in
                     </a>
                     <p className="text-[11px] text-slate-500 mt-0.5">Response within 4–6 business hours</p>
                   </div>
@@ -99,7 +102,7 @@ export default function ContactUsClient() {
 
               <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <a
-                  href="https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Support%2C%20I%20need%20help%20with%20my%20profile."
+                  href="https://wa.me/918879077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%20Support%2C%20I%20need%20help%20with%20my%20profile."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
@@ -125,7 +128,7 @@ export default function ContactUsClient() {
                 <FileCheck2 size={15} className="text-[#d91b5c]" /> Grievance Officer: Mr. Yasar Mishkat
               </p>
               <p className="text-xs text-slate-600 leading-relaxed">
-                For formal privacy, takedown, photo misuse, or billing grievances under Indian IT Rules 2021, email <strong>support@nikahqubool.in</strong> with your Member ID and registered mobile number. Acknowledged within 24–48 hours.
+                For formal privacy, takedown, photo misuse, or billing grievances under Indian IT Rules 2021, email <strong>support@nikahqubool.in / info@nikahqubool.in</strong> with your Member ID and registered mobile number. Acknowledged within 24–48 hours.
               </p>
             </div>
           </div>

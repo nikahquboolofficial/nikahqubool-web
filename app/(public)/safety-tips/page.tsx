@@ -90,7 +90,7 @@ export default function SafetyTipsPage() {
             {
               icon: Flag,
               title: '6. Use Instant Block & Report Support',
-              body: 'If any member behaves rudely, makes dowry demands, uses suspicious photos, or pressures you after you decline, tap Block & Report from their Profile or Chat to sever contact immediately, and send urgent screenshots/evidence to support@nikahqubool.in for priority moderation action.',
+              body: 'If any member behaves rudely, makes dowry demands, uses suspicious photos, or pressures you after you decline, tap Block & Report from their Profile or Chat to sever contact immediately, and send urgent screenshots/evidence to support@nikahqubool.in / info@nikahqubool.in for priority moderation action.',
             },
           ].map((card) => {
             const Icon = card.icon;
@@ -136,8 +136,8 @@ export default function SafetyTipsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
               <p className="font-bold text-white">Nikah Qubool Grievance Desk</p>
-              <p>Helpline / WhatsApp: <strong className="text-rose-300">+91 84452 20256</strong></p>
-              <p>Email: <strong className="text-rose-300">support@nikahqubool.in</strong></p>
+              <p>Helpline / WhatsApp: <strong className="text-rose-300">+91 88790 77002</strong></p>
+              <p>Email: <strong className="text-rose-300">support@nikahqubool.in / info@nikahqubool.in</strong></p>
               <p className="text-[11px] text-slate-400">24h priority takedown for impersonation or morphed photos</p>
             </div>
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">

@@ -1183,7 +1183,7 @@ export default function MembershipPage() {
 
               <div className="space-y-2.5">
                 <a
-                  href="https://wa.me/918445220256?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
+                  href="https://wa.me/918879077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
@@ -1192,11 +1192,11 @@ export default function MembershipPage() {
                   <span>WhatsApp Advisor</span>
                 </a>
                 <a
-                  href="tel:+918445220256"
+                  href="tel:+918879077002"
                   className="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
                 >
                   <Phone size={15} />
-                  <span>Call +91 84452 20256</span>
+                  <span>Call +91 88790 77002</span>
                 </a>
               </div>
             </motion.div>
@@ -1254,7 +1254,7 @@ export default function MembershipPage() {
                       Nikah Qubool Matrimony Private Limited &bull; CIN: <span className="font-mono font-semibold text-slate-700">U96091UP2026PTC255730</span>
                     </p>
                     <p className="text-[10px] text-slate-400">
-                      SA-15, Deen Dayal Puram, Bareilly, UP 243001 &bull; support@nikahqubool.in
+                      SA-15, Deen Dayal Puram, Bareilly, UP 243001 &bull; support@nikahqubool.in / info@nikahqubool.in
                     </p>
                   </div>
                   <div className="text-left sm:text-right">

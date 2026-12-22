@@ -128,7 +128,7 @@ export default function PricingPolicyPage() {
               <li>All online checkouts run over 256-bit HTTPS/TLS encrypted connections through authorized, RBI-compliant, PCI-DSS certified Indian payment gateway partners.</li>
               <li>Nikah Qubool <strong>never sees or stores</strong> your card number, CVV, OTP, or UPI PIN.</li>
               <li>If a bank deduction occurs during a failed checkout session where our gateway did not capture the payment, your issuing bank automatically reverses the held amount within <strong>3–5 business days</strong>. If captured without plan activation, we activate your plan immediately or process a 100% refund per our <Link href="/refund-policy" className="text-[#d91b5c] font-bold underline">Refund Policy</Link>.</li>
-              <li><strong>Consumer Grievance Officer:</strong> Mr. Yasar Mishkat &bull; SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> &bull; Helpline: <strong>+91 84452 20256</strong>.</li>
+              <li><strong>Consumer Grievance Officer:</strong> Mr. Yasar Mishkat &bull; SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 &bull; Email: <a href="mailto:support@nikahqubool.in" className="text-[#d91b5c] font-bold underline">support@nikahqubool.in</a> / <a href="mailto:info@nikahqubool.in" className="text-[#d91b5c] font-bold underline">info@nikahqubool.in</a> &bull; Helpline: <strong>+91 88790 77002</strong>.</li>
             </ul>
           </section>
 
