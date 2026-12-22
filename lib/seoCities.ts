@@ -2,6 +2,8 @@ export interface SeoCityInfo {
   slug: string;
   name: string;
   state: string;
+  country?: string;
+  countryCode?: string;
   region?: string;
   areas?: string[];
   nearbySlugs?: string[];
@@ -186,7 +188,38 @@ export const SEO_PROFESSIONS = [
   { slug: 'nri', name: 'NRI & Abroad Settled' },
 ];
 
+export const SEO_INTERNATIONAL_CITIES: SeoCityInfo[] = [
+  { slug: 'dubai', name: 'Dubai', state: 'UAE', country: 'United Arab Emirates', countryCode: 'AE', region: 'GCC / Gulf', areas: ['Deira', 'Bur Dubai', 'Dubai Marina', 'Al Nahda', 'Jumeirah', 'Sharjah Border'], nearbySlugs: ['abu-dhabi', 'sharjah', 'doha', 'riyadh', 'mumbai', 'delhi'], featured: true },
+  { slug: 'abu-dhabi', name: 'Abu Dhabi', state: 'UAE', country: 'United Arab Emirates', countryCode: 'AE', region: 'GCC / Gulf', nearbySlugs: ['dubai', 'sharjah', 'doha', 'muscat'], featured: true },
+  { slug: 'sharjah', name: 'Sharjah', state: 'UAE', country: 'United Arab Emirates', countryCode: 'AE', region: 'GCC / Gulf', nearbySlugs: ['dubai', 'abu-dhabi', 'doha'] },
+  { slug: 'riyadh', name: 'Riyadh', state: 'Saudi Arabia', country: 'Saudi Arabia', countryCode: 'SA', region: 'GCC / Gulf', nearbySlugs: ['jeddah', 'dammam', 'dubai', 'doha', 'hyderabad', 'lucknow'], featured: true },
+  { slug: 'jeddah', name: 'Jeddah', state: 'Saudi Arabia', country: 'Saudi Arabia', countryCode: 'SA', region: 'GCC / Gulf', nearbySlugs: ['riyadh', 'dammam', 'dubai', 'hyderabad'], featured: true },
+  { slug: 'dammam', name: 'Dammam', state: 'Saudi Arabia', country: 'Saudi Arabia', countryCode: 'SA', region: 'GCC / Gulf', nearbySlugs: ['riyadh', 'jeddah', 'manama', 'dubai'] },
+  { slug: 'doha', name: 'Doha', state: 'Qatar', country: 'Qatar', countryCode: 'QA', region: 'GCC / Gulf', nearbySlugs: ['dubai', 'abu-dhabi', 'riyadh', 'kuwait-city'], featured: true },
+  { slug: 'kuwait-city', name: 'Kuwait City', state: 'Kuwait', country: 'Kuwait', countryCode: 'KW', region: 'GCC / Gulf', nearbySlugs: ['doha', 'dubai', 'riyadh', 'manama'] },
+  { slug: 'muscat', name: 'Muscat', state: 'Oman', country: 'Oman', countryCode: 'OM', region: 'GCC / Gulf', nearbySlugs: ['dubai', 'abu-dhabi', 'doha', 'mumbai'] },
+  { slug: 'manama', name: 'Manama', state: 'Bahrain', country: 'Bahrain', countryCode: 'BH', region: 'GCC / Gulf', nearbySlugs: ['dammam', 'doha', 'dubai', 'riyadh'] },
+  { slug: 'london', name: 'London', state: 'United Kingdom', country: 'United Kingdom', countryCode: 'GB', region: 'UK & Europe', areas: ['East London', 'Ilford', 'Whitechapel', 'Wembley', 'Hounslow', 'Slough'], nearbySlugs: ['birmingham', 'manchester', 'dubai', 'delhi', 'mumbai'], featured: true },
+  { slug: 'birmingham', name: 'Birmingham', state: 'United Kingdom', country: 'United Kingdom', countryCode: 'GB', region: 'UK & Europe', nearbySlugs: ['london', 'manchester', 'dubai'] },
+  { slug: 'manchester', name: 'Manchester', state: 'United Kingdom', country: 'United Kingdom', countryCode: 'GB', region: 'UK & Europe', nearbySlugs: ['london', 'birmingham', 'dubai'] },
+  { slug: 'new-york', name: 'New York', state: 'USA', country: 'United States', countryCode: 'US', region: 'North America', nearbySlugs: ['chicago', 'houston', 'toronto', 'london', 'hyderabad'], featured: true },
+  { slug: 'chicago', name: 'Chicago', state: 'USA', country: 'United States', countryCode: 'US', region: 'North America', nearbySlugs: ['new-york', 'houston', 'dallas', 'toronto'] },
+  { slug: 'houston', name: 'Houston', state: 'USA', country: 'United States', countryCode: 'US', region: 'North America', nearbySlugs: ['dallas', 'new-york', 'chicago', 'hyderabad'] },
+  { slug: 'dallas', name: 'Dallas', state: 'USA', country: 'United States', countryCode: 'US', region: 'North America', nearbySlugs: ['houston', 'chicago', 'new-york'] },
+  { slug: 'toronto', name: 'Toronto', state: 'Canada', country: 'Canada', countryCode: 'CA', region: 'North America', nearbySlugs: ['vancouver', 'new-york', 'chicago', 'london'], featured: true },
+  { slug: 'vancouver', name: 'Vancouver', state: 'Canada', country: 'Canada', countryCode: 'CA', region: 'North America', nearbySlugs: ['toronto', 'new-york', 'london'] },
+  { slug: 'sydney', name: 'Sydney', state: 'Australia', country: 'Australia', countryCode: 'AU', region: 'Asia-Pacific', nearbySlugs: ['melbourne', 'singapore', 'dubai'] },
+  { slug: 'melbourne', name: 'Melbourne', state: 'Australia', country: 'Australia', countryCode: 'AU', region: 'Asia-Pacific', nearbySlugs: ['sydney', 'singapore', 'dubai'] },
+  { slug: 'singapore', name: 'Singapore', state: 'Singapore', country: 'Singapore', countryCode: 'SG', region: 'Asia-Pacific', nearbySlugs: ['kuala-lumpur', 'sydney', 'dubai', 'chennai'] },
+  { slug: 'kuala-lumpur', name: 'Kuala Lumpur', state: 'Malaysia', country: 'Malaysia', countryCode: 'MY', region: 'Asia-Pacific', nearbySlugs: ['singapore', 'dubai', 'chennai'] },
+];
+
 export const SEO_NICHE_INTENTS = [
+  { slug: 'top-muslim-matrimony-site-in-india', label: 'Top Muslim Matrimony Site & Verified Shaadi Services India', short: 'Top Matrimony Site' },
+  { slug: 'top-10-muslim-matrimony-sites', label: 'Top 10 Muslim Matrimony Sites & Halal Nikah Apps in India', short: 'Top 10 Matrimony' },
+  { slug: 'top-muslim-marriage-bureau-india', label: 'Top Muslim Marriage Bureau & Direct Family Rishte Services', short: 'Top Marriage Bureau' },
+  { slug: 'top-muslim-shaadi-site', label: 'Top Muslim Shaadi Site & Online Rishte Platform', short: 'Top Shaadi Site' },
+  { slug: 'top-matrimony-services-india', label: 'Top Muslim Matrimony Services & Verified Rishte', short: 'Top Matrimony Services' },
   { slug: 'second-marriage-muslim-matrimony', label: 'Muslim Second Marriage & Remarriage', short: 'Second Marriage' },
   { slug: 'divorced-muslim-matrimony', label: 'Divorced & Khula Muslim Matrimony', short: 'Divorced Rishte' },
   { slug: 'widow-muslim-matrimony', label: 'Widow & Widower Muslim Matrimony', short: 'Widow Rishte' },
@@ -224,8 +257,9 @@ export interface ParsedSeoPage {
 export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
   const slug = decodeURIComponent(rawSlug || '').toLowerCase().trim().replace(/\/+$/, '');
 
-  // 1. Match known curated city OR dynamically extract ANY Indian city from URL pattern!
-  let city = SEO_CITIES.find(
+  // 1. Match known curated Indian OR International/NRI city, OR dynamically extract ANY city from URL pattern!
+  const ALL_CURATED_CITIES = [...SEO_CITIES, ...SEO_INTERNATIONAL_CITIES];
+  let city = ALL_CURATED_CITIES.find(
     (c) =>
       slug === `${c.slug}-muslim-matrimony` ||
       slug.endsWith(`-in-${c.slug}`) ||
@@ -235,14 +269,16 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
 
   if (!city) {
     const inMatch = slug.match(/-in-([a-z0-9-]+)$/);
-    const prefixMatch = slug.match(/^([a-z0-9-]+)-(?:muslim-matrimony|muslim-rishte|nikah-bureau|marriage-bureau|brides|grooms)$/);
+    const prefixMatch = slug.match(/^([a-z0-9-]+)-(?:muslim-matrimony|muslim-rishte|nikah-bureau|marriage-bureau|brides|grooms|shaadi|shadi)$/);
     const extracted = inMatch?.[1] || prefixMatch?.[1];
-    if (extracted && extracted.length >= 2 && extracted !== 'india') {
+    if (extracted && extracted.length >= 2 && extracted !== 'india' && !extracted.includes('pakistan')) {
       const dynamicName = titleCase(extracted);
       city = {
         slug: extracted,
         name: dynamicName,
         state: 'India',
+        country: 'India',
+        countryCode: 'IN',
         nearbySlugs: ['bareilly', 'delhi', 'lucknow', 'mumbai', 'hyderabad'],
       };
     }
@@ -333,17 +369,18 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
   const keywords = Array.from(
     new Set([
       prettyTitle,
+      city ? `Top Muslim Matrimony in ${city.name}` : 'Top Muslim Matrimony Site India',
+      city ? `Top Muslim Marriage Bureau in ${city.name}` : 'Top Muslim Marriage Bureau India',
       city ? `${city.name} Muslim Matrimony` : 'Muslim Matrimony India',
-      city ? `Muslim Rishte in ${city.name}` : 'Verified Muslim Rishte',
-      city ? `${city.name} Sunni Matrimony` : 'Sunni Matrimony India',
+      city ? `Muslim Rishte in ${city.name}` : 'Top Muslim Rishte India',
+      city ? `${city.name} Muslim Shaadi` : 'Top Muslim Shaadi Site',
+      city ? `Best Matrimony Services in ${city.name}` : 'Top Matrimony Services India',
       city ? `Muslim Brides in ${city.name}` : 'Muslim Brides India',
       city ? `Muslim Grooms in ${city.name}` : 'Muslim Grooms India',
       city ? `${city.name} Nikah Bureau` : 'Halal Nikah India',
-      city ? `${city.name} Marriage Bureau` : 'Muslim Marriage Bureau India',
-      city ? `${city.name} Muslim Shaadi` : 'Muslim Shaadi India',
       sect ? `${sect.name} Matrimony ${cityName}` : 'Syed Pathan Ansari Rishte',
       prof ? `Muslim ${prof.name} Matrimony` : 'Nikah Qubool Matrimony',
-      'Bareilly Muslim Matrimony',
+      'Top 10 Muslim Matrimony Sites',
       'Nikah Qubool',
     ])
   );
@@ -352,7 +389,7 @@ export function parseMatrimonySlug(rawSlug: string): ParsedSeoPage {
   const relatedLinks: { label: string; href: string }[] = [];
   if (city?.nearbySlugs) {
     city.nearbySlugs.forEach((nSlug) => {
-      const nCity = SEO_CITIES.find((c) => c.slug === nSlug);
+      const nCity = ALL_CURATED_CITIES.find((c) => c.slug === nSlug);
       if (nCity) {
         relatedLinks.push({
           label: `Muslim Matrimony in ${nCity.name}`,

@@ -110,8 +110,18 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/biodata-maker" className="text-[#d91b5c] hover:underline transition-colors font-bold">
+                  Free Islamic Biodata Maker ✨
+                </Link>
+              </li>
+              <li>
                 <Link href="/blog" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
                   Matrimony Guides &amp; Blog
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog/top-10-muslim-matrimony-sites-in-india" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
+                  Top 10 Muslim Matrimony Sites
                 </Link>
               </li>
             </ul>
@@ -159,8 +169,13 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/matrimony/muslim-matrimony-in-dubai" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
+                  Dubai &amp; UAE Muslim Matrimony
+                </Link>
+              </li>
+              <li>
                 <Link href="/matrimony/nri-muslim-matrimony" className="text-slate-600 hover:text-[#d91b5c] transition-colors font-medium">
-                  NRI Muslim Matrimony
+                  NRI Muslim Matrimony (UK, USA, Saudi)
                 </Link>
               </li>
             </ul>

@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { SEO_CITIES, SEO_SECTS, SEO_PROFESSIONS, SEO_NICHE_INTENTS } from '@/lib/seoCities';
+import { SEO_CITIES, SEO_INTERNATIONAL_CITIES, SEO_SECTS, SEO_PROFESSIONS, SEO_NICHE_INTENTS } from '@/lib/seoCities';
 import { SEO_GUIDES } from '@/lib/seoGuides';
 
 function slugify(input: string): string {
@@ -25,8 +25,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     routes.push({ url, lastModified: now, changeFrequency, priority });
   };
 
-  // 1. Core Static & Legal Pages
+  // 1. Core Static, Tool & Legal Pages
   pushRoute('', 'daily', 1.0);
+  pushRoute('/biodata-maker', 'weekly', 0.97);
   pushRoute('/matrimony', 'daily', 0.96);
   pushRoute('/matrimony/bareilly-muslim-matrimony', 'daily', 0.98);
   pushRoute('/matrimony/muslim-matrimony-in-bareilly', 'daily', 0.96);
@@ -53,6 +54,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       pushRoute(`/matrimony/muslim-grooms-in-${city.slug}`, 'weekly', 0.88);
     }
   });
+
+  // 2B. International / NRI Global Cities (UAE, Saudi, Qatar, Kuwait, Oman, UK, USA, Canada, Australia, Singapore, Malaysia)
+  SEO_INTERNATIONAL_CITIES.forEach((city) => {
+    pushRoute(`/matrimony/muslim-matrimony-in-${city.slug}`, 'weekly', city.featured ? 0.93 : 0.87);
+  });
+
+  // 2C. Dynamic Live Cities from Backend API (Zero Duplicates via seenUrls, Pakistan Excluded)
+  try {
+    const cityRes = await fetch(`${apiUrl}/Master/CITIES`, { next: { revalidate: 86400 } });
+    if (cityRes.ok) {
+      const json = await cityRes.json();
+      const list = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
+      let addedDynamic = 0;
+      for (const item of list) {
+        if (addedDynamic >= 400) break;
+        const rawName = String(item?.value || item?.Value || item?.cityName || item?.CityName || '').trim();
+        if (!rawName || rawName.length < 3) continue;
+        const cSlug = slugify(rawName);
+        if (!cSlug || cSlug.includes('pakistan') || cSlug.includes('karachi') || cSlug.includes('lahore') || cSlug.includes('islamabad')) continue;
+        const routePath = cSlug === 'bareilly' ? '/matrimony/bareilly-muslim-matrimony' : `/matrimony/muslim-matrimony-in-${cSlug}`;
+        if (!seenUrls.has(`${baseUrl}${routePath}`)) {
+          pushRoute(routePath, 'monthly', 0.8);
+          addedDynamic++;
+        }
+      }
+    }
+  } catch {}
 
   // 3. Bareilly x Curated Sects & Pan-India Sects (Hyper-Local #1 Ranking in Bareilly + National Sects)
   SEO_SECTS.forEach((sect) => {

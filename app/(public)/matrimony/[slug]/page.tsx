@@ -77,7 +77,7 @@ export default async function DynamicMatrimonyPage({
             '@type': 'PostalAddress',
             addressLocality: data.city.name,
             addressRegion: data.city.state,
-            addressCountry: 'IN',
+            addressCountry: data.city.countryCode || 'IN',
           },
         }
       : { '@type': 'Country', name: 'India' },

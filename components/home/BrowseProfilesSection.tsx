@@ -18,47 +18,47 @@ export default function BrowseProfilesSection() {
   const [activeTab, setActiveTab] = useState<'city' | 'sect' | 'profession' | 'status'>('city');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Default Top Featured Items
+  // Honest Verified Category Links (Zero Fake / Inflated Proposal Counts)
   const defaultCities: CategoryItem[] = [
-    { id: '1', name: 'Delhi NCR', slug: 'sunni-rishte-in-delhi', icon: '📍', count: '1,420+ Proposals' },
-    { id: '2', name: 'Bareilly', slug: 'sunni-rishte-in-bareilly', icon: '📍', count: '980+ Proposals' },
-    { id: '3', name: 'Lucknow', slug: 'syed-rishte-in-lucknow', icon: '📍', count: '1,150+ Proposals' },
-    { id: '4', name: 'Mumbai', slug: 'muslim-matrimony-in-mumbai', icon: '📍', count: '1,650+ Proposals' },
-    { id: '5', name: 'Hyderabad', slug: 'deobandi-matrimony-in-hyderabad', icon: '📍', count: '1,890+ Proposals' },
-    { id: '6', name: 'Noida', slug: 'muslim-matrimony-in-noida', icon: '📍', count: '740+ Proposals' },
-    { id: '7', name: 'Kanpur', slug: 'muslim-matrimony-in-kanpur', icon: '📍', count: '620+ Proposals' },
-    { id: '8', name: 'Aligarh', slug: 'muslim-matrimony-in-aligarh', icon: '📍', count: '890+ Proposals' },
-    { id: '9', name: 'Moradabad', slug: 'muslim-matrimony-in-moradabad', icon: '📍', count: '550+ Proposals' },
-    { id: '10', name: 'Agra', slug: 'muslim-matrimony-in-agra', icon: '📍', count: '480+ Proposals' },
-    { id: '11', name: 'Patna', slug: 'muslim-matrimony-in-patna', icon: '📍', count: '510+ Proposals' },
-    { id: '12', name: 'Bhopal', slug: 'muslim-matrimony-in-bhopal', icon: '📍', count: '630+ Proposals' },
+    { id: '1', name: 'Delhi NCR', slug: 'muslim-matrimony-in-delhi', icon: '📍', count: 'Verified Families' },
+    { id: '2', name: 'Bareilly', slug: 'bareilly-muslim-matrimony', icon: '📍', count: 'Verified Families' },
+    { id: '3', name: 'Lucknow', slug: 'muslim-matrimony-in-lucknow', icon: '📍', count: 'Verified Families' },
+    { id: '4', name: 'Mumbai', slug: 'muslim-matrimony-in-mumbai', icon: '📍', count: 'Verified Families' },
+    { id: '5', name: 'Hyderabad', slug: 'muslim-matrimony-in-hyderabad', icon: '📍', count: 'Verified Families' },
+    { id: '6', name: 'Dubai (UAE)', slug: 'muslim-matrimony-in-dubai', icon: '🌍', count: 'NRI & Gulf' },
+    { id: '7', name: 'Riyadh (Saudi)', slug: 'muslim-matrimony-in-riyadh', icon: '🌍', count: 'NRI & Gulf' },
+    { id: '8', name: 'London (UK)', slug: 'muslim-matrimony-in-london', icon: '🌍', count: 'Global NRI' },
+    { id: '9', name: 'Aligarh', slug: 'muslim-matrimony-in-aligarh', icon: '📍', count: 'Verified Families' },
+    { id: '10', name: 'Moradabad', slug: 'muslim-matrimony-in-moradabad', icon: '📍', count: 'Verified Families' },
+    { id: '11', name: 'Patna', slug: 'muslim-matrimony-in-patna', icon: '📍', count: 'Verified Families' },
+    { id: '12', name: 'Bhopal', slug: 'muslim-matrimony-in-bhopal', icon: '📍', count: 'Verified Families' },
   ];
 
   const defaultSects: CategoryItem[] = [
-    { id: '1', name: 'Sunni Hanafi', slug: 'sunni-rishte-in-delhi', icon: '🕌', count: '3,800+ Proposals' },
-    { id: '2', name: 'Syed Proposals', slug: 'syed-rishte-in-lucknow', icon: '👑', count: '2,100+ Proposals' },
-    { id: '3', name: 'Shia Matrimony', slug: 'shia-rishte-in-mumbai', icon: '🕌', count: '1,250+ Proposals' },
-    { id: '4', name: 'Deobandi Community', slug: 'deobandi-matrimony-in-hyderabad', icon: '🕌', count: '1,950+ Proposals' },
-    { id: '5', name: 'Barelvi Rishte', slug: 'barelvi-rishte-in-bareilly', icon: '🕌', count: '1,720+ Proposals' },
-    { id: '6', name: 'Pathan Proposals', slug: 'pathan-rishte-in-noida', icon: '✨', count: '1,100+ Proposals' },
-    { id: '7', name: 'Ansari Rishte', slug: 'ansari-rishte-in-kanpur', icon: '✨', count: '980+ Proposals' },
-    { id: '8', name: 'Siddiqui Proposals', slug: 'siddiqui-rishte-in-delhi', icon: '✨', count: '1,340+ Proposals' },
+    { id: '1', name: 'Sunni Hanafi', slug: 'sunni-muslim-matrimony', icon: '🕌', count: 'Verified Community' },
+    { id: '2', name: 'Syed Proposals', slug: 'syed-muslim-matrimony', icon: '👑', count: 'Verified Community' },
+    { id: '3', name: 'Shia Matrimony', slug: 'shia-muslim-matrimony', icon: '🕌', count: 'Verified Community' },
+    { id: '4', name: 'Deobandi Community', slug: 'deobandi-muslim-matrimony', icon: '🕌', count: 'Verified Community' },
+    { id: '5', name: 'Barelvi Rishte', slug: 'barelvi-muslim-matrimony', icon: '🕌', count: 'Verified Community' },
+    { id: '6', name: 'Pathan Proposals', slug: 'pathan-muslim-matrimony', icon: '✨', count: 'Verified Community' },
+    { id: '7', name: 'Ansari Rishte', slug: 'ansari-muslim-matrimony', icon: '✨', count: 'Verified Community' },
+    { id: '8', name: 'Siddiqui Proposals', slug: 'siddiqui-muslim-matrimony', icon: '✨', count: 'Verified Community' },
   ];
 
   const defaultProfessions: CategoryItem[] = [
-    { id: '1', name: 'Muslim Doctor Rishte', slug: 'muslim-doctor-rishte', icon: '🩺', count: '850+ Doctors' },
-    { id: '2', name: 'Muslim Engineers', slug: 'muslim-engineer-rishte', icon: '💻', count: '1,620+ Engineers' },
-    { id: '3', name: 'Software Developers', slug: 'muslim-software-engineer-rishte', icon: '⚡', count: '1,240+ IT Pros' },
-    { id: '4', name: 'Chartered Accountants (CA)', slug: 'muslim-ca-rishte', icon: '📊', count: '430+ CAs' },
-    { id: '5', name: 'Advocates & Legal Pros', slug: 'muslim-advocate-rishte', icon: '⚖️', count: '310+ Lawyers' },
-    { id: '6', name: 'Professors & Teachers', slug: 'muslim-teacher-rishte', icon: '🎓', count: '760+ Teachers' },
-    { id: '7', name: 'Business Owners', slug: 'muslim-business-rishte', icon: '💼', count: '1,490+ Business' },
+    { id: '1', name: 'Muslim Doctor Rishte', slug: 'muslim-doctor-rishte', icon: '🩺', count: 'Verified Professionals' },
+    { id: '2', name: 'Muslim Engineers', slug: 'muslim-engineer-rishte', icon: '💻', count: 'Verified Professionals' },
+    { id: '3', name: 'Software Developers', slug: 'muslim-software-engineer-rishte', icon: '⚡', count: 'Verified Professionals' },
+    { id: '4', name: 'Chartered Accountants (CA)', slug: 'muslim-ca-rishte', icon: '📊', count: 'Verified Professionals' },
+    { id: '5', name: 'Advocates & Legal Pros', slug: 'muslim-advocate-rishte', icon: '⚖️', count: 'Verified Professionals' },
+    { id: '6', name: 'Professors & Teachers', slug: 'muslim-teacher-rishte', icon: '🎓', count: 'Verified Professionals' },
+    { id: '7', name: 'Business Owners', slug: 'muslim-business-rishte', icon: '💼', count: 'Verified Professionals' },
   ];
 
   const defaultStatus: CategoryItem[] = [
-    { id: '1', name: 'Never Married', slug: 'sunni-rishte-in-delhi', icon: '💍', count: '8,500+ Proposals' },
-    { id: '2', name: 'Divorced / Second Nikah', slug: 'muslim-matrimony-in-mumbai', icon: '🤝', count: '1,120+ Proposals' },
-    { id: '3', name: 'Widowed Proposals', slug: 'syed-rishte-in-lucknow', icon: '🕊️', count: '480+ Proposals' },
+    { id: '1', name: 'Never Married', slug: 'muslim-matrimony-in-delhi', icon: '💍', count: 'OTP Verified' },
+    { id: '2', name: 'Divorced / Second Nikah', slug: 'second-marriage-muslim-matrimony', icon: '🤝', count: 'Respectful Matches' },
+    { id: '3', name: 'Widowed Proposals', slug: 'widow-muslim-matrimony', icon: '🕊️', count: 'Family Verified' },
   ];
 
   const [citiesList, setCitiesList] = useState<CategoryItem[]>(defaultCities);
