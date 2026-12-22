@@ -8,8 +8,17 @@ import {
   Crown,
   Send, ArrowLeft, ChevronLeft, MoreVertical, CheckCheck, Heart, 
   ShieldAlert, UserX, Smile, ChevronDown, Loader2, 
-  CheckCircle2, ShieldCheck, Sparkles, MessageCircle, X, CornerUpLeft
+  CheckCircle2, ShieldCheck, Sparkles, MessageCircle, X, CornerUpLeft,
+  Phone, Video, PhoneOff
 } from 'lucide-react';
+import {
+  fetchCallStatusApi,
+  requestCallPermissionApi,
+  respondCallPermissionApi,
+  type CallStatusResponse,
+  type CallType,
+} from '@/lib/callApi';
+import { triggerOutgoingCall } from '@/components/chat/CallOverlayModal';
 import { useRouter } from 'next/navigation';
 import { useSignalR, playMessageChime } from '@/context/SignalRContext';
 import { 
@@ -924,6 +933,120 @@ export default function ChatWindow({
     }
   };
 
+  const [callStatus, setCallStatus] = useState<CallStatusResponse | null>(null);
+  const [callBusy, setCallBusy] = useState(false);
+
+  const loadCallStatus = async () => {
+    const token = getAuthToken();
+    if (!token || !receiverId) return;
+    const res = await fetchCallStatusApi(receiverId, token);
+    if (res?.success) setCallStatus(res);
+  };
+
+  useEffect(() => {
+    setCallStatus(null);
+    loadCallStatus();
+  }, [receiverId]);
+
+  useEffect(() => {
+    if (!connection) return;
+    const onPermUpdate = (payload: any) => {
+      const r1 = Number(payload?.requesterId || 0);
+      const r2 = Number(payload?.receiverId || 0);
+      if (r1 === receiverId || r2 === receiverId) {
+        loadCallStatus();
+      }
+    };
+    connection.on('CallPermissionUpdated', onPermUpdate);
+    return () => {
+      connection.off('CallPermissionUpdated', onPermUpdate);
+    };
+  }, [connection, receiverId]);
+
+  const handleCallButtonTap = async (type: CallType) => {
+    if (isBlocked || callBusy) return;
+    const token = getAuthToken();
+    if (!token) return;
+
+    let st = callStatus;
+    if (!st) {
+      st = await fetchCallStatusApi(receiverId, token);
+      if (st?.success) setCallStatus(st);
+    }
+
+    // 1. Respect target's global call privacy (STRICT: if OFF, cannot even request!)
+    const priv = st?.targetCallPrivacy || 'BOTH';
+    if (priv === 'DISABLED') {
+      toast.info(`${displayName} has disabled Audio & Video calls in privacy settings.`, { id: 'nq-toast' });
+      return;
+    }
+    if (priv === 'AUDIO_ONLY' && type === 'VIDEO') {
+      toast.info(`${displayName} allows Audio Calls only.`, { id: 'nq-toast' });
+      return;
+    }
+    if (priv === 'VIDEO_ONLY' && type === 'AUDIO') {
+      toast.info(`${displayName} allows Video Calls only.`, { id: 'nq-toast' });
+      return;
+    }
+
+    // 2. Check caller's VIP plan call quota
+    if (st && !st.callerPlan.hasPaidPlan) {
+      toast.error('Upgrade to a VIP plan with Call Minutes to use Audio & Video calling.', { id: 'nq-toast' });
+      router.push('/dashboard/membership');
+      return;
+    }
+    if (st && type === 'VIDEO' && (!st.callerPlan.allowVideoCall || st.callerPlan.remainingVideoMinutes <= 0)) {
+      toast.error('No Video Call minutes remaining in your current plan. Upgrade to Silver, Gold, or Assisted VIP.', { id: 'nq-toast' });
+      router.push('/dashboard/membership');
+      return;
+    }
+    if (st && type === 'AUDIO' && (!st.callerPlan.allowAudioCall || st.callerPlan.remainingAudioMinutes <= 0)) {
+      toast.error('No Audio Call minutes remaining in your current plan. Please upgrade.', { id: 'nq-toast' });
+      router.push('/dashboard/membership');
+      return;
+    }
+
+    // 3. Check per-match call permission (ALWAYS request first if not yet ALLOWED!)
+    if (!st || st.permissionStatus !== 'ALLOWED') {
+      if (st?.permissionStatus === 'PENDING' && st.isRequester) {
+        toast.info('Call permission request already sent. Waiting for approval.', { id: 'nq-toast' });
+        return;
+      }
+      setCallBusy(true);
+      const reqRes = await requestCallPermissionApi(receiverId, type, token);
+      setCallBusy(false);
+      if (reqRes?.success) {
+        toast.success(reqRes.message || 'Call permission request sent!', { id: 'nq-toast' });
+        loadCallStatus();
+      } else {
+        toast.error(reqRes?.message || 'Unable to send call request.', { id: 'nq-toast' });
+      }
+      return;
+    }
+
+    // 4. Allowed! Launch VIP WebRTC Call
+    triggerOutgoingCall({
+      targetUserId: receiverId,
+      targetName: displayName,
+      targetPhoto: resolvedPhoto || '',
+      callType: type,
+    });
+  };
+
+  const handleRespondCallPerm = async (action: 'ALLOW' | 'DECLINE' | 'REVOKE') => {
+    const token = getAuthToken();
+    if (!token) return;
+    setCallBusy(true);
+    const res = await respondCallPermissionApi(receiverId, action, token);
+    setCallBusy(false);
+    if (res?.success) {
+      toast.success(res.message || 'Updated call permission.', { id: 'nq-toast' });
+      loadCallStatus();
+    } else {
+      toast.error(res?.message || 'Failed to update call permission.', { id: 'nq-toast' });
+    }
+  };
+
   const isBlocked = blockStatus.isBlockedByMe || blockStatus.isBlockedByOther || isDeletedUser || isDeactiveUser || isAdminBlockedUser;
 
   const displayAvatar = (isDeletedUser || isDeactiveUser || isAdminBlockedUser) 
@@ -1021,7 +1144,31 @@ export default function ChatWindow({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {!isBlocked && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleCallButtonTap('AUDIO')}
+                disabled={callBusy}
+                title={callStatus?.permissionStatus === 'ALLOWED' ? 'Audio Call' : 'Request Audio Call'}
+                className="w-9 h-9 rounded-full bg-rose-50/90 hover:bg-rose-100 border border-rose-200/80 flex items-center justify-center text-[#E21E5B] shadow-2xs cursor-pointer transition active:scale-95 disabled:opacity-50"
+                aria-label="Audio Call"
+              >
+                <Phone size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCallButtonTap('VIDEO')}
+                disabled={callBusy}
+                title={callStatus?.permissionStatus === 'ALLOWED' ? 'Video Call' : 'Request Video Call'}
+                className="w-9 h-9 rounded-full bg-rose-50/90 hover:bg-rose-100 border border-rose-200/80 flex items-center justify-center text-[#E21E5B] shadow-2xs cursor-pointer transition active:scale-95 disabled:opacity-50"
+                aria-label="Video Call"
+              >
+                <Video size={17} />
+              </button>
+            </>
+          )}
           {!isDeletedUser && !isDeactiveUser && !isAdminBlockedUser && (
             <button
               type="button"
@@ -1052,6 +1199,15 @@ export default function ChatWindow({
                   <Sparkles size={15} className="text-[#E21E5B]" /> View Full Profile
                 </button>
               )}
+              {callStatus?.permissionStatus === 'ALLOWED' && (
+                <button
+                  type="button"
+                  onClick={() => { setShowMenu(false); handleRespondCallPerm('REVOKE'); }}
+                  className="w-full px-4 py-2.5 text-left text-xs font-bold flex items-center gap-2.5 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer border-b border-slate-100"
+                >
+                  <PhoneOff size={15} className="text-rose-500" /> Disable Calls for Match
+                </button>
+              )}
               <button 
                 type="button"
                 onClick={handleToggleBlock}
@@ -1071,6 +1227,34 @@ export default function ChatWindow({
           </div>
         </div>
       </div>
+
+      {/* 📞 INCOMING CALL PERMISSION REQUEST BANNER */}
+      {!isBlocked && callStatus?.permissionStatus === 'PENDING' && !callStatus.isRequester && (
+        <div className="shrink-0 bg-gradient-to-r from-[#FFF5F8] to-[#FFFBEB] border-b border-rose-200/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+            <Phone size={14} className="text-[#E21E5B] shrink-0" />
+            <span>{displayName} requested permission for Audio/Video Call</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleRespondCallPerm('DECLINE')}
+              disabled={callBusy}
+              className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold cursor-pointer"
+            >
+              Decline
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRespondCallPerm('ALLOW')}
+              disabled={callBusy}
+              className="px-3.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer shadow-xs"
+            >
+              Allow Calls
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 📜 MESSAGES SCROLL AREA (Luxury Alabaster Canvas + External Timestamps + Reply) */}
       <div 

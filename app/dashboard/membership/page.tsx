@@ -149,6 +149,10 @@ export default function MembershipPage() {
             } catch {}
 
             const contactsVal = Number(p.totalContactsAllowed ?? p.TotalContactsAllowed ?? 0);
+            const allowAudio = Boolean(p.allowAudioCall ?? p.AllowAudioCall);
+            const allowVideo = Boolean(p.allowVideoCall ?? p.AllowVideoCall);
+            const audioMins = Number(p.totalAudioMinutes ?? p.TotalAudioMinutes ?? 0);
+            const videoMins = Number(p.totalVideoMinutes ?? p.TotalVideoMinutes ?? 0);
 
             if (parsedFeatures.length === 0) {
               parsedFeatures = [
@@ -159,6 +163,12 @@ export default function MembershipPage() {
                 'View Protected Member Galleries',
                 'Priority Placement in Match Discovery',
               ];
+            }
+            if (allowAudio && audioMins > 0 && !parsedFeatures.some((f) => f.toLowerCase().includes('audio call'))) {
+              parsedFeatures.push(`${audioMins} Mins Private Audio Calling`);
+            }
+            if (allowVideo && videoMins > 0 && !parsedFeatures.some((f) => f.toLowerCase().includes('video call'))) {
+              parsedFeatures.push(`${videoMins} Mins Private HD Video Calling`);
             }
 
             const orig = Number(p.originalPrice ?? p.OriginalPrice ?? 0);
@@ -193,6 +203,10 @@ export default function MembershipPage() {
                   ? `${contactsVal} Verified Contact Unlocks included`
                   : 'Direct Halal Chat Messaging included'),
               contacts: contactsVal,
+              allowAudioCall: allowAudio,
+              allowVideoCall: allowVideo,
+              totalAudioMinutes: audioMins,
+              totalVideoMinutes: videoMins,
               features: parsedFeatures,
             });
           });

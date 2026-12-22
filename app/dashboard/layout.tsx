@@ -22,6 +22,7 @@ import { formatIstActivityTime } from '@/lib/dateUtils';
 import { syncSubscriptionToStorage, getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import GlobalPresence from '@/components/layout/GlobalPresence';
+import CallOverlayModal from '@/components/chat/CallOverlayModal';
 import { SignalRProvider } from '@/context/SignalRContext';
 
 import { clearAuthCookies, getAuthToken } from '@/lib/auth';
@@ -631,6 +632,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       
       {/* 🟢 WEBSITE-WIDE REALTIME ONLINE PRESENCE */}
       <GlobalPresence />
+      <CallOverlayModal />
 
       {/* 📌 TOP MAIN HEADER (VISIBLE ON DESKTOP & ON MAIN TABS MOBILE) */}
       <div className={isMainHeaderVisibleOnMobile ? 'block' : 'hidden lg:block'}>

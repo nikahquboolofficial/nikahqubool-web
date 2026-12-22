@@ -32,6 +32,7 @@ import {
   MasterOption,
 } from '@/lib/api';
 import { getAuthToken, clearAuthCookies } from '@/lib/auth';
+import { fetchCallPrivacyApi, updateCallPrivacyApi, type CallPrivacyMode } from '@/lib/callApi';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { formatISTDate } from '@/lib/dateUtils';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
@@ -231,6 +232,7 @@ type SettingsView =
   | 'preferences'
   | 'privacy'
   | 'privacy-photo'
+  | 'privacy-calls'
   | 'privacy-contact'
   | 'privacy-shield'
   | 'privacy-filters'
@@ -253,6 +255,30 @@ function SettingsContent() {
   // Member summary for ID copy & phone display
   const [memberId, setMemberId] = useState<string>('');
   const [currentPhone, setCurrentPhone] = useState<string>('');
+  const [callPrivacy, setCallPrivacy] = useState<CallPrivacyMode>('BOTH');
+  const [savingCallPrivacy, setSavingCallPrivacy] = useState(false);
+
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) return;
+    fetchCallPrivacyApi(token).then((res) => {
+      if (res.success) setCallPrivacy(res.callPrivacy);
+    });
+  }, []);
+
+  const handleSelectCallPrivacy = async (mode: CallPrivacyMode) => {
+    const token = getAuthToken();
+    if (!token) return;
+    setCallPrivacy(mode);
+    setSavingCallPrivacy(true);
+    const res = await updateCallPrivacyApi(mode, token);
+    setSavingCallPrivacy(false);
+    if (res?.success) {
+      toast.success('Call privacy updated.', { id: 'nq-toast' });
+    } else {
+      toast.error(res?.message || 'Failed to update call privacy.', { id: 'nq-toast' });
+    }
+  };
   const [copiedId, setCopiedId] = useState<boolean>(false);
 
   // 1. Alert & Reminder Controls
@@ -1313,6 +1339,8 @@ function SettingsContent() {
         return 'Privacy & Safety';
       case 'privacy-photo':
         return 'Photo Visibility Control';
+      case 'privacy-calls':
+        return 'Audio & Video Call Privacy';
       case 'privacy-contact':
         return 'Number Access Rules';
       case 'privacy-shield':
@@ -1338,6 +1366,7 @@ function SettingsContent() {
     setStatusNote('');
     if (
       activeTab === 'privacy-photo' ||
+      activeTab === 'privacy-calls' ||
       activeTab === 'privacy-contact' ||
       activeTab === 'privacy-shield' ||
       activeTab === 'privacy-filters' ||
@@ -1587,6 +1616,20 @@ function SettingsContent() {
                   },
                   {
                     icon: Phone,
+                    tint: 'bg-emerald-50 text-emerald-700',
+                    title: 'Audio & Video Call Privacy',
+                    sub:
+                      callPrivacy === 'BOTH'
+                        ? 'Allow Audio & Video Calls (Approved Matches)'
+                        : callPrivacy === 'AUDIO_ONLY'
+                          ? 'Allow Audio Calls Only'
+                          : callPrivacy === 'VIDEO_ONLY'
+                            ? 'Allow Video Calls Only'
+                            : 'All Calls & Call Requests Disabled',
+                    action: () => setActiveTab('privacy-calls'),
+                  },
+                  {
+                    icon: Phone,
                     tint: 'bg-slate-100 text-slate-700',
                     title: 'Number Access Rules',
                     sub:
@@ -1730,6 +1773,68 @@ function SettingsContent() {
                   </button>
                 </>
               )}
+            </motion.div>
+          )}
+
+          {/* 2A-2. AUDIO & VIDEO CALL PRIVACY (4 MODES — SYNCED WITH DB) */}
+          {activeTab === 'privacy-calls' && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                {(
+                  [
+                    {
+                      id: 'BOTH' as CallPrivacyMode,
+                      title: 'Allow Audio & Video Calls',
+                      desc: 'Approved matches can send a Call Request. Calls connect only after you accept.',
+                    },
+                    {
+                      id: 'AUDIO_ONLY' as CallPrivacyMode,
+                      title: 'Allow Audio Calls Only',
+                      desc: 'Video calls & video requests are blocked. Only Audio Call requests allowed.',
+                    },
+                    {
+                      id: 'VIDEO_ONLY' as CallPrivacyMode,
+                      title: 'Allow Video Calls Only',
+                      desc: 'Audio-only calls are blocked. Only Video Call requests allowed.',
+                    },
+                    {
+                      id: 'DISABLED' as CallPrivacyMode,
+                      title: 'Disable All Calls',
+                      desc: 'No one can call you or even send a Call Permission Request.',
+                    },
+                  ]
+                ).map((opt) => {
+                  const isSelected = callPrivacy === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectCallPrivacy(opt.id)}
+                      className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    >
+                      <div className="space-y-0.5 pr-2">
+                        <span className={`text-[14px] block ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
+                          {opt.title}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-medium block leading-snug">
+                          {opt.desc}
+                        </span>
+                      </div>
+                      {savingCallPrivacy && isSelected ? (
+                        <Loader2 size={18} className="animate-spin text-[#d91b5c] shrink-0" />
+                      ) : (
+                        <RadioCircle selected={isSelected} />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                <Lock size={15} className="text-[#d91b5c] shrink-0 mt-0.5" />
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Even when calls are enabled, members must always send a Call Permission Request first — nobody can ring you unexpectedly.
+                </p>
+              </div>
             </motion.div>
           )}
 
