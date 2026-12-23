@@ -95,6 +95,7 @@ export default function GalleryManagementPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
   const [replacingActive, setReplacingActive] = useState<boolean>(false);
+  const [busySlotIndex, setBusySlotIndex] = useState<number | null>(null);
   const [actionLoading, setActionLoading] = useState<'primary' | 'delete' | 'privacy' | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -420,6 +421,7 @@ export default function GalleryManagementPage() {
     } finally {
       setUploadingSlot(null);
       setReplacingActive(false);
+      setBusySlotIndex(null);
     }
   };
 
@@ -513,7 +515,7 @@ export default function GalleryManagementPage() {
       return;
     }
 
-    const targetPhoto = mode === 'replace' ? photos[selectedIndex] : null;
+    const targetPhoto = mode === 'replace' ? photos[slotIdx] : null;
     const oldPhotoId = targetPhoto ? Number(targetPhoto.photoId ?? targetPhoto.PhotoId ?? 0) : null;
     const isMainReplace = Boolean(targetPhoto && (targetPhoto.isMain ?? targetPhoto.IsMain));
 
@@ -522,6 +524,8 @@ export default function GalleryManagementPage() {
       return;
     }
 
+    setSelectedIndex(slotIdx);
+    setBusySlotIndex(slotIdx);
     if (mode === 'replace') {
       setReplacingActive(true);
     } else {
@@ -538,6 +542,7 @@ export default function GalleryManagementPage() {
       if (!faceResult.isValid) {
         setUploadingSlot(null);
         setReplacingActive(false);
+        setBusySlotIndex(null);
         setRejectedModal({
           open: true,
           previewUrl,
@@ -560,18 +565,20 @@ export default function GalleryManagementPage() {
       toast.error('Unable to upload photo. Please try again.', { id: 'nq-toast' });
       setUploadingSlot(null);
       setReplacingActive(false);
+      setBusySlotIndex(null);
     }
   };
 
-  // Set currently selected photo as Profile Photo
-  const handleSetPrimary = async () => {
-    const activePhoto = photos[selectedIndex];
+  // Set target photo as Profile Photo
+  const handleSetPrimary = async (targetIdx: number = selectedIndex) => {
+    const activePhoto = photos[targetIdx];
     if (!activePhoto) return;
 
     const token = getToken();
     const photoId = Number(activePhoto.photoId ?? activePhoto.PhotoId ?? 0);
     if (!photoId) return;
 
+    setBusySlotIndex(targetIdx);
     setActionLoading('primary');
     try {
       const res = await setMainPhotoApi(photoId, token);
@@ -588,6 +595,7 @@ export default function GalleryManagementPage() {
       }
     } finally {
       setActionLoading(null);
+      setBusySlotIndex(null);
     }
   };
 
@@ -773,366 +781,285 @@ export default function GalleryManagementPage() {
       <div className="min-h-screen lg:min-h-0 bg-white lg:bg-transparent font-sans text-slate-900 pb-20 lg:pb-0 lg:pt-0 selection:bg-[#d91b5c] selection:text-white">
         {/* Centered Pure-White Framed Shell on Mobile -> Full Width Workspace Card on Desktop */}
         <div className="w-full max-w-[480px] lg:max-w-none mx-auto min-h-screen sm:min-h-0 bg-white sm:my-5 lg:my-0 sm:rounded-[26px] lg:rounded-2xl sm:border sm:border-rose-100/90 lg:border-slate-200/80 sm:shadow-[0_10px_36px_rgba(226,30,91,0.07)] lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
-          {/* TOP HEADER BAR (Mobile Only) */}
-          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          {/* TOP HEADER BAR (Mobile Only — Design 1 Royal Pearl Studio) */}
+          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleGoBack}
-                className="w-9 h-9 rounded-full border border-slate-200/80 flex items-center justify-center text-slate-800 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+                className="w-8.5 h-8.5 rounded-full border border-slate-200/80 flex items-center justify-center text-slate-900 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
                 aria-label="Go Back"
                 title="Go Back"
               >
-                <ChevronLeft size={20} className="stroke-[2.3]" />
+                <ChevronLeft size={19} className="stroke-[2.4]" />
               </button>
-              <h1 className="text-[16px] font-extrabold tracking-tight text-slate-900">
-                Photo Album
+              <h1 className="text-[16px] font-black tracking-tight text-slate-900">
+                My Photos
               </h1>
             </div>
 
-            <span className="px-2.5 py-1 rounded-full bg-[#FFF1F5] text-[#d91b5c] text-[11px] font-extrabold tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#FFF1F5] border border-rose-200/80 text-[#e21e5b] text-[11px] font-extrabold tabular-nums">
               {photos.length} / 4 Photos
             </span>
           </header>
 
-          {/* VISIBILITY & GUIDELINES TOP STRIP */}
-          <div className="px-4 lg:px-6 pt-3.5 lg:pt-4 pb-2.5 lg:pb-3.5 lg:border-b lg:border-slate-100 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 min-w-0">
-              <Lock size={13} className="text-[#d91b5c] shrink-0" />
-              <span className="text-xs font-medium text-slate-500 shrink-0">Visibility:</span>
-              <span className="text-xs font-bold text-slate-900 truncate">{displayPrivacyLabel}</span>
-            </div>
+          {/* COMPACT ROYAL PEARL GALLERY WORKSPACE (Same Design 1 + Privacy Style 1 as Flutter App) */}
+          <div className="p-3.5 sm:p-5 lg:p-6 space-y-3">
+            {/* Emerald AI Selfie Verified Strip + Guidelines Pill */}
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-emerald-50 border border-emerald-200">
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                <span className="text-[11.5px] font-extrabold text-emerald-900 truncate">
+                  AI Selfie Verified Account
+                </span>
+              </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="hidden lg:inline-flex px-2.5 py-1 rounded-full bg-[#FFF1F5] text-[#d91b5c] text-[11px] font-extrabold tabular-nums">
-                {photos.length} / 4 Photos
-              </span>
-              <button
-                type="button"
-                onClick={() => setGuidelinesOpen(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-50 hover:bg-rose-50 border border-slate-200/80 hover:border-rose-200 text-[11px] font-bold text-slate-600 hover:text-[#d91b5c] active:scale-95 transition cursor-pointer shrink-0"
-                aria-label="Photo Guidelines and Privacy Info"
-              >
-                <Info size={12} />
-                <span>Guidelines</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="lg:grid lg:grid-cols-12 lg:gap-7 lg:p-6">
-            {/* MAIN GALLERY CONTENT */}
-            <div className="px-4 lg:px-0 lg:col-span-6">
-          {loading ? (
-            <div className="space-y-3">
-              <div className="w-full aspect-[4/4.3] rounded-[24px] shimmer-luxury border border-slate-100" />
-              <div className="grid grid-cols-4 gap-2.5">
-                {[0, 1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="aspect-square rounded-2xl shimmer-luxury border border-slate-100"
-                  />
-                ))}
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="hidden lg:inline-flex px-2.5 py-0.5 rounded-full bg-[#FFF1F5] border border-rose-200/80 text-[#e21e5b] text-[11px] font-extrabold tabular-nums">
+                  {photos.length} / 4 Photos
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGuidelinesOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-rose-50 border border-rose-200 text-[10.5px] font-extrabold text-[#e21e5b] active:scale-95 transition cursor-pointer shrink-0"
+                  aria-label="Photo Guidelines"
+                >
+                  <Info size={11} />
+                  <span>Guidelines</span>
+                </button>
               </div>
             </div>
-          ) : (
-            <>
-              {/* LARGE SELECTED PHOTO HERO STAGE */}
-              {activePhoto ? (
-                <div className="relative w-full aspect-[4/4.3] rounded-[24px] overflow-hidden bg-slate-100 shadow-[0_8px_28px_rgba(226,30,91,0.10)] border-2 border-rose-200/80">
-                  <img
-                    key={activeImageUrl}
-                    src={activeImageUrl}
-                    alt="Selected profile photo"
-                    className="w-full h-full object-cover object-top"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
-                    }}
-                  />
 
-                  {/* Top-left Verified / Primary Status Pill */}
-                  <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full shadow-sm border border-white/60 inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                    <span className="text-[11px] font-bold text-slate-800 leading-none">
-                      {isActiveMain ? 'Primary Photo • Approved' : 'Approved'}
-                    </span>
-                  </div>
-
-                  {/* Bottom Frosted Gradient Caption + Replace Photo Pill */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent pt-10 pb-3.5 px-3.5 flex items-end justify-between gap-2">
-                    <div className="text-white">
-                      <span className="text-[11px] font-bold text-white/90 block leading-tight">
-                        Photo {selectedIndex + 1} of {photos.length}
-                      </span>
-                      <span className="text-[10px] text-white/70 font-medium block">
-                        {isActiveMain ? 'Shown as your main display picture' : 'Visible in your photo album'}
-                      </span>
-                    </div>
-
-                    <label
-                      className={`bg-white hover:bg-rose-50 text-slate-900 hover:text-[#d91b5c] text-xs font-bold px-3.5 py-2 rounded-full shadow-md transition-all inline-flex items-center gap-1.5 active:scale-95 shrink-0 ${
-                        isBusy ? 'opacity-70 pointer-events-none' : 'cursor-pointer'
-                      }`}
-                    >
-                      <input
-                        type="file"
-                        accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
-                        onChange={(e) => handleFileUpload(e, selectedIndex, 'replace')}
-                        disabled={isBusy}
-                        className="hidden"
-                      />
-                      {replacingActive ? (
-                        <>
-                          <Loader2 size={13} className="animate-spin text-[#d91b5c]" />
-                          <span>Updating...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Camera size={13} className="text-[#d91b5c]" />
-                          <span>Replace</span>
-                        </>
-                      )}
-                    </label>
-                  </div>
-
-                  {/* Full-card Busy Overlay while Setting Main / Deleting / Replacing */}
-                  {(replacingActive || actionLoading === 'primary' || actionLoading === 'delete') && (
-                    <div className="absolute inset-0 bg-black/30 backdrop-blur-[1px] flex items-center justify-center">
-                      <div className="bg-white/95 px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold text-slate-800">
-                        <Loader2 size={15} className="animate-spin text-[#d91b5c]" />
-                        <span>
-                          {actionLoading === 'delete'
-                            ? 'Removing photo...'
-                            : actionLoading === 'primary'
-                              ? 'Updating primary photo...'
-                              : 'Validating & uploading...'}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+            {/* ROYAL PEARL 2x2 STUDIO CARD (#FFFDFB) */}
+            <div className="bg-[#FFFDFB] rounded-[24px] p-3.5 sm:p-4 border border-[#FDE4EC] shadow-[0_8px_28px_rgba(226,30,91,0.06)] space-y-4">
+              {loading ? (
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="aspect-[4/4.4] rounded-[18px] shimmer-luxury border border-slate-100"
+                    />
+                  ))}
                 </div>
               ) : (
-                /* Empty Hero Upload Card when 0 photos exist */
-                <label className="relative w-full aspect-[4/4.3] rounded-[24px] border-2 border-dashed border-rose-200 bg-rose-50/25 hover:bg-rose-50/50 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all group">
-                  <input
-                    type="file"
-                    accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
-                    onChange={(e) => handleFileUpload(e, 0, 'add')}
-                    disabled={isBusy}
-                    className="hidden"
-                  />
-                  {uploadingSlot === 0 ? (
-                    <div className="flex flex-col items-center gap-2.5">
-                      <Loader2 size={32} className="animate-spin text-[#d91b5c]" />
-                      <span className="text-sm font-bold text-[#d91b5c]">
-                        Scanning & uploading...
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-3 max-w-[240px]">
-                      <div className="w-16 h-16 rounded-2xl bg-rose-100/80 text-[#d91b5c] flex items-center justify-center group-hover:scale-105 transition-transform">
-                        <CameraPlusIcon className="w-8 h-8" />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-[15px] font-bold text-slate-900">
-                          Add your profile photo
-                        </p>
-                        <p className="text-xs text-slate-500 leading-relaxed">
-                          Upload up to 4 clear solo photos to receive better family responses.
-                        </p>
-                      </div>
-                      <span className="mt-1 px-5 py-2.5 rounded-full bg-[#d91b5c] text-white text-xs font-bold shadow-sm">
-                        Choose Photo
-                      </span>
-                    </div>
-                  )}
-                </label>
-              )}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  {[0, 1, 2, 3].map((slotIdx) => {
+                    const photo = photos[slotIdx];
+                    const isMainSlot = slotIdx === 0;
+                    const isSlotBusy =
+                      uploadingSlot === slotIdx ||
+                      (replacingActive && busySlotIndex === slotIdx) ||
+                      (busySlotIndex === slotIdx && actionLoading !== null);
 
-              {/* 4-SLOT HORIZONTAL FILMSTRIP */}
-              <div className="grid grid-cols-4 gap-2.5 mt-3.5">
-                {[0, 1, 2, 3].map((slotIdx) => {
-                  const photo = photos[slotIdx];
-                  if (photo) {
+                    if (!photo) {
+                      return (
+                        <label
+                          key={`empty-slot-${slotIdx}`}
+                          className={`relative aspect-[4/4.4] rounded-[18px] border-[1.5px] border-dashed flex flex-col items-center justify-center gap-1.5 transition-all group ${
+                            isMainSlot
+                              ? 'border-[#F4A6BE] bg-[#FFF7FA] hover:border-[#e21e5b] hover:bg-[#FFF0F5]'
+                              : 'border-slate-300 bg-white hover:border-[#e21e5b] hover:bg-[#FFF7FA]'
+                          } ${isBusy ? 'opacity-65 pointer-events-none' : 'cursor-pointer'}`}
+                          title={isMainSlot ? 'Upload Main Photo' : 'Add Photo'}
+                        >
+                          <input
+                            type="file"
+                            accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
+                            onChange={(e) => handleFileUpload(e, slotIdx, 'add')}
+                            disabled={isBusy}
+                            className="hidden"
+                          />
+                          {isSlotBusy ? (
+                            <div className="flex flex-col items-center gap-1.5 px-2 text-center">
+                              <Loader2 size={22} className="animate-spin text-[#e21e5b]" />
+                              <span className="text-[10px] font-extrabold text-[#e21e5b]">
+                                Uploading...
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <div
+                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 ${
+                                  isMainSlot
+                                    ? 'bg-[#e21e5b]/10 text-[#e21e5b]'
+                                    : 'bg-slate-100 text-slate-600 group-hover:bg-[#e21e5b]/10 group-hover:text-[#e21e5b]'
+                                }`}
+                              >
+                                <span className="text-xl font-extrabold leading-none">+</span>
+                              </div>
+                              <span
+                                className={`text-[11px] font-extrabold ${
+                                  isMainSlot
+                                    ? 'text-[#e21e5b]'
+                                    : 'text-slate-600 group-hover:text-[#e21e5b]'
+                                }`}
+                              >
+                                {isMainSlot ? 'Main Photo' : 'Add Photo'}
+                              </span>
+                            </>
+                          )}
+                        </label>
+                      );
+                    }
+
                     const isMain = Boolean(photo.isMain ?? photo.IsMain);
-                    const isSelected = slotIdx === selectedIndex;
-                    const thumbUrl = getOptimizedImageUrl(photo.photoUrl || photo.PhotoUrl);
+                    const imgUrl = getOptimizedImageUrl(photo.photoUrl || photo.PhotoUrl);
 
                     return (
-                      <button
-                        key={`thumb-${photo.photoId ?? slotIdx}-${slotIdx}`}
-                        type="button"
-                        onClick={() => setSelectedIndex(slotIdx)}
-                        className={`relative aspect-square rounded-2xl overflow-hidden bg-slate-100 cursor-pointer transition-all focus:outline-none ${
-                          isSelected
-                            ? 'ring-2 ring-[#d91b5c] ring-offset-2 shadow-sm'
-                            : 'border border-slate-200/90 opacity-85 hover:opacity-100'
+                      <div
+                        key={`slot-${photo.photoId ?? slotIdx}-${slotIdx}`}
+                        className={`relative aspect-[4/4.4] rounded-[18px] overflow-hidden bg-slate-900 ${
+                          isMain
+                            ? 'border-2 border-[#e21e5b]'
+                            : 'border border-rose-200/90'
                         }`}
-                        aria-label={`Select photo ${slotIdx + 1}${isMain ? ' (Primary DP)' : ''}`}
                       >
                         <img
-                          src={thumbUrl}
-                          alt={`Gallery photo ${slotIdx + 1}`}
+                          src={imgUrl}
+                          alt={`Profile photo ${slotIdx + 1}`}
                           className="w-full h-full object-cover object-top"
                           onError={(e) => {
                             (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR;
                           }}
                         />
-                        {isMain && (
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-[#d91b5c] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
-                            DP
+
+                        {/* Top-right × Remove Button */}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            setSelectedIndex(slotIdx);
+                            setConfirmDeleteOpen(true);
+                          }}
+                          className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center text-xs font-black shadow transition cursor-pointer disabled:opacity-40"
+                          title="Delete photo"
+                          aria-label="Delete photo"
+                        >
+                          ×
+                        </button>
+
+                        {/* Bottom-left MAIN DP or ★ Make Main */}
+                        {isMain ? (
+                          <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-full bg-[#e21e5b] text-white text-[9px] font-black tracking-wider uppercase shadow">
+                            MAIN DP
                           </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleSetPrimary(slotIdx)}
+                            className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-full bg-slate-900/75 hover:bg-[#e21e5b] text-white text-[9px] font-extrabold shadow transition cursor-pointer disabled:opacity-50"
+                          >
+                            ★ Make Main
+                          </button>
                         )}
-                      </button>
+
+                        {/* Bottom-right Change Button */}
+                        <label
+                          className={`absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-full bg-white/95 hover:bg-rose-50 text-slate-900 hover:text-[#e21e5b] text-[9.5px] font-extrabold shadow transition ${
+                            isBusy ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="file"
+                            accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
+                            onChange={(e) => handleFileUpload(e, slotIdx, 'replace')}
+                            disabled={isBusy}
+                            className="hidden"
+                          />
+                          Change
+                        </label>
+
+                        {/* Per-Slot Busy Overlay */}
+                        {isSlotBusy && (
+                          <div className="absolute inset-0 z-20 bg-black/45 backdrop-blur-[1px] flex items-center justify-center">
+                            <Loader2 size={22} className="animate-spin text-white" />
+                          </div>
+                        )}
+                      </div>
                     );
-                  }
-
-                  // Empty Slot: Crisp Rose-Dashed Add Slot
-                  return (
-                    <label
-                      key={`empty-slot-${slotIdx}`}
-                      className={`relative aspect-square rounded-2xl border-[1.5px] border-dashed border-rose-300 hover:border-[#d91b5c] bg-[#FFF8FA] hover:bg-[#FFF0F5] flex flex-col items-center justify-center gap-1 transition-all group ${
-                        isBusy ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
-                      }`}
-                      title="Upload photo"
-                    >
-                      <input
-                        type="file"
-                        accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
-                        onChange={(e) => handleFileUpload(e, slotIdx, 'add')}
-                        disabled={isBusy}
-                        className="hidden"
-                      />
-                      {uploadingSlot === slotIdx ? (
-                        <Loader2 size={18} className="animate-spin text-[#d91b5c]" />
-                      ) : (
-                        <>
-                          <CameraPlusIcon className="w-[21px] h-[21px] text-[#d91b5c] group-hover:scale-110 transition-transform" />
-                          <span className="text-[10px] font-bold text-[#d91b5c]/80 group-hover:text-[#d91b5c]">
-                            Add
-                          </span>
-                        </>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-
-              {/* CONTEXTUAL ACTION BAR FOR CURRENTLY SELECTED PHOTO */}
-              {activePhoto && (
-                <div className="mt-4 flex items-center justify-between gap-2.5">
-                  {!isActiveMain ? (
-                    <button
-                      type="button"
-                      onClick={handleSetPrimary}
-                      disabled={isBusy}
-                      className="flex-1 py-2.5 px-4 rounded-full bg-[#d91b5c] hover:bg-[#b8164d] text-white text-xs font-bold transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-xs"
-                    >
-                      {actionLoading === 'primary' ? (
-                        <Loader2 size={13} className="animate-spin" />
-                      ) : (
-                        <Sparkles size={13} />
-                      )}
-                      <span>Make Profile Photo</span>
-                    </button>
-                  ) : (
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5">
-                      <Check size={13} className="text-emerald-600 stroke-[3]" />
-                      <span>Active Display Picture</span>
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteOpen(true)}
-                    disabled={isBusy}
-                    className="py-2 px-4 rounded-full border border-rose-200 bg-[#FFF1F5] hover:bg-[#FFE3EC] text-[#d91b5c] text-xs font-bold transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shrink-0"
-                  >
-                    {actionLoading === 'delete' ? (
-                      <Loader2 size={13} className="animate-spin" />
-                    ) : (
-                      <Trash2 size={13} />
-                    )}
-                    <span>Remove</span>
-                  </button>
+                  })}
                 </div>
               )}
-            </>
-          )}
-        </div>
 
-        {/* SOFT ROSE-TINTED SECTION DIVIDER (Mobile Only) */}
-        <div className="lg:hidden h-[6px] bg-rose-50/80 border-y border-rose-100/70 my-5" />
-
-        {/* INLINE PHOTO VISIBILITY CONTROL (CLEAN RADIO LIST) */}
-        <section className="px-4 pb-8 lg:px-0 lg:pb-0 lg:col-span-6 lg:border-l lg:border-slate-100 lg:pl-7">
-          <div className="mb-3">
-            <h2 className="text-[15px] font-extrabold text-slate-900 tracking-tight">
-              Who Can View Your Photos
-            </h2>
-            <p className="text-xs text-slate-400 font-medium mt-0.5">
-              Applies instantly across search, matches &amp; profile views
-            </p>
-          </div>
-
-          <div className="divide-y divide-slate-100 border-t border-b border-slate-100">
-            {privacyOptions.map((opt) => {
-              const optKey = normalizePrivacyKey(String(opt.value));
-              const isChecked = optKey === currentPrivacyKey;
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handlePrivacyChange(String(opt.value))}
-                  disabled={actionLoading === 'privacy'}
-                  className="w-full py-3.5 px-1 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <div className="min-w-0">
-                    <span
-                      className={`text-[13.5px] block truncate ${
-                        isChecked ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'
-                      }`}
-                    >
-                      {opt.value}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-medium block mt-0.5 leading-snug">
-                      {getPrivacyHelper(String(opt.value))}
-                    </span>
+              {/* PRIVACY STYLE 1 — PEARL MINI-CARDS (3-Column Icon Mini-Cards on 1 Line) */}
+              <div className="pt-1 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-slate-600">
+                    <Lock size={11.5} className="text-[#e21e5b]" />
+                    <span>Photo Privacy</span>
                   </div>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">
+                    {actionLoading === 'privacy' ? (
+                      <Loader2 size={10} className="animate-spin" />
+                    ) : (
+                      <span>✓ Saved</span>
+                    )}
+                  </span>
+                </div>
 
-                  {/* Clean Circular Rose Radio Selector */}
-                  <span
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                      isChecked
-                        ? 'border-[#d91b5c] bg-[#d91b5c]'
-                        : 'border-slate-300 bg-white'
+                <div className="grid grid-cols-3 gap-2">
+                  {privacyOptions.slice(0, 3).map((opt) => {
+                    const optVal = String(opt.value);
+                    const optKey = normalizePrivacyKey(optVal);
+                    const isChecked = optKey === currentPrivacyKey;
+                    const iconEmoji =
+                      optKey === 'premium' ? '👑' : optKey === 'approved' ? '🔒' : '🌐';
+
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handlePrivacyChange(optVal)}
+                        disabled={actionLoading === 'privacy'}
+                        title={optVal}
+                        className={`relative rounded-[15px] px-1.5 py-2.5 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer disabled:opacity-60 ${
+                          isChecked
+                            ? 'bg-[#FFF1F5] border-[1.6px] border-[#e21e5b] shadow-[0_4px_12px_rgba(226,30,91,0.14)]'
+                            : 'bg-white border border-slate-200 hover:border-rose-200 hover:bg-rose-50/30'
+                        }`}
+                      >
+                        {isChecked && (
+                          <span className="absolute top-1.5 right-1.5 w-3.5 h-3.5 rounded-full bg-[#e21e5b] text-white flex items-center justify-center">
+                            <Check size={8.5} strokeWidth={3.5} />
+                          </span>
+                        )}
+                        <span className="text-[15px] leading-none">{iconEmoji}</span>
+                        <span
+                          className={`text-[9.5px] sm:text-[10.5px] font-extrabold whitespace-nowrap truncate max-w-full ${
+                            isChecked ? 'text-[#BE123C]' : 'text-slate-700'
+                          }`}
+                        >
+                          {optVal}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-[10.5px] font-semibold text-slate-500 text-center">
+                  {getPrivacyHelper(String(displayPrivacyLabel))}
+                </p>
+              </div>
+
+              {/* INLINE STATUS BANNER */}
+              <AnimatePresence>
+                {statusBanner && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold border ${
+                      statusBanner.type === 'success'
+                        ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-700'
                     }`}
                   >
-                    {isChecked && <span className="w-2 h-2 rounded-full bg-white" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* INLINE STATUS BANNER */}
-          <AnimatePresence>
-            {statusBanner && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 4 }}
-                className={`mt-4 rounded-xl px-4 py-3 text-xs font-semibold border ${
-                  statusBanner.type === 'success'
-                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border-rose-200 text-rose-700'
-                }`}
-              >
-                {statusBanner.text}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
+                    {statusBanner.text}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
       </div>
 

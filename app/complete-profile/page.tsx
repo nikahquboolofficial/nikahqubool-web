@@ -692,6 +692,7 @@ export default function CompleteProfilePage() {
 
   const handleRemoveSlotPhoto = (slotIdx: number) => {
     if (loading || validatingSlotIndex !== null) return;
+    setFailedPhotoSlot(null);
     setPhotoSlots((prev) => {
       const next = [...prev];
       next[slotIdx] = null;
@@ -764,6 +765,7 @@ export default function CompleteProfilePage() {
       }
 
       setValidatingSlotIndex(null);
+      setFailedPhotoSlot((prev) => (prev && prev.index === slotIdx ? null : prev));
 
       setPhotoSlots((prev) => {
         const next = [...prev];
@@ -790,6 +792,7 @@ export default function CompleteProfilePage() {
   const [selfieScannerOpen, setSelfieScannerOpen] = useState(false);
   const [selfieVerifying, setSelfieVerifying] = useState(false);
   const [selfieVerified, setSelfieVerified] = useState(false);
+  const [failedPhotoSlot, setFailedPhotoSlot] = useState<{ index: number; message: string } | null>(null);
 
   // Final Profile Submit:
   // 1. Selfie is ALWAYS captured once during Complete Profile (whether 0 or 1..4 photos uploaded).
@@ -845,16 +848,13 @@ export default function CompleteProfilePage() {
           setSelfieVerifying(false);
           setLoading(false);
           setSubmitStatus("");
-          setRejectedModal({
-            open: true,
-            previewUrl: selectedPhotos[i].previewUrl,
-            errorCode: res.errorCode || 'FACE_MISMATCH',
-            message: res.message || `Photo #${i + 1} doesn't match your verified selfie. Please replace or remove it.`,
-            slotIndex: i,
-          });
+          const msg = res.message || `Photo #${i + 1} doesn't match your verified selfie. Please replace or remove it.`;
+          setFailedPhotoSlot({ index: i, message: msg });
+          toast.error(msg, { id: 'nq-toast' });
           return;
         }
       }
+      setFailedPhotoSlot(null);
       setSelfieVerifying(false);
       await executeFinalProfileSave();
     } catch {
@@ -896,14 +896,9 @@ export default function CompleteProfilePage() {
         setSubmitStatus("");
         if (selectedPhotos.length > 0) {
           const failedIdx = res.failedIndex && res.failedIndex > 0 ? res.failedIndex - 1 : 0;
-          const failedPhoto = selectedPhotos[failedIdx] || selectedPhotos[0];
-          setRejectedModal({
-            open: true,
-            previewUrl: failedPhoto?.previewUrl || '',
-            errorCode: res.errorCode || 'FACE_MISMATCH',
-            message: res.message || "Photo doesn't match your verified selfie. Please replace or remove it.",
-            slotIndex: failedIdx,
-          });
+          const msg = res.message || `Photo #${failedIdx + 1} doesn't match your verified selfie. Please replace or remove it.`;
+          setFailedPhotoSlot({ index: failedIdx, message: msg });
+          toast.error(msg, { id: 'nq-toast' });
         } else {
           toast.error(res.message || "Could not verify selfie. Please try again.", { id: 'nq-toast' });
         }
@@ -911,6 +906,7 @@ export default function CompleteProfilePage() {
       }
 
       // Match succeeded! Auto-save profile immediately right inside the white screen — NO extra click needed!
+      setFailedPhotoSlot(null);
       setSelfieVerified(true);
       setSubmitStatus("Verified! Saving your profile...");
       await executeFinalProfileSave();
@@ -2191,153 +2187,249 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 18: 4-SLOT PHOTO GRID, GUIDELINES, PRIVACY & SUBMIT
+                SLIDE 18: DESIGN 3 — ROYAL PEARL PHOTO UPLOAD, INLINE MISMATCH & 1-LINE PRIVACY
                 ========================================================= */}
-            {step === 18 && (
-              <div className="space-y-4">
-                <div className="text-left space-y-0.5">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#e21e5b]">Final Step • Profile Photos (Optional)</span>
-                  <h2 className="text-base sm:text-lg font-bold text-slate-800">
-                    Add your profile photos (Optional)
-                  </h2>
-                  <p className="text-[11px] text-slate-500 font-normal">
-                    Upload up to 4 clear solo photos ({activePhotosList.length} / 4 added), or complete now and upload anytime later. Only genuine photos are permitted.
-                  </p>
-                </div>
+            {step === 18 && (() => {
+              const privacyOptions = (masterData.PHOTO_PRIVACY && masterData.PHOTO_PRIVACY.length > 0
+                ? masterData.PHOTO_PRIVACY.map((opt: any) => {
+                    const val = String(opt.value || opt.Value || opt.displayName || opt.id || 'All Members').trim();
+                    return { id: String(opt.id || val), value: val, label: val };
+                  })
+                : [
+                    { id: '1', value: 'All Members', label: 'All Members' },
+                    { id: '2', value: 'Premium Only', label: 'Premium Only' },
+                    { id: '3', value: 'Only Approved', label: 'Only Approved' },
+                  ]
+              ).slice(0, 3);
 
-                {/* HIDDEN FILE PICKER */}
-                <input 
-                  type="file" 
-                  id="final-photo-picker" 
-                  hidden 
-                  accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff" 
-                  onChange={handlePhotoSelect} 
-                />
-
-                {/* SLEEK 4-SLOT PHOTO UPLOAD CARD */}
-                <div className={`bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5 text-center transition-opacity ${loading ? 'pointer-events-none select-none opacity-75' : ''}`}>
-
-                  {/* 3-Column Grid: 4 Photo Slots + 1 Photo Guidelines Tile */}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {[0, 1, 2, 3].map((slotIdx) => {
-                      const slotItem = photoSlots[slotIdx];
-                      const isValidating = validatingSlotIndex === slotIdx;
-                      return (
-                        <div
-                          key={slotIdx}
-                          onClick={() => !loading && !isValidating && triggerSlotPicker(slotIdx)}
-                          className={`relative aspect-[3/4] rounded-2xl overflow-hidden cursor-pointer transition-all group flex flex-col items-center justify-center ${
-                            slotItem
-                              ? 'border-2 border-[#e21e5b] bg-slate-900 shadow-md'
-                              : 'border-2 border-dashed border-slate-300 hover:border-[#e21e5b] bg-slate-50/60 hover:bg-rose-50/40'
-                          }`}
-                        >
-                          {isValidating ? (
-                            <div className="flex flex-col items-center justify-center p-2 text-center space-y-1.5">
-                              <Loader2 size={22} className="animate-spin text-[#e21e5b]" />
-                              <span className="text-[10px] font-extrabold text-[#e21e5b]">Scanning Face...</span>
-                            </div>
-                          ) : slotItem ? (
-                            <>
-                              <img
-                                src={slotItem.previewUrl}
-                                alt={`Slot ${slotIdx + 1}`}
-                                className="w-full h-full object-cover object-top"
-                              />
-                              <button
-                                type="button"
-                                disabled={loading}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRemoveSlotPhoto(slotIdx);
-                                }}
-                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white hover:bg-rose-600 disabled:opacity-40 flex items-center justify-center shadow cursor-pointer"
-                                title="Remove photo"
-                              >
-                                <X size={13} />
-                              </button>
-                              {slotIdx === 0 ? (
-                                <div className="absolute bottom-1.5 left-1.5 px-2.5 py-0.5 rounded-lg bg-black/80 text-white text-[10px] font-extrabold tracking-wide">
-                                  Main
-                                </div>
-                              ) : (
-                                <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-600/90 text-white text-[9px] font-bold flex items-center gap-0.5">
-                                  <Check size={10} strokeWidth={3} /> #{slotIdx + 1}
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <div className="flex flex-col items-center justify-center text-slate-500 group-hover:text-[#e21e5b] transition-colors">
-                              <Plus size={24} strokeWidth={2.2} />
-                              {slotIdx === 0 && (
-                                <span className="text-[10px] font-extrabold mt-1 text-[#e21e5b]">Main Photo *</span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-
-                    {/* Tile 5: Photo Guidelines Button */}
-                    <button
-                      type="button"
-                      onClick={() => setGuidelinesOpen(true)}
-                      className="aspect-[3/4] rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-rose-50/50 hover:border-rose-200 transition-all flex flex-col items-center justify-center p-2 text-center cursor-pointer group"
-                    >
-                      <div className="w-8 h-8 rounded-full border-2 border-slate-700 group-hover:border-[#e21e5b] flex items-center justify-center mb-1.5 text-slate-800 group-hover:text-[#e21e5b]">
-                        <Info size={16} strokeWidth={2.5} />
-                      </div>
-                      <span className="text-[11px] font-extrabold text-slate-800 group-hover:text-[#e21e5b] leading-tight">
-                        Photo<br />guidelines
+              return (
+                <div className="space-y-4">
+                  {/* Royal Pearl Header */}
+                  <div className="text-left space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#e21e5b]">
+                        Final Step • Optional
                       </span>
-                    </button>
-                  </div>
-
-                  {/* Photo Privacy Trigger - Only visible when at least 1 photo is uploaded */}
-                  {photoSlots.some(p => p !== null) && (
-                    <div className="pt-1">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold tracking-tight">
+                        <Sparkles size={10} />
+                        +20% Matches
+                      </span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                      Add your profile photos
+                    </h2>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <p className="text-[11.5px] text-slate-500 font-medium">
+                        Upload up to 4 clear solo photos ({activePhotosList.length}/4 added), or skip for now.
+                      </p>
                       <button
                         type="button"
-                        onClick={() => setPrivacySheetOpen(true)}
-                        className="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left flex items-center justify-between text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                        onClick={() => setGuidelinesOpen(true)}
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-rose-200/80 text-[10.5px] font-bold text-[#e21e5b] hover:bg-rose-50 transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-2">
-                          <Lock size={13} className="text-[#e21e5b]" />
-                          <span>Control who sees your photo:</span>
-                          <span className="font-bold text-[#e21e5b]">{formData.photoPrivacy}</span>
-                        </div>
-                        <ChevronDown size={14} className="text-slate-400" />
+                        <Info size={11} strokeWidth={2.5} />
+                        <span>Guidelines</span>
                       </button>
                     </div>
-                  )}
+                  </div>
 
-                  {/* Final Submit Button */}
-                  <button
-                    type="button"
-                    onClick={handleFinalSubmit}
-                    disabled={loading || validatingSlotIndex !== null}
-                    className="w-full py-3.5 bg-[#e21e5b] hover:bg-[#ce1b53] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin text-white" />
-                        <span>{submitStatus || "Saving..."}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles size={15} className="text-amber-300" />
-                        <span>Complete Profile</span>
-                      </>
+                  {/* HIDDEN FILE PICKER */}
+                  <input
+                    type="file"
+                    id="final-photo-picker"
+                    hidden
+                    accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif,.jfif,.bmp,.gif,.tiff"
+                    onChange={handlePhotoSelect}
+                  />
+
+                  {/* ROYAL PEARL 2x2 PHOTO UPLOAD CARD */}
+                  <div className={`bg-[#FFFDFB] rounded-[24px] p-4 border border-[#FDE4EC] shadow-[0_8px_30px_rgba(226,30,91,0.06)] space-y-3.5 text-center transition-opacity ${loading ? 'pointer-events-none select-none opacity-75' : ''}`}>
+
+                    {/* Inline Red Mismatch Banner (shown when ArcFace rejects a slot) */}
+                    {failedPhotoSlot && (
+                      <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-left">
+                        <div className="w-7 h-7 rounded-full bg-[#E11D48] text-white flex items-center justify-center shrink-0 mt-0.5 text-xs font-black">
+                          !
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[12px] font-extrabold text-[#9F1239] leading-snug">
+                            Photo #{failedPhotoSlot.index + 1} doesn&apos;t match your selfie
+                          </div>
+                          <p className="text-[11px] text-[#BE123C] font-medium leading-snug mt-0.5">
+                            {failedPhotoSlot.message}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => triggerSlotPicker(failedPhotoSlot.index)}
+                          className="shrink-0 px-2.5 py-1 rounded-full bg-[#E11D48] hover:bg-[#BE123C] text-white text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                        >
+                          Replace
+                        </button>
+                      </div>
                     )}
-                  </button>
 
-                  <span className="text-[10px] text-slate-400 font-medium block">
-                    🔒 Mobile OTP Screened & Privacy-First Matrimony Network
-                  </span>
+                    {/* Crisp 2x2 Rounded Photo Grid */}
+                    <div className="grid grid-cols-2 gap-3">
+                      {[0, 1, 2, 3].map((slotIdx) => {
+                        const slotItem = photoSlots[slotIdx];
+                        const isValidating = validatingSlotIndex === slotIdx;
+                        const isFailed = failedPhotoSlot?.index === slotIdx && !!slotItem;
+                        return (
+                          <div
+                            key={slotIdx}
+                            onClick={() => !loading && !isValidating && triggerSlotPicker(slotIdx)}
+                            className={`relative aspect-[4/4.6] rounded-[20px] overflow-hidden cursor-pointer transition-all group flex flex-col items-center justify-center ${
+                              isFailed
+                                ? 'border-2 border-[#E11D48] ring-2 ring-[#FECACA] bg-slate-900 shadow-md'
+                                : slotItem
+                                  ? slotIdx === 0
+                                    ? 'border-2 border-[#e21e5b] bg-slate-900 shadow-sm'
+                                    : 'border border-rose-200 bg-slate-900 shadow-sm'
+                                  : slotIdx === 0
+                                    ? 'border-2 border-dashed border-[#F4A6BE] bg-[#FFF7FA] hover:border-[#e21e5b] hover:bg-[#FFF0F5]'
+                                    : 'border border-dashed border-slate-300 bg-white hover:border-[#e21e5b] hover:bg-[#FFF7FA]'
+                            }`}
+                          >
+                            {isValidating ? (
+                              <div className="flex flex-col items-center justify-center p-2 text-center space-y-1.5">
+                                <Loader2 size={22} className="animate-spin text-[#e21e5b]" />
+                                <span className="text-[10.5px] font-extrabold text-[#e21e5b]">Scanning Face...</span>
+                              </div>
+                            ) : slotItem ? (
+                              <>
+                                <img
+                                  src={slotItem.previewUrl}
+                                  alt={`Slot ${slotIdx + 1}`}
+                                  className={`w-full h-full object-cover object-top ${isFailed ? 'brightness-75' : ''}`}
+                                />
+                                <button
+                                  type="button"
+                                  disabled={loading}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleRemoveSlotPhoto(slotIdx);
+                                  }}
+                                  className="absolute top-2 right-2 z-20 w-6 h-6 rounded-full bg-black/65 text-white hover:bg-rose-600 disabled:opacity-40 flex items-center justify-center shadow cursor-pointer"
+                                  title="Remove photo"
+                                >
+                                  <X size={13} />
+                                </button>
 
+                                {isFailed ? (
+                                  <div className="absolute inset-0 z-10 bg-black/55 backdrop-blur-[1px] flex flex-col items-center justify-center p-2.5 text-center gap-2">
+                                    <div className="w-7 h-7 rounded-full bg-[#E11D48] text-white flex items-center justify-center text-xs font-black shadow">
+                                      !
+                                    </div>
+                                    <span className="text-[11px] font-extrabold text-white leading-tight drop-shadow">
+                                      Doesn&apos;t Match Selfie
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        triggerSlotPicker(slotIdx);
+                                      }}
+                                      className="px-3 py-1 rounded-full bg-white text-[#E11D48] text-[10.5px] font-extrabold shadow-sm hover:bg-rose-50 transition-colors cursor-pointer"
+                                    >
+                                      Replace
+                                    </button>
+                                  </div>
+                                ) : slotIdx === 0 ? (
+                                  <div className="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-[#e21e5b] text-white text-[9.5px] font-black tracking-wider uppercase shadow">
+                                    Main
+                                  </div>
+                                ) : (
+                                  <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-black/70 text-white text-[9.5px] font-bold flex items-center gap-1">
+                                    <Check size={10} strokeWidth={3} className="text-emerald-400" /> Clear Face
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500 group-hover:text-[#e21e5b] transition-colors">
+                                <div className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                                  slotIdx === 0
+                                    ? 'bg-[#e21e5b]/10 text-[#e21e5b]'
+                                    : 'bg-slate-100 text-slate-600 group-hover:bg-[#e21e5b]/10 group-hover:text-[#e21e5b]'
+                                }`}>
+                                  <Plus size={20} strokeWidth={2.4} />
+                                </div>
+                                <span className={`text-[11px] font-extrabold ${
+                                  slotIdx === 0 ? 'text-[#e21e5b]' : 'text-slate-600 group-hover:text-[#e21e5b]'
+                                }`}>
+                                  {slotIdx === 0 ? 'Main Photo' : `Photo ${slotIdx + 1}`}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Single-Line 3-Option Photo Privacy Segmented Bar (Exact Existing Labels on 1 Line) */}
+                    {photoSlots.some(p => p !== null) && (
+                      <div className="pt-1 space-y-1.5 text-left">
+                        <div className="flex items-center justify-between px-0.5">
+                          <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                            <Lock size={11} className="text-[#e21e5b]" />
+                            <span>Photo Privacy</span>
+                          </div>
+                          <span className="text-[10px] font-semibold text-slate-400">
+                            Who sees your photos
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/80">
+                          {privacyOptions.map((opt) => {
+                            const curLower = String(formData.photoPrivacy || '').trim().toLowerCase();
+                            const isSel = curLower === opt.value.toLowerCase() || curLower === opt.id.toLowerCase();
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setFormData((p) => ({ ...p, photoPrivacy: opt.value }))}
+                                className={`py-2 px-1 rounded-xl text-[10.5px] sm:text-[11px] font-extrabold whitespace-nowrap truncate transition-all cursor-pointer ${
+                                  isSel
+                                    ? 'bg-[#e21e5b] text-white shadow-sm'
+                                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+                                }`}
+                                title={opt.label}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Final Submit Button */}
+                    <button
+                      type="button"
+                      onClick={handleFinalSubmit}
+                      disabled={loading || validatingSlotIndex !== null}
+                      className="w-full py-3.5 bg-[#e21e5b] hover:bg-[#ce1b53] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-[0_10px_22px_rgba(226,30,91,0.28)] transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin text-white" />
+                          <span>{submitStatus || "Saving..."}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={15} className="text-amber-300" />
+                          <span>Complete Profile</span>
+                        </>
+                      )}
+                    </button>
+
+                    <span className="text-[10px] text-slate-400 font-medium block">
+                      🔒 Mobile OTP Screened & Privacy-First Matrimony Network
+                    </span>
+
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
           </motion.div>
         </AnimatePresence>
