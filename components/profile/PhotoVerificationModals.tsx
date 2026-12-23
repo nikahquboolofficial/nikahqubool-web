@@ -391,7 +391,7 @@ export function LiveOvalSelfieScannerModal({
 
   const [cameraError, setCameraError] = useState<string>("");
   const [guidePrompt, setGuidePrompt] = useState<string>(
-    "Position your face in the outline"
+    "Align your face inside the circle"
   );
   const [faceInsideOval, setFaceInsideOval] = useState(false);
 
@@ -495,7 +495,7 @@ export function LiveOvalSelfieScannerModal({
             } else {
               hasSeenOpenEyes = false;
               setFaceInsideOval(false);
-              setGuidePrompt("Align your face inside the oval");
+              setGuidePrompt("Align your face inside the circle");
             }
           } catch (_) {}
         }, 200);
@@ -550,13 +550,13 @@ export function LiveOvalSelfieScannerModal({
         </div>
 
         {/* Center Verification Stage */}
-        <div className="w-full flex flex-col items-center my-auto py-5">
-          {/* Dynamic Status Pill */}
-          <div className="mb-5">
-            <div className={`px-6 py-2.5 rounded-full text-white font-bold text-sm shadow-md transition-all text-center ${
+        <div className="w-full flex flex-col items-center my-auto py-4">
+          {/* Dynamic Status Pill (Red when aligning, Green when face inside circle) */}
+          <div className="mb-6">
+            <div className={`px-6 py-2.5 rounded-full text-white font-extrabold text-sm sm:text-base shadow-md transition-all text-center ${
               faceInsideOval
-                ? "bg-emerald-600 shadow-emerald-600/25 ring-4 ring-emerald-50"
-                : "bg-slate-900 shadow-slate-900/15"
+                ? "bg-green-600 shadow-green-600/25 ring-4 ring-green-100"
+                : "bg-red-600 shadow-red-600/20 ring-4 ring-red-50"
             }`}>
               {verifying
                 ? statusText || "Verifying your live selfie..."
@@ -564,17 +564,19 @@ export function LiveOvalSelfieScannerModal({
             </div>
           </div>
 
-          {/* Aadhaar-Style Crisp Oval Camera Frame on White Canvas */}
+          {/* NIC / Aadhaar-Style BIG ROUND CIRCLE on Crisp White Canvas (RED -> GREEN -> BLINK AUTO-CAPTURE) */}
           <div className="relative flex items-center justify-center">
-            <div className={`w-64 h-80 sm:w-72 sm:h-[360px] rounded-[999px] p-2.5 border-[3.5px] border-dashed transition-all duration-300 flex items-center justify-center bg-slate-50/70 ${
-              faceInsideOval ? "border-emerald-500 scale-[1.01] shadow-[0_0_40px_rgba(16,185,129,0.16)]" : "border-[#E21E5B]/75 shadow-[0_12px_36px_rgba(15,23,42,0.08)]"
+            <div className={`w-72 h-72 sm:w-84 sm:h-84 rounded-full p-2.5 border-[4px] border-dashed transition-all duration-300 flex items-center justify-center bg-white ${
+              faceInsideOval
+                ? "border-green-600 scale-[1.02] shadow-[0_0_44px_rgba(22,163,74,0.24)]"
+                : "border-red-600 shadow-[0_12px_36px_rgba(220,38,38,0.14)]"
             }`}>
-              <div className={`w-full h-full rounded-[999px] border-[3px] overflow-hidden bg-slate-900 relative transition-colors duration-300 ${
-                faceInsideOval ? "border-emerald-500" : "border-white"
+              <div className={`w-full h-full rounded-full border-[4px] overflow-hidden bg-slate-900 relative transition-colors duration-300 ${
+                faceInsideOval ? "border-green-500" : "border-red-500"
               }`}>
                 {cameraError ? (
                   <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white bg-slate-900">
-                    <AlertCircle size={36} className="text-rose-400 mb-2" />
+                    <AlertCircle size={36} className="text-red-400 mb-2" />
                     <p className="text-xs font-semibold leading-relaxed">
                       {cameraError}
                     </p>
@@ -590,12 +592,12 @@ export function LiveOvalSelfieScannerModal({
                 )}
 
                 {faceInsideOval && !verifying && (
-                  <div className="absolute inset-0 border-4 border-emerald-400 rounded-[999px] animate-ping opacity-25 pointer-events-none" />
+                  <div className="absolute inset-0 border-4 border-green-400 rounded-full animate-ping opacity-25 pointer-events-none" />
                 )}
 
                 {verifying && (
-                  <div className="absolute inset-0 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center text-slate-900 p-5 text-center z-20">
-                    <RefreshCw size={36} className="animate-spin text-emerald-600 mb-3" />
+                  <div className="absolute inset-0 bg-white/88 backdrop-blur-sm flex flex-col items-center justify-center text-slate-900 p-5 text-center z-20">
+                    <RefreshCw size={36} className="animate-spin text-green-600 mb-3" />
                     <p className="text-sm font-extrabold text-slate-900">
                       {statusText || "Verifying your identity..."}
                     </p>
@@ -608,10 +610,12 @@ export function LiveOvalSelfieScannerModal({
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm font-semibold text-slate-500 text-center mt-5 max-w-xs">
+          <p className={`text-xs sm:text-sm font-bold text-center mt-6 max-w-xs transition-colors ${
+            faceInsideOval ? "text-green-700" : "text-slate-600"
+          }`}>
             {faceInsideOval
-              ? "Face aligned! Simply blink your eyes once for automatic capture."
-              : "Hold your camera at eye level in good lighting. Capture happens automatically."}
+              ? "Circle is GREEN — Blink your eyes once to auto-capture!"
+              : "Keep your face centered inside the circle. It will turn green automatically."}
           </p>
         </div>
 
