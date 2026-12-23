@@ -388,6 +388,10 @@ export function LiveOvalSelfieScannerModal({
   const streamRef = useRef<MediaStream | null>(null);
   const autoCapturedRef = useRef<boolean>(false);
   const checkIntervalRef = useRef<any>(null);
+  const verifyingRef = useRef<boolean>(verifying);
+  verifyingRef.current = verifying;
+  const onCaptureSelfieRef = useRef(onCaptureSelfie);
+  onCaptureSelfieRef.current = onCaptureSelfie;
 
   const [cameraError, setCameraError] = useState<string>("");
   const [guidePrompt, setGuidePrompt] = useState<string>(
@@ -400,26 +404,25 @@ export function LiveOvalSelfieScannerModal({
     if (!videoRef.current || autoCapturedRef.current) return;
     autoCapturedRef.current = true;
     const video = videoRef.current;
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 800;
+    const maxW = 640;
+    const scale = vw > maxW ? maxW / vw : 1;
+
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 800;
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     // Un-mirror & compress captured selfie (~45 KB crisp JPEG for instant verification)
-    const maxW = 640;
-    const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
-    canvas.width = Math.round((video.videoWidth || 640) * scale);
-    canvas.height = Math.round((video.videoHeight || 800) * scale);
-    const ctx2 = canvas.getContext("2d");
-    if (!ctx2) return;
-    ctx2.translate(canvas.width, 0);
-    ctx2.scale(-1, 1);
-    ctx2.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-    onCaptureSelfie(dataUrl);
-  }, [onCaptureSelfie]);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+    onCaptureSelfieRef.current(dataUrl);
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -495,7 +498,7 @@ export function LiveOvalSelfieScannerModal({
 
         const tick = () => {
           if (!mounted || autoCapturedRef.current) return;
-          if (!verifying && videoRef.current && mp.detector) {
+          if (!verifyingRef.current && videoRef.current && mp.detector) {
             try {
               const frame = mp.mod.analyzeMediaPipeVideoFrame(videoRef.current, mp.detector);
               if (frame) {
@@ -521,7 +524,6 @@ export function LiveOvalSelfieScannerModal({
                     }
                   } else if (blinkStage === "WAIT_REOPEN") {
                     if (b <= 0.24 || performance.now() - blinkDetectedAt >= 500) {
-                      autoCapturedRef.current = true;
                       setGuide(true, "Verified! Capturing...");
                       captureFrame();
                       return;
@@ -555,7 +557,7 @@ export function LiveOvalSelfieScannerModal({
         streamRef.current = null;
       }
     };
-  }, [open, verifying, captureFrame]);
+  }, [open, captureFrame]);
 
   if (!open) return null;
 
