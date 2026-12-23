@@ -798,10 +798,6 @@ export default function CompleteProfilePage() {
   //    if all photos are removed (0 left), profile submits cleanly without photos!
   const handleFinalSubmit = async () => {
     if (loading || validatingSlotIndex !== null || selfieVerifying) return;
-    if (!legalDeclared) {
-      toast.error("Please confirm the legal declaration & Terms before completing your profile.", { id: 'nq-toast' });
-      return;
-    }
     const token = getAuthToken();
     if (!token) {
       handleSilentSessionExpiry();
@@ -2297,41 +2293,11 @@ export default function CompleteProfilePage() {
                     </div>
                   )}
 
-                  {/* About Me Bio */}
-                  <div className="pt-1 text-left space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                      About Me (Optional)
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder="Write a few lines about your values, personality, and partner preferences..."
-                      value={formData.aboutMe}
-                      onChange={(e) => setFormData(prev => ({ ...prev, aboutMe: e.target.value }))}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#e21e5b] resize-none"
-                    />
-                  </div>
-
-                  {/* MeitY Mandatory Legal Declaration Checkbox */}
-                  <label className="flex items-start gap-2.5 text-left cursor-pointer select-none p-3 rounded-xl bg-rose-50/50 border border-rose-100">
-                    <input
-                      type="checkbox"
-                      checked={legalDeclared}
-                      onChange={(e) => setLegalDeclared(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 accent-[#e21e5b] rounded shrink-0 cursor-pointer"
-                    />
-                    <span className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                      I declare that all profile details are true, the candidate meets India&apos;s legal marriage age (<strong className="text-slate-800">18+ Female / 21+ Male</strong>), this account is strictly for lawful Nikah (zero dowry/fraud), and I accept the{' '}
-                      <Link href="/terms-conditions" target="_blank" className="text-[#e21e5b] font-bold underline">Terms</Link>,{' '}
-                      <Link href="/privacy-policy" target="_blank" className="text-[#e21e5b] font-bold underline">Privacy Policy</Link> &amp;{' '}
-                      <Link href="/safety-tips" target="_blank" className="text-[#e21e5b] font-bold underline">Safety Guidelines</Link>.
-                    </span>
-                  </label>
-
                   {/* Final Submit Button */}
                   <button
                     type="button"
                     onClick={handleFinalSubmit}
-                    disabled={loading || validatingSlotIndex !== null || !legalDeclared}
+                    disabled={loading || validatingSlotIndex !== null}
                     className="w-full py-3.5 bg-[#e21e5b] hover:bg-[#ce1b53] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
                   >
                     {loading ? (
