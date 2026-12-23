@@ -424,7 +424,7 @@ export function LiveOvalSelfieScannerModal({
   useEffect(() => {
     if (!open) {
       if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current);
+        cancelAnimationFrame(checkIntervalRef.current);
         checkIntervalRef.current = null;
       }
       if (streamRef.current) {
@@ -438,20 +438,25 @@ export function LiveOvalSelfieScannerModal({
     autoCapturedRef.current = false;
     setCameraError("");
     setFaceInsideOval(false);
-    setGuidePrompt("Position your face in the outline");
+    setGuidePrompt("Starting live face scanner...");
 
-    navigator.mediaDevices
-      ?.getUserMedia({
+    Promise.all([
+      navigator.mediaDevices?.getUserMedia({
         video: {
           facingMode: "user",
           width: { ideal: 720 },
           height: { ideal: 960 },
         },
         audio: false,
-      })
-      .then((stream) => {
-        if (!mounted) {
-          stream.getTracks().forEach((t) => t.stop());
+      }),
+      import("@/lib/mediapipeBlinkClient").then(async (m) => ({
+        mod: m,
+        detector: await m.getMediaPipeFaceLandmarker(),
+      })),
+    ])
+      .then(([stream, mp]) => {
+        if (!mounted || !stream) {
+          stream?.getTracks().forEach((t) => t.stop());
           return;
         }
         streamRef.current = stream;
@@ -459,85 +464,77 @@ export function LiveOvalSelfieScannerModal({
           videoRef.current.srcObject = stream;
         }
 
-        // AADHAAR / NIC STYLE 3-STATE LIVENESS & BLINK LOOP:
-        // 1. Circle stays RED with exact directional guidance until full face is centered & straight.
-        // 2. Circle turns GREEN -> tracks personal open-eye EAR baseline -> prompts "Perfect! Now BLINK your eyes".
-        // 3. Detects blink (eyes CLOSED) -> waits for eyes to REOPEN -> captures crisp EYES-OPEN selfie!
-        // 4. If face leaves the circle at any moment -> immediately turns RED and resets blink state.
+        if (!mp.detector) {
+          setCameraError("Unable to initialize live face scanner. Please refresh and try again.");
+          return;
+        }
+
+        mp.mod.resetMediaPipeVideoClock();
+        setGuidePrompt("Position your face inside the circle");
+
+        // 60 FPS GOOGLE MEDIAPIPE FACELANDMARKER + OFFICIAL BLENDSHAPE BLINK MACHINE:
+        // 1. RED circle + exact directional prompt until face is centered & straight inside circle.
+        // 2. GREEN circle -> waits for open eyes -> prompts "Perfect! Now BLINK your eyes".
+        // 3. Detects blink (blinkScore >= 0.42) -> waits for eyes to reopen (blinkScore <= 0.24) -> captures EYES-OPEN frame!
+        // 4. Immediately turns RED & resets if face moves out of circle.
         let blinkStage: "WAIT_OPEN" | "READY_FOR_BLINK" | "WAIT_REOPEN" = "WAIT_OPEN";
-        let openEarBaseline = 0;
-        let openSamples = 0;
         let blinkDetectedAt = 0;
-        let processing = false;
+        let lastAligned = false;
+        let lastPrompt = "";
 
-        checkIntervalRef.current = setInterval(async () => {
-          if (!mounted || autoCapturedRef.current || verifying || !videoRef.current || processing) return;
-          const video = videoRef.current;
-          if (video.readyState < 2) return;
-
-          processing = true;
-          try {
-            const { detectFaceAndBlinkInVideo } = await import("@/lib/faceDetectionClient");
-            const res = await detectFaceAndBlinkInVideo(video);
-            if (!mounted || autoCapturedRef.current) return;
-
-            if (!res.aligned) {
-              // Face outside circle / wrong distance / turned away -> immediately RED & reset!
-              blinkStage = "WAIT_OPEN";
-              openEarBaseline = 0;
-              openSamples = 0;
-              setFaceInsideOval(false);
-              setGuidePrompt(res.prompt || "Align your face inside the circle");
-              return;
-            }
-
-            // Face is properly aligned inside the circle -> GREEN!
-            setFaceInsideOval(true);
-            const ear = res.avgEar;
-
-            if (blinkStage === "WAIT_OPEN") {
-              if (ear >= 0.20) {
-                openSamples += 1;
-                openEarBaseline = openEarBaseline === 0 ? ear : openEarBaseline * 0.65 + ear * 0.35;
-                if (openSamples >= 2) {
-                  blinkStage = "READY_FOR_BLINK";
-                  setGuidePrompt("Perfect! Now BLINK your eyes");
-                } else {
-                  setGuidePrompt("Hold still inside the circle...");
-                }
-              } else {
-                setGuidePrompt("Open your eyes and look straight");
-              }
-            } else if (blinkStage === "READY_FOR_BLINK") {
-              // Smoothly adapt open-eye baseline while eyes remain open
-              const blinkThreshold = Math.min(openEarBaseline * 0.80, Math.max(0.245, openEarBaseline - 0.045));
-              if (ear <= blinkThreshold) {
-                // Blink CLOSED detected! Wait for eyes to reopen so captured selfie has OPEN eyes!
-                blinkStage = "WAIT_REOPEN";
-                blinkDetectedAt = Date.now();
-                setGuidePrompt("Blink detected! Hold still...");
-              } else {
-                if (ear > openEarBaseline * 0.90) {
-                  openEarBaseline = openEarBaseline * 0.85 + ear * 0.15;
-                }
-                setGuidePrompt("Perfect! Now BLINK your eyes");
-              }
-            } else if (blinkStage === "WAIT_REOPEN") {
-              const reopenThreshold = Math.max(openEarBaseline * 0.86, 0.23);
-              const elapsed = Date.now() - blinkDetectedAt;
-              if (ear >= reopenThreshold || elapsed >= 550) {
-                // Eyes are now OPEN again after blink -> capture crisp eyes-open frame!
-                autoCapturedRef.current = true;
-                setGuidePrompt("Verified! Capturing...");
-                if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
-                captureFrame();
-              }
-            }
-          } catch (_) {
-          } finally {
-            processing = false;
+        const setGuide = (aligned: boolean, prompt: string) => {
+          if (lastAligned !== aligned) {
+            lastAligned = aligned;
+            setFaceInsideOval(aligned);
           }
-        }, 90);
+          if (lastPrompt !== prompt) {
+            lastPrompt = prompt;
+            setGuidePrompt(prompt);
+          }
+        };
+
+        const tick = () => {
+          if (!mounted || autoCapturedRef.current) return;
+          if (!verifying && videoRef.current && mp.detector) {
+            try {
+              const frame = mp.mod.analyzeMediaPipeVideoFrame(videoRef.current, mp.detector);
+              if (frame) {
+                if (!frame.aligned) {
+                  blinkStage = "WAIT_OPEN";
+                  setGuide(false, frame.prompt);
+                } else {
+                  const b = frame.blinkScore;
+                  if (blinkStage === "WAIT_OPEN") {
+                    if (b <= 0.28) {
+                      blinkStage = "READY_FOR_BLINK";
+                      setGuide(true, "Perfect! Now BLINK your eyes");
+                    } else {
+                      setGuide(true, "Open your eyes and look straight");
+                    }
+                  } else if (blinkStage === "READY_FOR_BLINK") {
+                    if (b >= 0.40) {
+                      blinkStage = "WAIT_REOPEN";
+                      blinkDetectedAt = performance.now();
+                      setGuide(true, "Blink detected! Hold still...");
+                    } else {
+                      setGuide(true, "Perfect! Now BLINK your eyes");
+                    }
+                  } else if (blinkStage === "WAIT_REOPEN") {
+                    if (b <= 0.24 || performance.now() - blinkDetectedAt >= 500) {
+                      autoCapturedRef.current = true;
+                      setGuide(true, "Verified! Capturing...");
+                      captureFrame();
+                      return;
+                    }
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+          checkIntervalRef.current = requestAnimationFrame(tick);
+        };
+
+        checkIntervalRef.current = requestAnimationFrame(tick);
       })
       .catch(() => {
         if (mounted) {
@@ -550,7 +547,7 @@ export function LiveOvalSelfieScannerModal({
     return () => {
       mounted = false;
       if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current);
+        cancelAnimationFrame(checkIntervalRef.current);
         checkIntervalRef.current = null;
       }
       if (streamRef.current) {
