@@ -406,12 +406,18 @@ export function LiveOvalSelfieScannerModal({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Un-mirror captured selfie
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    // Un-mirror & compress captured selfie (~45 KB crisp JPEG for instant verification)
+    const maxW = 640;
+    const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+    canvas.width = Math.round((video.videoWidth || 640) * scale);
+    canvas.height = Math.round((video.videoHeight || 800) * scale);
+    const ctx2 = canvas.getContext("2d");
+    if (!ctx2) return;
+    ctx2.translate(canvas.width, 0);
+    ctx2.scale(-1, 1);
+    ctx2.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
     onCaptureSelfie(dataUrl);
   }, [onCaptureSelfie]);
 
@@ -472,25 +478,24 @@ export function LiveOvalSelfieScannerModal({
             if (res.hasFace) {
               setFaceInsideOval(true);
 
-              // If eyes are open (EAR >= 0.23)
               if (!res.isBlinking) {
                 hasSeenOpenEyes = true;
-                setGuidePrompt("Blink your eyes now 😉");
+                setGuidePrompt("Great! Now BLINK your eyes");
               } else if (hasSeenOpenEyes && res.isBlinking) {
                 // Blink detected! Live Human verified!
                 autoCapturedRef.current = true;
-                setGuidePrompt("Blink verified! Scanning face...");
+                setGuidePrompt("Blink verified! Matching your photos...");
                 if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
                 
                 // Capture immediately upon opening eyes
                 setTimeout(() => {
                   if (mounted) captureFrame();
-                }, 200);
+                }, 220);
               }
             } else {
               hasSeenOpenEyes = false;
               setFaceInsideOval(false);
-              setGuidePrompt("Position your face in the outline");
+              setGuidePrompt("Align your face inside the oval");
             }
           } catch (_) {}
         }, 200);

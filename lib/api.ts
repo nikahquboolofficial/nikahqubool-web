@@ -1644,25 +1644,36 @@ export const uploadGovtDocumentApi = async (fileOrFormData: File | FormData, tok
   }
 };
 
-// 🔒 Protected: Verify Selfie Face Match API
-export const verifySelfieFaceMatchApi = async (selfieBase64: string, token: string | null | undefined) => {
-  if (!token) return { success: false, message: "Unauthorized access." };
+// 🔒 Protected: Verify Selfie Face Match API (InsightFace ArcFace buffalo_l)
+export const verifySelfieFaceMatchApi = async (
+  selfieBase64: string,
+  token: string | null | undefined,
+  targetPhotosBase64?: string[]
+) => {
+  if (!token) return { success: false, message: "Unauthorized access.", errorCode: "UNAUTHORIZED", failedIndex: 0 };
   try {
     const res = await fetch(`${API_BASE_URL}/User/verify-selfie-match`, {
       method: "POST",
-      headers: { 
+      headers: {
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ selfieBase64 })
+      body: JSON.stringify({
+        selfieBase64,
+        ...(targetPhotosBase64 && targetPhotosBase64.length > 0 ? { targetPhotosBase64 } : {})
+      })
     });
     const data = await res.json();
-    return { 
-      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true || data.Success === true), 
-      message: data.message || data.Message || "Selfie face match verified successfully!" 
+    const inner = data.data || data.Data || {};
+    return {
+      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true || data.Success === true),
+      message: data.message || data.Message || "Face verified successfully.",
+      errorCode: String(inner.errorCode || data.errorCode || "OK"),
+      failedIndex: Number(inner.failedIndex || 0),
+      photoUrl: String(data.photoUrl || data.PhotoUrl || "")
     };
-  } catch (e) {
-    return { success: false, message: "Failed to process selfie verification." };
+  } catch {
+    return { success: false, message: "Verification failed. Please try again.", errorCode: "NETWORK_ERROR", failedIndex: 0 };
   }
 };
 
