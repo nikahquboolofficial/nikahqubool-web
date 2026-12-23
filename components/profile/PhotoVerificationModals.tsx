@@ -459,46 +459,85 @@ export function LiveOvalSelfieScannerModal({
           videoRef.current.srcObject = stream;
         }
 
-        // LIVENESS & BLINK DETECTION LOOP:
-        // 1. Oval turns GREEN when face is positioned
-        // 2. Instructs user: "Blink your eyes now 😉"
-        // 3. Auto-captures as soon as the blink is detected!
-        // This guarantees 100% real human presence and blocks all fake photo / screen attacks!
-        let hasSeenOpenEyes = false;
+        // AADHAAR / NIC STYLE 3-STATE LIVENESS & BLINK LOOP:
+        // 1. Circle stays RED with exact directional guidance until full face is centered & straight.
+        // 2. Circle turns GREEN -> tracks personal open-eye EAR baseline -> prompts "Perfect! Now BLINK your eyes".
+        // 3. Detects blink (eyes CLOSED) -> waits for eyes to REOPEN -> captures crisp EYES-OPEN selfie!
+        // 4. If face leaves the circle at any moment -> immediately turns RED and resets blink state.
+        let blinkStage: "WAIT_OPEN" | "READY_FOR_BLINK" | "WAIT_REOPEN" = "WAIT_OPEN";
+        let openEarBaseline = 0;
+        let openSamples = 0;
+        let blinkDetectedAt = 0;
+        let processing = false;
 
         checkIntervalRef.current = setInterval(async () => {
-          if (!mounted || autoCapturedRef.current || verifying || !videoRef.current) return;
+          if (!mounted || autoCapturedRef.current || verifying || !videoRef.current || processing) return;
           const video = videoRef.current;
           if (video.readyState < 2) return;
 
+          processing = true;
           try {
             const { detectFaceAndBlinkInVideo } = await import("@/lib/faceDetectionClient");
             const res = await detectFaceAndBlinkInVideo(video);
+            if (!mounted || autoCapturedRef.current) return;
 
-            if (res.hasFace) {
-              setFaceInsideOval(true);
-
-              if (!res.isBlinking) {
-                hasSeenOpenEyes = true;
-                setGuidePrompt("Great! Now BLINK your eyes");
-              } else if (hasSeenOpenEyes && res.isBlinking) {
-                // Blink detected! Live Human verified!
-                autoCapturedRef.current = true;
-                setGuidePrompt("Blink verified! Matching your photos...");
-                if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
-                
-                // Capture immediately upon opening eyes
-                setTimeout(() => {
-                  if (mounted) captureFrame();
-                }, 220);
-              }
-            } else {
-              hasSeenOpenEyes = false;
+            if (!res.aligned) {
+              // Face outside circle / wrong distance / turned away -> immediately RED & reset!
+              blinkStage = "WAIT_OPEN";
+              openEarBaseline = 0;
+              openSamples = 0;
               setFaceInsideOval(false);
-              setGuidePrompt("Align your face inside the circle");
+              setGuidePrompt(res.prompt || "Align your face inside the circle");
+              return;
             }
-          } catch (_) {}
-        }, 200);
+
+            // Face is properly aligned inside the circle -> GREEN!
+            setFaceInsideOval(true);
+            const ear = res.avgEar;
+
+            if (blinkStage === "WAIT_OPEN") {
+              if (ear >= 0.20) {
+                openSamples += 1;
+                openEarBaseline = openEarBaseline === 0 ? ear : openEarBaseline * 0.65 + ear * 0.35;
+                if (openSamples >= 2) {
+                  blinkStage = "READY_FOR_BLINK";
+                  setGuidePrompt("Perfect! Now BLINK your eyes");
+                } else {
+                  setGuidePrompt("Hold still inside the circle...");
+                }
+              } else {
+                setGuidePrompt("Open your eyes and look straight");
+              }
+            } else if (blinkStage === "READY_FOR_BLINK") {
+              // Smoothly adapt open-eye baseline while eyes remain open
+              const blinkThreshold = Math.min(openEarBaseline * 0.80, Math.max(0.245, openEarBaseline - 0.045));
+              if (ear <= blinkThreshold) {
+                // Blink CLOSED detected! Wait for eyes to reopen so captured selfie has OPEN eyes!
+                blinkStage = "WAIT_REOPEN";
+                blinkDetectedAt = Date.now();
+                setGuidePrompt("Blink detected! Hold still...");
+              } else {
+                if (ear > openEarBaseline * 0.90) {
+                  openEarBaseline = openEarBaseline * 0.85 + ear * 0.15;
+                }
+                setGuidePrompt("Perfect! Now BLINK your eyes");
+              }
+            } else if (blinkStage === "WAIT_REOPEN") {
+              const reopenThreshold = Math.max(openEarBaseline * 0.86, 0.23);
+              const elapsed = Date.now() - blinkDetectedAt;
+              if (ear >= reopenThreshold || elapsed >= 550) {
+                // Eyes are now OPEN again after blink -> capture crisp eyes-open frame!
+                autoCapturedRef.current = true;
+                setGuidePrompt("Verified! Capturing...");
+                if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
+                captureFrame();
+              }
+            }
+          } catch (_) {
+          } finally {
+            processing = false;
+          }
+        }, 90);
       })
       .catch(() => {
         if (mounted) {

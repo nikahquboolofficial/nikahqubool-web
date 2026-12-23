@@ -272,31 +272,153 @@ export function compareFaceDescriptors(
   return { isMatch, distance, similarity };
 }
 
-export async function detectFaceAndBlinkInVideo(video: HTMLVideoElement): Promise<{ hasFace: boolean; isBlinking: boolean }> {
+let liveModelsLoaded = false;
+let liveLoadPromise: Promise<boolean> | null = null;
+
+export async function loadLiveSelfieModels(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (liveModelsLoaded && faceapi) return true;
+  if (liveLoadPromise) return liveLoadPromise;
+
+  liveLoadPromise = (async () => {
+    try {
+      if (!faceapi) {
+        faceapi = await import("@vladmandic/face-api");
+      }
+      const MODEL_URL = "/models";
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+      ]);
+      liveModelsLoaded = true;
+      return true;
+    } catch {
+      try {
+        if (!faceapi) {
+          faceapi = await import("@vladmandic/face-api");
+        }
+        const CDN_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/";
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(CDN_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(CDN_URL),
+        ]);
+        liveModelsLoaded = true;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  })();
+
+  return liveLoadPromise;
+}
+
+export interface LiveSelfieFrameResult {
+  hasFace: boolean;
+  aligned: boolean;
+  prompt: string;
+  avgEar: number;
+  modelsReady: boolean;
+}
+
+export async function detectFaceAndBlinkInVideo(video: HTMLVideoElement): Promise<LiveSelfieFrameResult> {
   try {
-    const loaded = await loadFaceApiModels();
-    if (!loaded) return { hasFace: true, isBlinking: false };
+    const loaded = await loadLiveSelfieModels();
+    if (!loaded || !faceapi) {
+      return {
+        hasFace: false,
+        aligned: false,
+        prompt: "Loading face scanner...",
+        avgEar: 0.3,
+        modelsReady: false,
+      };
+    }
 
-    const win = window as any;
-    const faceapi = win.faceapi;
-    if (!faceapi) return { hasFace: true, isBlinking: false };
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    if (vw < 10 || vh < 10) {
+      return { hasFace: false, aligned: false, prompt: "Starting camera...", avgEar: 0.3, modelsReady: true };
+    }
 
-    const detection = await faceapi
-      .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+    const detections = await faceapi
+      .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.42 }))
       .withFaceLandmarks();
 
-    if (!detection) {
-      return { hasFace: false, isBlinking: false };
+    if (!detections || detections.length === 0) {
+      return {
+        hasFace: false,
+        aligned: false,
+        prompt: "Position your face inside the circle",
+        avgEar: 0.3,
+        modelsReady: true,
+      };
     }
 
-    const landmarks = detection.landmarks;
+    if (detections.length > 1) {
+      return {
+        hasFace: true,
+        aligned: false,
+        prompt: "Only one person should be in the circle",
+        avgEar: 0.3,
+        modelsReady: true,
+      };
+    }
+
+    const det = detections[0];
+    const box = det.detection.box;
+    const minDim = Math.min(vw, vh);
+
+    // Normalize relative to the center square that maps into the round circle (object-cover)
+    const cropX = (vw - minDim) / 2;
+    const cropY = (vh - minDim) / 2;
+    const faceCenterX = (box.x + box.width / 2 - cropX) / minDim;
+    const faceCenterY = (box.y + box.height / 2 - cropY) / minDim;
+    const faceWidthRatio = box.width / minDim;
+
+    // 1. Distance checks
+    if (faceWidthRatio < 0.26) {
+      return { hasFace: true, aligned: false, prompt: "Move closer to the camera", avgEar: 0.3, modelsReady: true };
+    }
+    if (faceWidthRatio > 0.78) {
+      return { hasFace: true, aligned: false, prompt: "Move slightly back", avgEar: 0.3, modelsReady: true };
+    }
+
+    // 2. Centering checks (video is horizontally mirrored via scale-x-[-1])
+    if (faceCenterX < 0.32) {
+      return { hasFace: true, aligned: false, prompt: "Move your face slightly left", avgEar: 0.3, modelsReady: true };
+    }
+    if (faceCenterX > 0.68) {
+      return { hasFace: true, aligned: false, prompt: "Move your face slightly right", avgEar: 0.3, modelsReady: true };
+    }
+    if (faceCenterY < 0.28) {
+      return { hasFace: true, aligned: false, prompt: "Move your face slightly down", avgEar: 0.3, modelsReady: true };
+    }
+    if (faceCenterY > 0.72) {
+      return { hasFace: true, aligned: false, prompt: "Move your face slightly up", avgEar: 0.3, modelsReady: true };
+    }
+
+    const landmarks = det.landmarks;
     const leftEye = landmarks.getLeftEye();
     const rightEye = landmarks.getRightEye();
+    const nose = landmarks.getNose();
 
     if (!leftEye || !rightEye || leftEye.length < 6 || rightEye.length < 6) {
-      return { hasFace: true, isBlinking: false };
+      return { hasFace: true, aligned: false, prompt: "Look straight at the camera", avgEar: 0.3, modelsReady: true };
     }
 
+    // 3. Straight-face (yaw) check using eye midpoint vs nose bridge
+    if (nose && nose.length >= 4) {
+      const leftEyeX = (leftEye[0].x + leftEye[3].x) / 2;
+      const rightEyeX = (rightEye[0].x + rightEye[3].x) / 2;
+      const eyeMidX = (leftEyeX + rightEyeX) / 2;
+      const eyeSpan = Math.max(1, Math.abs(rightEyeX - leftEyeX));
+      const noseOffsetRatio = Math.abs(nose[3].x - eyeMidX) / eyeSpan;
+      if (noseOffsetRatio > 0.32) {
+        return { hasFace: true, aligned: false, prompt: "Look straight at the camera", avgEar: 0.3, modelsReady: true };
+      }
+    }
+
+    // 4. Compute Eye Aspect Ratio (EAR) for accurate adaptive blink detection
     const ear = (eye: any[]) => {
       const d1 = Math.hypot(eye[1].x - eye[5].x, eye[1].y - eye[5].y);
       const d2 = Math.hypot(eye[2].x - eye[4].x, eye[2].y - eye[4].y);
@@ -305,10 +427,21 @@ export async function detectFaceAndBlinkInVideo(video: HTMLVideoElement): Promis
     };
 
     const avgEar = (ear(leftEye) + ear(rightEye)) / 2.0;
-    const isBlinking = avgEar < 0.22;
 
-    return { hasFace: true, isBlinking };
+    return {
+      hasFace: true,
+      aligned: true,
+      prompt: "Perfect! Now BLINK your eyes",
+      avgEar,
+      modelsReady: true,
+    };
   } catch {
-    return { hasFace: true, isBlinking: false };
+    return {
+      hasFace: false,
+      aligned: false,
+      prompt: "Position your face inside the circle",
+      avgEar: 0.3,
+      modelsReady: false,
+    };
   }
 }
