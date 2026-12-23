@@ -72,25 +72,15 @@ export const setAuthCookies = (result: any) => {
 
   const isSecure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
 
-  // 🛡️ Completely wipe all old conflicting session, profile & user cache to ensure 100% clean account switch
+  // 🛡️ Completely wipe 100% of previous user's localStorage & sessionStorage on EVERY login / account switch
   if (typeof window !== "undefined") {
     try {
-      const keysToPurge = [
-        "user_token",
-        "user_details",
-        "user_session",
-        "is_profile_completed",
-        "cached_profile_details",
-        "active_subscription",
-        "cached_chat_inbox",
-        "viewing_profile_target",
-        "daily_profile_views_tracker",
-        "unlocked_contact_profiles",
-        "cache_profile_options",
-        "read_notifications"
-      ];
-      keysToPurge.forEach((k) => localStorage.removeItem(k));
+      const savedRedirect = sessionStorage.getItem("auth_redirect_target");
+      localStorage.clear();
       sessionStorage.clear();
+      if (savedRedirect && savedRedirect.startsWith("/") && !savedRedirect.startsWith("//")) {
+        sessionStorage.setItem("auth_redirect_target", savedRedirect);
+      }
     } catch (e) {}
   }
 
@@ -118,22 +108,12 @@ export const clearAuthCookies = () => {
 
   if (typeof window !== "undefined") {
     try {
-      const keysToPurge = [
-        "user_token",
-        "user_details",
-        "user_session",
-        "is_profile_completed",
-        "cached_profile_details",
-        "active_subscription",
-        "cached_chat_inbox",
-        "viewing_profile_target",
-        "daily_profile_views_tracker",
-        "unlocked_contact_profiles",
-        "cache_profile_options",
-        "read_notifications"
-      ];
-      keysToPurge.forEach((k) => localStorage.removeItem(k));
+      const logoutReason = sessionStorage.getItem("nq_logout_reason");
+      localStorage.clear();
       sessionStorage.clear();
+      if (logoutReason) {
+        sessionStorage.setItem("nq_logout_reason", logoutReason);
+      }
     } catch (e) {}
   }
 };
