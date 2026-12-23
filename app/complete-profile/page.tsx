@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
-import { fetchMasterDataApi, fetchMasterBundleApi, getCachedMasterOptions, fetchStatesByCountryApi, fetchCitiesApi, updateProfileApi, uploadGalleryPhotoApi, fetchProfileDetailsApi, checkEmailAvailabilityApi, handleSilentSessionExpiry, MasterOption } from '@/lib/api';
+import { fetchMasterDataApi, fetchMasterBundleApi, getCachedMasterOptions, fetchStatesByCountryApi, fetchCitiesApi, updateProfileApi, uploadGalleryPhotoApi, fetchProfileDetailsApi, checkEmailAvailabilityApi, verifySelfieFaceMatchApi, handleSilentSessionExpiry, MasterOption } from '@/lib/api';
 import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
 import { generateHeightLabels, MIN_MALE_AGE, MIN_FEMALE_AGE } from '@/lib/utils/ageHeightRules';
 import { getAuthToken, syncUserProfilePhoto } from '@/lib/auth';
@@ -19,6 +19,7 @@ import {
   fileToDataUrl,
   PhotoGuidelinesModal,
   PhotoRejectedModal,
+  LiveOvalSelfieScannerModal,
 } from '@/components/profile/PhotoVerificationModals';
 import {
   clientValidateSingleFace,
@@ -786,16 +787,75 @@ export default function CompleteProfilePage() {
     }
   };
 
-  // Final Profile Submit (Direct Save - Photo is 100% Optional)
+  const [selfieScannerOpen, setSelfieScannerOpen] = useState(false);
+  const [selfieVerifying, setSelfieVerifying] = useState(false);
+  const [selfieVerified, setSelfieVerified] = useState(false);
+
+  // Final Profile Submit: If 1..4 photos selected and selfie not yet verified, open Aadhaar-style Blink Selfie first!
   const handleFinalSubmit = async () => {
-    if (loading || validatingSlotIndex !== null) return;
+    if (loading || validatingSlotIndex !== null || selfieVerifying) return;
     if (!legalDeclared) {
       toast.error("Please confirm the legal declaration & Terms before completing your profile.", { id: 'nq-toast' });
       return;
     }
     setPrivacySheetOpen(false);
     setGuidelinesOpen(false);
+
+    const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
+    if (selectedPhotos.length > 0 && !selfieVerified) {
+      setSelfieScannerOpen(true);
+      return;
+    }
+
     await executeFinalProfileSave();
+  };
+
+  const handleSelfieCapturedForCompleteProfile = async (selfieDataUrl: string) => {
+    const token = getAuthToken();
+    if (!token) {
+      setSelfieScannerOpen(false);
+      handleSilentSessionExpiry();
+      return;
+    }
+
+    const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
+    if (selectedPhotos.length === 0) {
+      setSelfieScannerOpen(false);
+      await executeFinalProfileSave();
+      return;
+    }
+
+    setSelfieVerifying(true);
+    try {
+      const res = await verifySelfieFaceMatchApi(
+        selfieDataUrl,
+        token,
+        selectedPhotos.map((p) => p.dataUrl)
+      );
+      setSelfieVerifying(false);
+      setSelfieScannerOpen(false);
+
+      if (!res.success) {
+        const failedIdx = res.failedIndex && res.failedIndex > 0 ? res.failedIndex - 1 : 0;
+        const failedPhoto = selectedPhotos[failedIdx] || selectedPhotos[0];
+        setRejectedModal({
+          open: true,
+          previewUrl: failedPhoto?.previewUrl || '',
+          errorCode: res.errorCode || 'FACE_MISMATCH',
+          message: res.message || "Photo doesn't match your selfie. Please upload your own photo.",
+          slotIndex: failedIdx,
+        });
+        return;
+      }
+
+      setSelfieVerified(true);
+      toast.success("Face verified successfully!", { id: 'nq-toast' });
+      await executeFinalProfileSave();
+    } catch {
+      setSelfieVerifying(false);
+      setSelfieScannerOpen(false);
+      toast.error("Verification failed. Please try again.", { id: 'nq-toast' });
+    }
   };
 
   const executeFinalProfileSave = async () => {
@@ -2340,6 +2400,14 @@ export default function CompleteProfilePage() {
       <PhotoGuidelinesModal
         open={guidelinesOpen}
         onClose={() => setGuidelinesOpen(false)}
+      />
+
+      <LiveOvalSelfieScannerModal
+        open={selfieScannerOpen}
+        verifying={selfieVerifying}
+        statusText="Matching live selfie with your photos..."
+        onCaptureSelfie={handleSelfieCapturedForCompleteProfile}
+        onClose={() => !selfieVerifying && setSelfieScannerOpen(false)}
       />
 
       <PhotoRejectedModal

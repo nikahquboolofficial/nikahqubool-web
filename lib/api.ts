@@ -1429,7 +1429,8 @@ export const uploadGalleryPhotoApi = async (formDataPayload: FormData, token: st
       photoId: data.photoId || data.PhotoId || data.data?.photoId,
       photoUrl: data.photoUrl || data.PhotoUrl || data.data?.photoUrl,
       isMain: data.isMain || data.IsMain || data.data?.isMain,
-      data: data.data || data
+      errorCode: data.data?.errorCode || data.Data?.errorCode || data.errorCode || "",
+      data: data.data || data.Data || data
     };
   } catch (e) {
     return { success: false, message: "Upload failed. Connection error." };

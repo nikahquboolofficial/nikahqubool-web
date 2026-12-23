@@ -25,6 +25,7 @@ import {
   deleteGalleryPhotoApi,
   updatePhotoPrivacyApi,
   fetchMasterDataApi,
+  verifySelfieFaceMatchApi,
   MasterOption,
 } from '@/lib/api';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
@@ -33,6 +34,7 @@ import { broadcastProfilePhotoUpdated } from '@/lib/liveSync';
 import {
   fileToDataUrl,
   PhotoGuidelinesModal,
+  LiveOvalSelfieScannerModal,
   PhotoRejectedModal,
 } from '@/components/profile/PhotoVerificationModals';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
@@ -387,13 +389,87 @@ export default function GalleryManagementPage() {
           isReplaceMode ? selectedIndex : photos.length
         );
       } else {
+        const errCode = String(res?.data?.errorCode || res?.errorCode || '').toUpperCase();
         const errMsg = res.message || 'Failed to upload photo.';
+        if (errCode === 'SELFIE_REQUIRED' || errMsg.toLowerCase().includes('selfie verification')) {
+          const dataUrl = await fileToDataUrl(file);
+          setPendingGallerySelfieUpload({
+            file,
+            dataUrl,
+            previewUrl: URL.createObjectURL(file),
+            replacePhotoId,
+            isMainReplace,
+            slotIdx,
+            isReplaceMode,
+          });
+          setGallerySelfieOpen(true);
+          return;
+        }
+        if (errCode === 'FACE_MISMATCH' || errCode === 'NO_FACE' || errCode === 'MULTIPLE_FACES') {
+          setRejectedModal({
+            open: true,
+            previewUrl: URL.createObjectURL(file),
+            errorCode: errCode,
+            message: errMsg,
+          });
+          return;
+        }
         showStatus(errMsg, 'error');
         toast.error(errMsg, { id: 'nq-toast' });
       }
     } finally {
       setUploadingSlot(null);
       setReplacingActive(false);
+    }
+  };
+
+  const [gallerySelfieOpen, setGallerySelfieOpen] = useState(false);
+  const [gallerySelfieVerifying, setGallerySelfieVerifying] = useState(false);
+  const [pendingGallerySelfieUpload, setPendingGallerySelfieUpload] = useState<{
+    file: File;
+    dataUrl: string;
+    previewUrl: string;
+    replacePhotoId: number | null;
+    isMainReplace: boolean;
+    slotIdx: number;
+    isReplaceMode: boolean;
+  } | null>(null);
+
+  const handleGallerySelfieCaptured = async (selfieDataUrl: string) => {
+    const pending = pendingGallerySelfieUpload;
+    const token = getToken();
+    if (!pending || !token) {
+      setGallerySelfieOpen(false);
+      return;
+    }
+    setGallerySelfieVerifying(true);
+    try {
+      const verifyRes = await verifySelfieFaceMatchApi(selfieDataUrl, token, [pending.dataUrl]);
+      setGallerySelfieVerifying(false);
+      setGallerySelfieOpen(false);
+      if (!verifyRes.success) {
+        setRejectedModal({
+          open: true,
+          previewUrl: pending.previewUrl,
+          errorCode: verifyRes.errorCode || 'FACE_MISMATCH',
+          message: verifyRes.message || "Photo doesn't match your selfie. Please upload your own photo.",
+        });
+        setPendingGallerySelfieUpload(null);
+        return;
+      }
+      toast.success('Selfie verified! Uploading your photo...', { id: 'nq-toast' });
+      setPendingGallerySelfieUpload(null);
+      await executeGalleryUpload(
+        pending.file,
+        pending.replacePhotoId,
+        pending.isMainReplace,
+        pending.slotIdx,
+        pending.isReplaceMode
+      );
+    } catch {
+      setGallerySelfieVerifying(false);
+      setGallerySelfieOpen(false);
+      toast.error('Verification failed. Please try again.', { id: 'nq-toast' });
     }
   };
 
@@ -1108,6 +1184,14 @@ export default function GalleryManagementPage() {
 
       {/* AI PHOTO GUIDELINES & REJECTION MODALS */}
       <PhotoGuidelinesModal open={guidelinesOpen} onClose={() => setGuidelinesOpen(false)} />
+
+      <LiveOvalSelfieScannerModal
+        open={gallerySelfieOpen}
+        verifying={gallerySelfieVerifying}
+        statusText="Matching live selfie with your photo..."
+        onCaptureSelfie={handleGallerySelfieCaptured}
+        onClose={() => !gallerySelfieVerifying && setGallerySelfieOpen(false)}
+      />
 
       <PhotoRejectedModal
         open={rejectedModal.open}
