@@ -791,23 +791,72 @@ export default function CompleteProfilePage() {
   const [selfieVerifying, setSelfieVerifying] = useState(false);
   const [selfieVerified, setSelfieVerified] = useState(false);
 
-  // Final Profile Submit: If 1..4 photos selected and selfie not yet verified, open Aadhaar-style Blink Selfie first!
+  // Final Profile Submit:
+  // 1. Selfie is ALWAYS captured once during Complete Profile (whether 0 or 1..4 photos uploaded).
+  // 2. Selfie is saved immediately even if a photo mismatches, so user never has to retake selfie.
+  // 3. On subsequent Submit (after replacing/removing photos), every remaining photo is matched against saved Master Vector;
+  //    if all photos are removed (0 left), profile submits cleanly without photos!
   const handleFinalSubmit = async () => {
     if (loading || validatingSlotIndex !== null || selfieVerifying) return;
     if (!legalDeclared) {
       toast.error("Please confirm the legal declaration & Terms before completing your profile.", { id: 'nq-toast' });
       return;
     }
+    const token = getAuthToken();
+    if (!token) {
+      handleSilentSessionExpiry();
+      return;
+    }
+
     setPrivacySheetOpen(false);
     setGuidelinesOpen(false);
 
-    const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
-    if (selectedPhotos.length > 0 && !selfieVerified) {
+    // Check if this account already has a saved Master Selfie
+    let isVerified = selfieVerified;
+    if (!isVerified) {
+      const { getFaceStatusApi } = await import("@/lib/api");
+      isVerified = await getFaceStatusApi(token);
+      if (isVerified) setSelfieVerified(true);
+    }
+
+    // First-time user: ALWAYS open clean white Live Blink Selfie screen (even with 0 photos!)
+    if (!isVerified) {
       setSelfieScannerOpen(true);
       return;
     }
 
-    await executeFinalProfileSave();
+    // Selfie already saved! If 0 photos remain, submit cleanly without photos.
+    const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
+    if (selectedPhotos.length === 0) {
+      await executeFinalProfileSave();
+      return;
+    }
+
+    // Selfie already saved + 1..4 photos present: verify every photo against saved Master Vector
+    setSelfieVerifying(true);
+    setSubmitStatus("Verifying photos against your saved selfie...");
+    try {
+      const { validatePhotoAgainstMasterApi } = await import("@/lib/api");
+      for (let i = 0; i < selectedPhotos.length; i++) {
+        const res = await validatePhotoAgainstMasterApi(selectedPhotos[i].file, token);
+        if (!res.success) {
+          setSelfieVerifying(false);
+          setRejectedModal({
+            open: true,
+            previewUrl: selectedPhotos[i].previewUrl,
+            errorCode: res.errorCode || 'FACE_MISMATCH',
+            message: res.message || `Photo #${i + 1} doesn't match your verified selfie. Please replace or remove it.`,
+            slotIndex: i,
+          });
+          return;
+        }
+      }
+      setSelfieVerifying(false);
+      await executeFinalProfileSave();
+    } catch {
+      setSelfieVerifying(false);
+      toast.error("Could not verify photos. Please try again.", { id: 'nq-toast' });
+    }
   };
 
   const handleSelfieCapturedForCompleteProfile = async (selfieDataUrl: string) => {
@@ -819,37 +868,41 @@ export default function CompleteProfilePage() {
     }
 
     const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
-    if (selectedPhotos.length === 0) {
-      setSelfieScannerOpen(false);
-      await executeFinalProfileSave();
-      return;
-    }
 
     setSelfieVerifying(true);
     try {
       const res = await verifySelfieFaceMatchApi(
         selfieDataUrl,
         token,
-        selectedPhotos.map((p) => p.dataUrl)
+        selectedPhotos.length > 0 ? selectedPhotos.map((p) => p.dataUrl) : undefined
       );
       setSelfieVerifying(false);
       setSelfieScannerOpen(false);
 
+      // Even if a photo mismatched, the live selfie is saved so camera never reopens!
+      if (res.selfieSaved) {
+        setSelfieVerified(true);
+      }
+
       if (!res.success) {
-        const failedIdx = res.failedIndex && res.failedIndex > 0 ? res.failedIndex - 1 : 0;
-        const failedPhoto = selectedPhotos[failedIdx] || selectedPhotos[0];
-        setRejectedModal({
-          open: true,
-          previewUrl: failedPhoto?.previewUrl || '',
-          errorCode: res.errorCode || 'FACE_MISMATCH',
-          message: res.message || "Photo doesn't match your selfie. Please upload your own photo.",
-          slotIndex: failedIdx,
-        });
+        if (selectedPhotos.length > 0) {
+          const failedIdx = res.failedIndex && res.failedIndex > 0 ? res.failedIndex - 1 : 0;
+          const failedPhoto = selectedPhotos[failedIdx] || selectedPhotos[0];
+          setRejectedModal({
+            open: true,
+            previewUrl: failedPhoto?.previewUrl || '',
+            errorCode: res.errorCode || 'FACE_MISMATCH',
+            message: res.message || "Photo doesn't match your verified selfie. Please replace or remove it.",
+            slotIndex: failedIdx,
+          });
+        } else {
+          toast.error(res.message || "Could not verify selfie. Please try again.", { id: 'nq-toast' });
+        }
         return;
       }
 
       setSelfieVerified(true);
-      toast.success("Face verified successfully!", { id: 'nq-toast' });
+      toast.success("Identity verified successfully!", { id: 'nq-toast' });
       await executeFinalProfileSave();
     } catch {
       setSelfieVerifying(false);

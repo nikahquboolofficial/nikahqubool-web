@@ -1671,10 +1671,47 @@ export const verifySelfieFaceMatchApi = async (
       message: data.message || data.Message || "Face verified successfully.",
       errorCode: String(inner.errorCode || data.errorCode || "OK"),
       failedIndex: Number(inner.failedIndex || 0),
+      selfieSaved: Boolean(inner.selfieSaved || inner.isFaceVerified || data.success === 1 || data.Success === 1),
       photoUrl: String(data.photoUrl || data.PhotoUrl || "")
     };
   } catch {
-    return { success: false, message: "Verification failed. Please try again.", errorCode: "NETWORK_ERROR", failedIndex: 0 };
+    return { success: false, message: "Verification failed. Please try again.", errorCode: "NETWORK_ERROR", failedIndex: 0, selfieSaved: false };
+  }
+};
+
+export const getFaceStatusApi = async (token: string | null | undefined): Promise<boolean> => {
+  if (!token) return false;
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/face-status`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data.isFaceVerified || data.IsFaceVerified);
+  } catch {
+    return false;
+  }
+};
+
+export const validatePhotoAgainstMasterApi = async (file: File, token: string | null | undefined) => {
+  if (!token) return { success: false, errorCode: "UNAUTHORIZED", message: "Unauthorized access." };
+  try {
+    const fd = new FormData();
+    fd.append("Photo", file);
+    const res = await fetch(`${API_BASE_URL}/User/validate-photo-face`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${token}` },
+      body: fd
+    });
+    const data = await res.json();
+    const inner = data.data || data.Data || {};
+    return {
+      success: Boolean(data.success === 1 || data.Success === 1 || data.success === true),
+      errorCode: String(inner.errorCode || data.errorCode || "OK"),
+      message: String(data.message || data.Message || "Photo verified.")
+    };
+  } catch {
+    return { success: false, errorCode: "NETWORK_ERROR", message: "Could not verify photo. Please try again." };
   }
 };
 

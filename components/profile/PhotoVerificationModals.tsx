@@ -524,93 +524,111 @@ export function LiveOvalSelfieScannerModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[130] bg-white sm:bg-slate-950/75 sm:backdrop-blur-sm flex items-center justify-center sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white w-full h-full sm:h-auto sm:max-w-md sm:rounded-3xl sm:shadow-2xl sm:border sm:border-slate-100 p-6 flex flex-col justify-between items-center relative">
-        {/* Top Bar */}
-        <div className="w-full flex items-center justify-between">
+    <div className="fixed inset-0 z-[130] bg-white overflow-y-auto animate-in fade-in duration-200">
+      <div className="min-h-screen w-full max-w-lg mx-auto px-5 py-6 sm:py-8 flex flex-col justify-between items-center">
+        {/* Clean White Header */}
+        <div className="w-full flex items-center justify-between pb-4 border-b border-slate-100">
           <button
             type="button"
             onClick={onClose}
             disabled={verifying}
-            className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-50"
+            className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200/80 text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer disabled:opacity-50 transition"
+            aria-label="Go back"
           >
             <X size={18} />
           </button>
-          <span className="text-xs font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-            <ShieldCheck size={14} className={faceInsideOval ? "text-emerald-500" : "text-[#E21E5B]"} /> Live Face Check
-          </span>
-          <div className="w-9" />
-        </div>
-
-        {/* Dynamic Status Pill (Green when aligned, Crimson when adjusting) */}
-        <div className="mt-3 mb-4">
-          <div className={`px-6 py-2.5 rounded-2xl text-white font-extrabold text-sm sm:text-base shadow-lg transition-all text-center ${
-            faceInsideOval
-              ? "bg-emerald-600 shadow-emerald-600/30 ring-4 ring-emerald-100 animate-pulse"
-              : "bg-[#C81E56] shadow-rose-600/25"
-          }`}>
-            {verifying
-              ? statusText || "Verifying identity & biometrics..."
-              : guidePrompt}
+          <div className="flex flex-col items-center">
+            <span className="text-[11px] font-extrabold text-[#E21E5B] uppercase tracking-[0.16em] flex items-center gap-1.5">
+              <ShieldCheck size={14} className={faceInsideOval ? "text-emerald-600" : "text-[#E21E5B]"} />
+              Identity Verification
+            </span>
+            <h2 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+              Quick Live Selfie Check
+            </h2>
           </div>
+          <div className="w-10" />
         </div>
 
-        {/* Muzz-Style Oval Camera Frame with Dynamic Green/Crimson Border */}
-        <div className="relative my-2 flex items-center justify-center">
-          <div className={`w-64 h-80 sm:w-68 sm:h-88 rounded-[999px] p-2.5 border-[4px] border-dashed transition-all duration-300 flex items-center justify-center ${
-            faceInsideOval ? "border-emerald-500 scale-[1.02]" : "border-[#C81E56]"
-          }`}>
-            <div className={`w-full h-full rounded-[999px] border-[3px] overflow-hidden bg-slate-900 relative shadow-inner transition-colors duration-300 ${
-              faceInsideOval ? "border-emerald-500" : "border-[#C81E56]"
+        {/* Center Verification Stage */}
+        <div className="w-full flex flex-col items-center my-auto py-5">
+          {/* Dynamic Status Pill */}
+          <div className="mb-5">
+            <div className={`px-6 py-2.5 rounded-full text-white font-bold text-sm shadow-md transition-all text-center ${
+              faceInsideOval
+                ? "bg-emerald-600 shadow-emerald-600/25 ring-4 ring-emerald-50"
+                : "bg-slate-900 shadow-slate-900/15"
             }`}>
-              {cameraError ? (
-                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white">
-                  <AlertCircle size={36} className="text-rose-400 mb-2" />
-                  <p className="text-xs font-semibold leading-relaxed">
-                    {cameraError}
-                  </p>
-                </div>
-              ) : (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover scale-x-[-1]"
-                />
-              )}
-
-              {/* Scanning Glow Ring when aligned */}
-              {faceInsideOval && !verifying && (
-                <div className="absolute inset-0 border-4 border-emerald-400 rounded-[999px] animate-ping opacity-30 pointer-events-none" />
-              )}
-
-              {verifying && (
-                <div className="absolute inset-0 bg-slate-950/65 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-4 text-center z-20">
-                  <RefreshCw size={36} className="animate-spin text-emerald-400 mb-3" />
-                  <p className="text-xs font-extrabold tracking-wide text-white">
-                    {statusText || "Matching live selfie with your photos..."}
-                  </p>
-                </div>
-              )}
+              {verifying
+                ? statusText || "Verifying your live selfie..."
+                : guidePrompt}
             </div>
           </div>
+
+          {/* Aadhaar-Style Crisp Oval Camera Frame on White Canvas */}
+          <div className="relative flex items-center justify-center">
+            <div className={`w-64 h-80 sm:w-72 sm:h-[360px] rounded-[999px] p-2.5 border-[3.5px] border-dashed transition-all duration-300 flex items-center justify-center bg-slate-50/70 ${
+              faceInsideOval ? "border-emerald-500 scale-[1.01] shadow-[0_0_40px_rgba(16,185,129,0.16)]" : "border-[#E21E5B]/75 shadow-[0_12px_36px_rgba(15,23,42,0.08)]"
+            }`}>
+              <div className={`w-full h-full rounded-[999px] border-[3px] overflow-hidden bg-slate-900 relative transition-colors duration-300 ${
+                faceInsideOval ? "border-emerald-500" : "border-white"
+              }`}>
+                {cameraError ? (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white bg-slate-900">
+                    <AlertCircle size={36} className="text-rose-400 mb-2" />
+                    <p className="text-xs font-semibold leading-relaxed">
+                      {cameraError}
+                    </p>
+                  </div>
+                ) : (
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover scale-x-[-1]"
+                  />
+                )}
+
+                {faceInsideOval && !verifying && (
+                  <div className="absolute inset-0 border-4 border-emerald-400 rounded-[999px] animate-ping opacity-25 pointer-events-none" />
+                )}
+
+                {verifying && (
+                  <div className="absolute inset-0 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center text-slate-900 p-5 text-center z-20">
+                    <RefreshCw size={36} className="animate-spin text-emerald-600 mb-3" />
+                    <p className="text-sm font-extrabold text-slate-900">
+                      {statusText || "Verifying your identity..."}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      This takes just a second
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs sm:text-sm font-semibold text-slate-500 text-center mt-5 max-w-xs">
+            {faceInsideOval
+              ? "Face aligned! Simply blink your eyes once for automatic capture."
+              : "Hold your camera at eye level in good lighting. Capture happens automatically."}
+          </p>
         </div>
 
-        {/* Bottom Instruction Card (No manual capture click needed!) */}
-        <div className="w-full space-y-2.5 mt-4">
-          <div className={`w-full py-3 px-4 rounded-2xl border text-center shadow-sm transition-colors ${
-            faceInsideOval
-              ? "bg-emerald-50 border-emerald-200"
-              : "bg-slate-50 border-slate-200/80"
-          }`}>
-            <p className={`text-xs font-bold leading-relaxed ${
-              faceInsideOval ? "text-emerald-800" : "text-slate-700"
-            }`}>
-              {faceInsideOval
-                ? "Face detected! Hold still for automatic scan..."
-                : "Hold your phone at eye level. When your face is aligned, it will scan automatically."}
-            </p>
+        {/* Prominent 100% Private Verification Guarantee Card */}
+        <div className="w-full pt-2">
+          <div className="w-full p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0 shadow-xs">
+              <EyeOff size={18} />
+            </div>
+            <div className="text-left">
+              <p className="text-xs sm:text-[13px] font-extrabold text-slate-900">
+                100% Private — For Verification Only
+              </p>
+              <p className="text-[11.5px] text-slate-600 leading-relaxed mt-0.5 font-medium">
+                This selfie will never appear on your profile or be shared with anyone. It is stored securely solely to verify your identity and protect your account.
+              </p>
+            </div>
           </div>
         </div>
       </div>
