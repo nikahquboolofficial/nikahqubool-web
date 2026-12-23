@@ -289,10 +289,10 @@ function SettingsContent() {
 
   // 2. Partner Criteria State
   const [prefData, setPrefData] = useState<any>({
-    minAge: 20,
-    maxAge: 35,
-    minHeight: '5.0',
-    maxHeight: '6.2',
+    minAge: null,
+    maxAge: null,
+    minHeight: '',
+    maxHeight: '',
     maritalStatusList: [],
     educationIds: [],
     occupationIds: [],
@@ -547,10 +547,10 @@ function SettingsContent() {
       const parsedSectList = parseList(pref.preferredSect);
       const fallbackSect = Number(pref.preferredSect || 0);
       setPrefData({
-        minAge: pref.minAge || 18,
-        maxAge: pref.maxAge || 60,
-        minHeight: pref.minHeight ? String(pref.minHeight) : '4.5',
-        maxHeight: pref.maxHeight ? String(pref.maxHeight) : '6.8',
+        minAge: pref.minAge && Number(pref.minAge) >= 18 ? Number(pref.minAge) : null,
+        maxAge: pref.maxAge && Number(pref.maxAge) >= 18 ? Number(pref.maxAge) : null,
+        minHeight: pref.minHeight && parseFloat(String(pref.minHeight)) >= 4.0 ? String(pref.minHeight) : '',
+        maxHeight: pref.maxHeight && parseFloat(String(pref.maxHeight)) >= 4.0 ? String(pref.maxHeight) : '',
         maritalStatusList: parseList(pref.preferredMaritalStatus),
         educationIds: parseList(pref.preferredEducation),
         occupationIds: parseList(pref.preferredOccupation),
@@ -928,10 +928,10 @@ function SettingsContent() {
   const getSummaryText = (id: string): string => {
     switch (id) {
       case 'age':
-        return `${prefData.minAge || 18} - ${prefData.maxAge || 60} yrs`;
+        return (prefData.minAge && prefData.maxAge) ? `${prefData.minAge} - ${prefData.maxAge} yrs` : 'Not set';
       case 'maritalStatus': {
         const list = prefData.maritalStatusList || [];
-        if (list.length === 0) return 'Any';
+        if (list.length === 0) return 'Not set';
         const names = (masterData.MARITAL_STATUS || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
@@ -986,10 +986,10 @@ function SettingsContent() {
         return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'height':
-        return `${prefData.minHeight || '4.5'} - ${prefData.maxHeight || '6.5'} ft`;
+        return (prefData.minHeight && prefData.maxHeight) ? `${prefData.minHeight} - ${prefData.maxHeight} ft` : 'Not set';
       case 'country': {
         const ids: number[] = prefData.countryIds || [];
-        if (ids.length === 0) return 'Any Country';
+        if (ids.length === 0) return 'Not set';
         const names = (masterData.COUNTRIES || [])
           .filter((x) => ids.some((id) => Number(id) === Number(x.id)))
           .map((x) => x.value);
