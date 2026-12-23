@@ -807,6 +807,10 @@ export default function CompleteProfilePage() {
     setPrivacySheetOpen(false);
     setGuidelinesOpen(false);
 
+    // Instant 0ms processing feedback on button click
+    setLoading(true);
+    setSubmitStatus("Preparing verification...");
+
     // Check if this account already has a saved Master Selfie
     let isVerified = selfieVerified;
     if (!isVerified) {
@@ -817,6 +821,8 @@ export default function CompleteProfilePage() {
 
     // First-time user: ALWAYS open clean white Live Blink Selfie screen (even with 0 photos!)
     if (!isVerified) {
+      setLoading(false);
+      setSubmitStatus("");
       setSelfieScannerOpen(true);
       return;
     }
@@ -837,6 +843,8 @@ export default function CompleteProfilePage() {
         const res = await validatePhotoAgainstMasterApi(selectedPhotos[i].file, token);
         if (!res.success) {
           setSelfieVerifying(false);
+          setLoading(false);
+          setSubmitStatus("");
           setRejectedModal({
             open: true,
             previewUrl: selectedPhotos[i].previewUrl,
@@ -851,6 +859,8 @@ export default function CompleteProfilePage() {
       await executeFinalProfileSave();
     } catch {
       setSelfieVerifying(false);
+      setLoading(false);
+      setSubmitStatus("");
       toast.error("Could not verify photos. Please try again.", { id: 'nq-toast' });
     }
   };
@@ -866,14 +876,13 @@ export default function CompleteProfilePage() {
     const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
 
     setSelfieVerifying(true);
+    setSubmitStatus(selectedPhotos.length > 0 ? "Matching selfie with your photos..." : "Verifying your identity...");
     try {
       const res = await verifySelfieFaceMatchApi(
         selfieDataUrl,
         token,
         selectedPhotos.length > 0 ? selectedPhotos.map((p) => p.dataUrl) : undefined
       );
-      setSelfieVerifying(false);
-      setSelfieScannerOpen(false);
 
       // Even if a photo mismatched, the live selfie is saved so camera never reopens!
       if (res.selfieSaved) {
@@ -881,6 +890,10 @@ export default function CompleteProfilePage() {
       }
 
       if (!res.success) {
+        setSelfieVerifying(false);
+        setSelfieScannerOpen(false);
+        setLoading(false);
+        setSubmitStatus("");
         if (selectedPhotos.length > 0) {
           const failedIdx = res.failedIndex && res.failedIndex > 0 ? res.failedIndex - 1 : 0;
           const failedPhoto = selectedPhotos[failedIdx] || selectedPhotos[0];
@@ -897,12 +910,17 @@ export default function CompleteProfilePage() {
         return;
       }
 
+      // Match succeeded! Auto-save profile immediately right inside the white screen — NO extra click needed!
       setSelfieVerified(true);
-      toast.success("Identity verified successfully!", { id: 'nq-toast' });
+      setSubmitStatus("Verified! Saving your profile...");
       await executeFinalProfileSave();
+      setSelfieVerifying(false);
+      setSelfieScannerOpen(false);
     } catch {
       setSelfieVerifying(false);
       setSelfieScannerOpen(false);
+      setLoading(false);
+      setSubmitStatus("");
       toast.error("Verification failed. Please try again.", { id: 'nq-toast' });
     }
   };

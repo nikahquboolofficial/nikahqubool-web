@@ -9,7 +9,9 @@ export interface MediaPipeBlinkFrame {
   hasFace: boolean;
   aligned: boolean;
   prompt: string;
-  blinkScore: number; // 0.0 (wide open) -> 1.0 (fully closed)
+  blinkLeft: number;  // 0.0 (wide open) -> 1.0 (fully closed)
+  blinkRight: number; // 0.0 (wide open) -> 1.0 (fully closed)
+  blinkScore: number;
 }
 
 export async function getMediaPipeFaceLandmarker(): Promise<FaceLandmarker | null> {
@@ -100,6 +102,8 @@ export function analyzeMediaPipeVideoFrame(
       hasFace: false,
       aligned: false,
       prompt: "Position your face inside the circle",
+      blinkLeft: 0,
+      blinkRight: 0,
       blinkScore: 0,
     };
   }
@@ -110,11 +114,40 @@ export function analyzeMediaPipeVideoFrame(
       hasFace: true,
       aligned: false,
       prompt: "Only one person should be in the circle",
+      blinkLeft: 0,
+      blinkRight: 0,
       blinkScore: 0,
     };
   }
 
   const pts = faces[0];
+  // 0. Verify ALL core facial features (forehead, chin, cheeks, both eyes, nose, mouth) are clearly visible
+  const nose = pts[1];
+  const forehead = pts[10];
+  const chin = pts[152];
+  const leftOuter = pts[33];
+  const leftInner = pts[133];
+  const rightOuter = pts[263];
+  const rightInner = pts[362];
+  const upperLip = pts[13];
+  const lowerLip = pts[14];
+
+  const requiredPts = [nose, forehead, chin, leftOuter, leftInner, rightOuter, rightInner, upperLip, lowerLip];
+  const allVisible = requiredPts.every(
+    (p) => p && p.x > 0.04 && p.x < 0.96 && p.y > 0.04 && p.y < 0.96
+  );
+  if (!allVisible) {
+    return {
+      ready: true,
+      hasFace: true,
+      aligned: false,
+      prompt: "Show your full face clearly inside the circle",
+      blinkLeft: 0,
+      blinkRight: 0,
+      blinkScore: 0,
+    };
+  }
+
   let minX = 1, maxX = 0, minY = 1, maxY = 0;
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
@@ -142,38 +175,52 @@ export function analyzeMediaPipeVideoFrame(
   const faceCenterY = ((pxMinY + pxMaxY) / 2 - cropY) / minDim;
 
   // 1. Distance checks
-  if (faceWidthRatio < 0.25) {
-    return { ready: true, hasFace: true, aligned: false, prompt: "Move closer to the camera", blinkScore: 0 };
+  if (faceWidthRatio < 0.28) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Move closer to the camera", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
-  if (faceWidthRatio > 0.78) {
-    return { ready: true, hasFace: true, aligned: false, prompt: "Move slightly back", blinkScore: 0 };
+  if (faceWidthRatio > 0.74) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Move slightly back", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
 
   // 2. Centering checks (video is horizontally mirrored via scale-x-[-1])
-  if (faceCenterX < 0.30) {
-    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly left", blinkScore: 0 };
+  if (faceCenterX < 0.33) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly left", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
-  if (faceCenterX > 0.70) {
-    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly right", blinkScore: 0 };
+  if (faceCenterX > 0.67) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly right", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
-  if (faceCenterY < 0.27) {
-    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly down", blinkScore: 0 };
+  if (faceCenterY < 0.30) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly down", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
-  if (faceCenterY > 0.73) {
-    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly up", blinkScore: 0 };
+  if (faceCenterY > 0.70) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Move your face slightly up", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
 
-  // 3. Straight-face check using nose tip (#1) vs outer eye corners (#33 & #263)
-  const nose = pts[1];
-  const leftOuter = pts[33];
-  const rightOuter = pts[263];
-  if (nose && leftOuter && rightOuter) {
-    const eyeMidX = (leftOuter.x + rightOuter.x) / 2;
-    const eyeSpan = Math.max(0.01, Math.abs(rightOuter.x - leftOuter.x));
-    const yawRatio = Math.abs(nose.x - eyeMidX) / eyeSpan;
-    if (yawRatio > 0.28) {
-      return { ready: true, hasFace: true, aligned: false, prompt: "Look straight at the camera", blinkScore: 0 };
-    }
+  // 3. Strict Front-Facing Orientation checks (Yaw, Roll, Pitch)
+  const eyeMidX = (leftOuter.x + rightOuter.x) / 2;
+  const eyeMidY = (leftOuter.y + rightOuter.y) / 2;
+  const eyeSpan = Math.max(0.01, Math.abs(rightOuter.x - leftOuter.x));
+
+  // Yaw (turned left/right)
+  const yawRatio = Math.abs(nose.x - eyeMidX) / eyeSpan;
+  if (yawRatio > 0.20) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Look straight at the camera", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
+  }
+
+  // Roll (head tilted sideways)
+  const rollRatio = Math.abs(leftOuter.y - rightOuter.y) / eyeSpan;
+  if (rollRatio > 0.15) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Keep your head straight", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
+  }
+
+  // Pitch (looking too far up or down)
+  const faceHeight = Math.max(0.01, chin.y - forehead.y);
+  const noseVerticalRatio = (nose.y - eyeMidY) / faceHeight;
+  if (noseVerticalRatio < 0.12) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Lower your chin slightly", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
+  }
+  if (noseVerticalRatio > 0.36) {
+    return { ready: true, hasFace: true, aligned: false, prompt: "Raise your chin slightly", blinkLeft: 0, blinkRight: 0, blinkScore: 0 };
   }
 
   // 4. Official Google MediaPipe Eye Blink Blendshapes (0.0 = wide open, 1.0 = closed)
@@ -188,7 +235,6 @@ export function analyzeMediaPipeVideoFrame(
     }
   }
 
-  // Use average of both eyes (catches clean full blinks reliably)
   const blinkScore = (blinkLeft + blinkRight) / 2;
 
   return {
@@ -196,6 +242,8 @@ export function analyzeMediaPipeVideoFrame(
     hasFace: true,
     aligned: true,
     prompt: "Perfect! Now BLINK your eyes",
+    blinkLeft,
+    blinkRight,
     blinkScore,
   };
 }

@@ -481,7 +481,7 @@ export function LiveOvalSelfieScannerModal({
         // 3. Detects blink (blinkScore >= 0.42) -> waits for eyes to reopen (blinkScore <= 0.24) -> captures EYES-OPEN frame!
         // 4. Immediately turns RED & resets if face moves out of circle.
         let blinkStage: "WAIT_OPEN" | "READY_FOR_BLINK" | "WAIT_REOPEN" = "WAIT_OPEN";
-        let blinkDetectedAt = 0;
+        let openFrames = 0;
         let lastAligned = false;
         let lastPrompt = "";
 
@@ -504,29 +504,40 @@ export function LiveOvalSelfieScannerModal({
               if (frame) {
                 if (!frame.aligned) {
                   blinkStage = "WAIT_OPEN";
+                  openFrames = 0;
                   setGuide(false, frame.prompt);
                 } else {
-                  const b = frame.blinkScore;
+                  const bothOpen = frame.blinkLeft <= 0.25 && frame.blinkRight <= 0.25;
+                  const bothClosed = frame.blinkLeft >= 0.44 && frame.blinkRight >= 0.44;
+
                   if (blinkStage === "WAIT_OPEN") {
-                    if (b <= 0.28) {
-                      blinkStage = "READY_FOR_BLINK";
-                      setGuide(true, "Perfect! Now BLINK your eyes");
+                    if (bothOpen) {
+                      openFrames += 1;
+                      if (openFrames >= 3) {
+                        blinkStage = "READY_FOR_BLINK";
+                        setGuide(true, "Perfect! Now BLINK your eyes");
+                      } else {
+                        setGuide(true, "Hold steady...");
+                      }
                     } else {
-                      setGuide(true, "Open your eyes and look straight");
+                      openFrames = 0;
+                      setGuide(true, "Open both eyes and look straight");
                     }
                   } else if (blinkStage === "READY_FOR_BLINK") {
-                    if (b >= 0.40) {
+                    if (bothClosed) {
                       blinkStage = "WAIT_REOPEN";
-                      blinkDetectedAt = performance.now();
-                      setGuide(true, "Blink detected! Hold still...");
+                      setGuide(true, "Blink detected! Open eyes...");
                     } else {
                       setGuide(true, "Perfect! Now BLINK your eyes");
                     }
                   } else if (blinkStage === "WAIT_REOPEN") {
-                    if (b <= 0.24 || performance.now() - blinkDetectedAt >= 500) {
-                      setGuide(true, "Verified! Capturing...");
+                    // STRICT: ONLY capture once BOTH eyes are clearly open again (never captures closed eyes!)
+                    if (bothOpen) {
+                      setGuide(true, "Verified! Saving your profile...");
                       captureFrame();
                       return;
+                    } else {
+                      setGuide(true, "Open your eyes to capture");
                     }
                   }
                 }
