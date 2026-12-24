@@ -745,10 +745,7 @@ export default function ProfileDetailPage() {
     const map: { [key: number]: string } = {
       1: 'Sunni',
       2: 'Shia',
-      3: 'Barelvi',
-      4: 'Deobandi',
-      5: 'Ahle Hadith',
-      6: 'Other'
+      3: 'Just Muslim'
     };
     return map[num] || String(sectVal);
   };
@@ -762,13 +759,13 @@ export default function ProfileDetailPage() {
     if (typeof maslakVal === 'string' && isNaN(Number(maslakVal))) return maslakVal.trim();
     const num = Number(maslakVal);
     const map: { [key: number]: string } = {
-      1: 'Barelvi',
-      2: 'Deobandi',
-      3: 'Ahle Hadith',
-      4: 'Salafi',
-      5: 'Tablighi',
-      6: 'Sufi',
-      7: 'Other'
+      1: 'No Maslak',
+      2: 'Ahle Hadees',
+      3: 'Barelvi',
+      4: 'Deobandi',
+      5: 'Sufi',
+      6: 'Tablighi Jamaat',
+      7: 'Others'
     };
     return map[num] || String(maslakVal);
   };
