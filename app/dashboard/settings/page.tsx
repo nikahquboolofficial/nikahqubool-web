@@ -935,54 +935,54 @@ function SettingsContent() {
         const names = (masterData.MARITAL_STATUS || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
-        if (names.length === 0) return 'Any';
+        if (names.length === 0) return 'Not set';
         return names.length <= 2 ? names.join(', ') : `${names[0]}, ${names[1]} (+${names.length - 2})`;
       }
       case 'income':
-        return prefData.incomeLabel || 'Any Income';
+        return prefData.incomeLabel || 'Not set';
       case 'education': {
         const list = prefData.educationIds || [];
-        if (list.length === 0) return 'Any';
+        if (list.length === 0) return 'Not set';
         const names = (masterData.EDUCATIONS || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
-        if (names.length === 0) return 'Any';
+        if (names.length === 0) return 'Not set';
         return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'occupation': {
         const list = prefData.occupationIds || [];
-        if (list.length === 0) return 'Any';
+        if (list.length === 0) return 'Not set';
         const names = (masterData.OCCUPATIONS || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
-        if (names.length === 0) return 'Any';
+        if (names.length === 0) return 'Not set';
         return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'motherTongue': {
         const list = prefData.languageIds || [];
-        if (list.length === 0) return 'Any';
+        if (list.length === 0) return 'Not set';
         const names = (masterData.MOTHER_TONGUES || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
-        if (names.length === 0) return 'Any';
+        if (names.length === 0) return 'Not set';
         return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'sect': {
         const list = prefData.sectIds || [];
-        if (list.length === 0) return 'Any';
+        if (list.length === 0) return 'Not set';
         const names = (masterData.SECTS || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
-        if (names.length === 0) return 'Any';
+        if (names.length === 0) return 'Not set';
         return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'caste': {
         const list = prefData.casteIds || [];
-        if (list.length === 0) return 'Any';
+        if (list.length === 0) return 'Not set';
         const names = (masterData.CASTES || [])
           .filter((m) => list.some((x: any) => String(x) === String(m.id)))
           .map((m) => m.value);
-        if (names.length === 0) return 'Any';
+        if (names.length === 0) return 'Not set';
         return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'height':
@@ -1000,7 +1000,7 @@ function SettingsContent() {
         const cIds: number[] = prefData.countryIds || [];
         if (cIds.length === 0) return 'Select a country first';
         const ids: number[] = prefData.stateIds || [];
-        if (ids.length === 0) return 'Any State';
+        if (ids.length === 0) return 'Not set';
         const names = (masterData.STATES || [])
           .filter((x) => ids.some((id) => Number(id) === Number(x.id)))
           .map((x) => x.value);
@@ -1013,7 +1013,7 @@ function SettingsContent() {
         if (cIds.length === 0) return 'Select a country and state first';
         if (sIds.length === 0) return 'Select a state first';
         const ids: number[] = prefData.cityIds || [];
-        if (ids.length === 0) return 'Any City';
+        if (ids.length === 0) return 'Not set';
         const names = (masterData.CITIES || [])
           .filter((x) => ids.some((id) => Number(id) === Number(x.id)))
           .map((x) => x.value);
@@ -1022,16 +1022,16 @@ function SettingsContent() {
       }
       case 'namaz': {
         const list = prefData.namazHabits || [];
-        if (list.length === 0) return 'Any / Flexible';
+        if (list.length === 0) return 'Not set';
         return list.length <= 2 ? list.join(', ') : `${list[0]} (+${list.length - 1})`;
       }
       case 'hijab': {
         const list = prefData.hijabOrBeard || [];
-        if (list.length === 0) return 'Any / Open Minded';
+        if (list.length === 0) return 'Not set';
         return list.length <= 2 ? list.join(', ') : `${list[0]} (+${list.length - 1})`;
       }
       default:
-        return '';
+        return 'Not set';
     }
   };
 
