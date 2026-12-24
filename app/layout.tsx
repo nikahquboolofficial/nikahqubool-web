@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
+import ChunkRecoveryGuard from "@/components/ChunkRecoveryGuard";
+import IosToastHost from "@/components/IosDynamicToast";
 import NetworkStatusBanner from "@/components/NetworkStatusBanner";
 import TopProgressBar from "@/components/TopProgressBar";
 
@@ -240,6 +242,8 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <ChunkRecoveryGuard />
+        <IosToastHost />
         <TopProgressBar />
         <NetworkStatusBanner />
         {children}

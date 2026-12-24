@@ -21,6 +21,7 @@ import {
 import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken, getStoredUserPhoto, clearAuthCookies } from '@/lib/auth';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
+import { showWebToast } from '@/components/IosDynamicToast';
 import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
 
 // 🧮 100% REAL PROFILE COMPLETION CALCULATION
@@ -361,12 +362,36 @@ export default function MyProfilePage() {
     router.push('/dashboard/gallery');
   };
 
+  if (loading && !profileData) {
+    return (
+      <DesktopAccountShell
+        sectionTitle="Profile Overview"
+        sectionSubtitle="Manage your biodata, photo visibility, verification badge, and membership plan"
+      >
+        <div className="min-h-screen lg:min-h-0 bg-[#FAF9FB] lg:bg-transparent pb-28 lg:pb-0 pt-14 lg:pt-0">
+          <div className="max-w-xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-0 space-y-4">
+            <div className="bg-white rounded-[24px] border border-slate-100 p-6 flex flex-col items-center gap-3">
+              <div className="w-28 h-28 rounded-full shimmer-apple" />
+              <div className="w-40 h-5 rounded-lg shimmer-apple" />
+              <div className="w-28 h-3.5 rounded-md shimmer-apple" />
+              <div className="w-full h-12 rounded-2xl shimmer-apple mt-2" />
+            </div>
+            <div className="w-36 h-3 rounded-md shimmer-apple ml-2" />
+            <div className="w-full h-64 rounded-[20px] shimmer-apple" />
+            <div className="w-40 h-3 rounded-md shimmer-apple ml-2" />
+            <div className="w-full h-52 rounded-[20px] shimmer-apple" />
+          </div>
+        </div>
+      </DesktopAccountShell>
+    );
+  }
+
   return (
     <DesktopAccountShell
       sectionTitle="Profile Overview"
       sectionSubtitle="Manage your biodata, photo visibility, verification badge, and membership plan"
     >
-      <div className="min-h-screen lg:min-h-0 bg-white lg:bg-transparent font-sans text-slate-900 pb-28 lg:pb-0 pt-0 selection:bg-[#E21E5B] selection:text-white">
+      <div className="min-h-screen lg:min-h-0 bg-[#FAF9FB] lg:bg-transparent font-sans text-slate-900 pb-28 lg:pb-0 pt-0 selection:bg-[#E21E5B] selection:text-white nq-page-enter">
 
         {/* TOP BAR (100% MOBILE-ONLY FIXED HEADER) */}
         <div className="lg:hidden fixed top-0 inset-x-0 z-40 bg-white py-3 px-4 sm:px-6 border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
@@ -377,7 +402,10 @@ export default function MyProfilePage() {
 
             <button
               type="button"
-              onClick={() => handleCopyMemberId(memberId)}
+              onClick={() => {
+                handleCopyMemberId(memberId);
+                showWebToast(`Member ID ${memberId} copied`);
+              }}
               className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-full text-xs font-bold text-slate-700 active:scale-95 transition-all cursor-pointer shadow-2xs"
               title="Click to copy Member ID"
             >
@@ -530,7 +558,7 @@ export default function MyProfilePage() {
                 {isPaid ? (
                   displayExpiry ? displayExpiry.replace(/^Valid till\s*/i, '') : 'Active'
                 ) : (
-                  <Link prefetch={false} href="/dashboard/membership" className="text-[#E21E5B] hover:underline">
+                  <Link href="/dashboard/membership" className="text-[#E21E5B] hover:underline">
                     {isExpired ? 'Renew Now' : 'Go VIP'}
                   </Link>
                 )}
@@ -560,7 +588,6 @@ export default function MyProfilePage() {
 
         {/* 2. ORIGINAL NIKAH QUBOOL PRIVILEGED CIRCLE BANNER */}
         <Link
-          prefetch={false}
           href="/dashboard/membership"
           className="bg-gradient-to-r from-[#FFF5F8] via-white to-[#FFFBF2] hover:from-[#FFECF2] hover:to-[#FFF6E5] border border-rose-200/80 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 text-slate-900 transition-all shadow-[0_3px_14px_rgba(226,30,91,0.06)] group cursor-pointer block"
         >
@@ -590,123 +617,167 @@ export default function MyProfilePage() {
           </span>
         </Link>
 
-        {/* 3. STACKED PURE-WHITE APP MENU OPTIONS LIST CARD (2-Column Grid on Desktop) */}
-        <div className="bg-white rounded-3xl lg:rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-slate-100 overflow-hidden divide-y divide-slate-100 lg:grid lg:grid-cols-2 lg:divide-y-0 lg:[&>*]:border-b lg:[&>*]:border-slate-100 lg:[&>*:nth-child(odd)]:border-r">
+        {/* 3. DESIGN 4: TWO GROUPED iOS SETTINGS CARDS (Monochrome Slate Circles + Instant Prefetch) */}
+        <div className="space-y-4">
+          <div>
+            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-slate-400 pl-3 pb-2">
+              Profile &amp; Membership
+            </p>
+            <div className="bg-white rounded-[20px] shadow-[0_4px_16px_rgba(15,23,42,0.03)] border border-slate-200/75 overflow-hidden divide-y divide-slate-100">
+              <Link
+                href="/dashboard/edit-profile"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <Edit3 size={17} />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">Edit my profile</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">Personal, education, career &amp; family biodata</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
 
-          <Link prefetch={false} href="/dashboard/edit-profile"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <Edit3 size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <span className="text-sm font-semibold text-slate-800">Edit my profile</span>
+              <Link
+                href="/dashboard/settings?tab=preferences"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <SlidersHorizontal size={17} />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">Ideal Partner Criteria</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">Set age, sect, education &amp; city filters</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
+
+              <Link
+                href="/dashboard/verification"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <ShieldCheck size={17} />
+                  </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] truncate">Identity &amp; Trust Badge</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                      isVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-[#E11D48]'
+                    }`}>
+                      {isVerified ? '✓ Verified' : 'Verify Now'}
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
+
+              <Link
+                href="/dashboard/membership"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <Crown size={17} />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">VIP Membership Plans</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">Unlock direct chats, contacts &amp; 10X priority</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
+
+              <Link
+                href="/dashboard/payment-info"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <CreditCard size={17} />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">Billing &amp; Receipts</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">Active membership &amp; payment receipts</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
             </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
+          </div>
 
-          <Link prefetch={false} href="/dashboard/settings?tab=preferences"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <SlidersHorizontal size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <div className="text-left">
-                <span className="text-sm font-semibold text-slate-800 block">Ideal Partner Criteria</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Set age, sect, education &amp; city filters</span>
-              </div>
+          <div>
+            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-slate-400 pl-3 pb-2">
+              Privacy, Help &amp; Account
+            </p>
+            <div className="bg-white rounded-[20px] shadow-[0_4px_16px_rgba(15,23,42,0.03)] border border-slate-200/75 overflow-hidden divide-y divide-slate-100">
+              <Link
+                href="/dashboard/settings?tab=privacy"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer text-left"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <Lock size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">Privacy &amp; Safety</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">Photo visibility: {selectedPrivacy} &bull; Restricted list</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
+
+              <Link
+                href="/dashboard/support"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <HelpCircle size={17} />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">Member Care &amp; Help</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">FAQs, guides &amp; WhatsApp desk</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
+
+              <Link
+                href="/dashboard/settings"
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
+                    <Settings size={17} />
+                  </div>
+                  <div className="text-left min-w-0">
+                    <span className="text-[14px] font-bold text-[#0F172A] block leading-snug">Account &amp; Preferences</span>
+                    <span className="text-[11.5px] text-slate-500 block font-medium truncate">Alerts, mobile number &amp; account status</span>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full px-3.5 py-3.5 flex items-center justify-between hover:bg-rose-50/40 transition-colors group cursor-pointer text-left"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="w-[38px] h-[38px] rounded-full bg-[#FFF1F2] border border-[#FECDD3] flex items-center justify-center text-[#E11D48] shrink-0">
+                    <LogOut size={17} />
+                  </div>
+                  <span className="text-[14px] font-bold text-[#E11D48]">Logout Account</span>
+                </div>
+                <ChevronRight size={16} className="text-rose-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
             </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <Link prefetch={false} href="/dashboard/settings?tab=privacy"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer text-left"
-          >
-            <div className="flex items-center gap-3.5">
-              <Lock size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <div>
-                <span className="text-sm font-semibold text-slate-800 block">Privacy &amp; Safety</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Photo visibility: {selectedPrivacy} &bull; Restricted list</span>
-              </div>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <Link prefetch={false} href="/dashboard/verification"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <ShieldCheck size={18} className={isVerified ? "text-emerald-600" : "text-[#E21E5B]"} />
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-slate-800">Identity &amp; Trust Badge</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  isVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-[#E21E5B]'
-                }`}>
-                  {isVerified ? '✓ Verified' : 'Verify Now'}
-                </span>
-              </div>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <Link prefetch={false} href="/dashboard/membership"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <Crown size={18} className="text-slate-600 group-hover:text-amber-500 transition-colors" />
-              <span className="text-sm font-semibold text-slate-800">VIP Membership Plans</span>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <Link prefetch={false} href="/dashboard/payment-info"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <CreditCard size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <div className="text-left">
-                <span className="text-sm font-semibold text-slate-800 block">Billing &amp; Receipts</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Active membership &amp; payment receipts</span>
-              </div>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <Link prefetch={false} href="/dashboard/support"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <HelpCircle size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <div className="text-left">
-                <span className="text-sm font-semibold text-slate-800 block">Member Care &amp; Help</span>
-                <span className="text-[11px] text-slate-400 block font-medium">FAQs, guides &amp; WhatsApp desk</span>
-              </div>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <Link prefetch={false} href="/dashboard/settings"
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5">
-              <Settings size={18} className="text-slate-600 group-hover:text-[#E21E5B] transition-colors" />
-              <div className="text-left">
-                <span className="text-sm font-semibold text-slate-800 block">Account &amp; Preferences</span>
-                <span className="text-[11px] text-slate-400 block font-medium">Alerts, mobile number &amp; account status</span>
-              </div>
-            </div>
-            <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full p-4 sm:p-4.5 flex items-center justify-between hover:bg-rose-50/50 transition-colors group cursor-pointer text-left"
-          >
-            <div className="flex items-center gap-3.5 text-rose-600">
-              <LogOut size={18} />
-              <span className="text-sm font-semibold">Logout Account</span>
-            </div>
-            <ChevronRight size={18} className="text-slate-300 group-hover:translate-x-1 transition-transform" />
-          </button>
-
+          </div>
         </div>
 
       </div>

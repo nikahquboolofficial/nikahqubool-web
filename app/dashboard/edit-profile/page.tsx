@@ -2444,59 +2444,63 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            {/* 2. Profile Created For (Locked) */}
-            <div 
-              className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
+            {/* 2. Profile Created For (Locked — Style 1 Soft Slate + Locked Pill) */}
+            <div
+              onClick={() => toast.info('Verified detail — contact support to update', { id: 'nq-toast' })}
+              className="p-3.5 sm:p-4 flex items-center justify-between bg-[#F8FAFC] border-l-[3px] border-l-slate-300 cursor-pointer select-none"
             >
               <div>
-                <span className="text-[13px] font-bold text-slate-900 block">Profile Created for</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{getMasterLabel('PROFILE_CREATED_FOR', formData.ProfileCreatedFor)}</span>
+                <span className="text-[11px] font-bold text-slate-400 block">Profile Created for</span>
+                <span className="text-[13.5px] text-slate-600 font-semibold mt-0.5 block">{getMasterLabel('PROFILE_CREATED_FOR', formData.ProfileCreatedFor)}</span>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
-                <Info size={12} className="text-slate-400" />
-                <span>You can not edit this</span>
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFF3F8] border border-slate-200 text-slate-500 text-[10px] font-bold">
+                <Lock size={10} className="text-slate-500" />
+                <span>Locked</span>
               </div>
             </div>
 
             {/* 3. Age and Gender (Locked) */}
-            <div 
-              className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
+            <div
+              onClick={() => toast.info('Verified detail — contact support to update', { id: 'nq-toast' })}
+              className="p-3.5 sm:p-4 flex items-center justify-between bg-[#F8FAFC] border-l-[3px] border-l-slate-300 cursor-pointer select-none"
             >
               <div>
-                <span className="text-[13px] font-bold text-slate-900 block">Age and Gender</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.Age || '25'}, {formData.Gender || 'Male'}</span>
+                <span className="text-[11px] font-bold text-slate-400 block">Age &amp; Gender</span>
+                <span className="text-[13.5px] text-slate-600 font-semibold mt-0.5 block">{formData.Age || '25'} Years &bull; {formData.Gender || 'Male'}</span>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
-                <Info size={12} className="text-slate-400" />
-                <span>You can not edit this</span>
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFF3F8] border border-slate-200 text-slate-500 text-[10px] font-bold">
+                <Lock size={10} className="text-slate-500" />
+                <span>Locked</span>
               </div>
             </div>
 
             {/* 4. Marital Status (Locked) */}
-            <div 
-              className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
+            <div
+              onClick={() => toast.info('Verified detail — contact support to update', { id: 'nq-toast' })}
+              className="p-3.5 sm:p-4 flex items-center justify-between bg-[#F8FAFC] border-l-[3px] border-l-slate-300 cursor-pointer select-none"
             >
               <div>
-                <span className="text-[13px] font-bold text-slate-900 block">Marital Status</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{getMasterLabel('MARITAL_STATUS', formData.MaritalStatus)}</span>
+                <span className="text-[11px] font-bold text-slate-400 block">Marital Status</span>
+                <span className="text-[13.5px] text-slate-600 font-semibold mt-0.5 block">{getMasterLabel('MARITAL_STATUS', formData.MaritalStatus)}</span>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
-                <Info size={12} className="text-slate-400" />
-                <span>You can not edit this</span>
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFF3F8] border border-slate-200 text-slate-500 text-[10px] font-bold">
+                <Lock size={10} className="text-slate-500" />
+                <span>Locked</span>
               </div>
             </div>
 
             {/* 5. Sect (Locked) */}
-            <div 
-              className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
+            <div
+              onClick={() => toast.info('Verified detail — contact support to update', { id: 'nq-toast' })}
+              className="p-3.5 sm:p-4 flex items-center justify-between bg-[#F8FAFC] border-l-[3px] border-l-slate-300 cursor-pointer select-none"
             >
               <div>
-                <span className="text-[13px] font-bold text-slate-900 block">Sect</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{getMasterLabel('SECTS', formData.Sect)}</span>
+                <span className="text-[11px] font-bold text-slate-400 block">Sect</span>
+                <span className="text-[13.5px] text-slate-600 font-semibold mt-0.5 block">{getMasterLabel('SECTS', formData.Sect)}</span>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
-                <Info size={12} className="text-slate-400" />
-                <span>You can not edit this</span>
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFF3F8] border border-slate-200 text-slate-500 text-[10px] font-bold">
+                <Lock size={10} className="text-slate-500" />
+                <span>Locked</span>
               </div>
             </div>
 

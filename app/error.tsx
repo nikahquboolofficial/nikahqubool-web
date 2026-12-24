@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useEffect } from 'react';
-import { ShieldAlert, RefreshCw, Home } from 'lucide-react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useState } from "react";
+import { ShieldAlert, RefreshCw, Home } from "lucide-react";
+import {
+  isChunkLoadError,
+  triggerSilentChunkReload,
+} from "@/components/ChunkRecoveryGuard";
 
 export default function GlobalErrorBoundary({
   error,
@@ -11,57 +14,69 @@ export default function GlobalErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [recovering, setRecovering] = useState(false);
+
   useEffect(() => {
-    console.error("Unhandled App Error:", error);
+    if (isChunkLoadError(error)) {
+      setRecovering(true);
+      const reloaded = triggerSilentChunkReload();
+      if (reloaded) return;
+      setRecovering(false);
+    }
   }, [error]);
 
+  if (recovering) {
+    return (
+      <div className="min-h-screen bg-[#FAF9FB] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-10 h-10 rounded-full border-[3px] border-rose-100 border-t-[#E11D48] animate-spin mb-4" />
+        <p className="text-sm font-bold text-[#0F172A]">Refreshing latest update…</p>
+        <p className="text-xs text-slate-500 mt-1">Just a moment</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 selection:bg-[#d91b5c] selection:text-white font-sans">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center space-y-6 shadow-2xl relative overflow-hidden"
-      >
-        <div className="absolute -top-12 -left-12 w-32 h-32 bg-[#d91b5c]/10 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-[#d91b5c] flex items-center justify-center mx-auto shadow-inner">
-          <ShieldAlert size={32} />
+    <div className="min-h-screen bg-[#FAF9FB] flex items-center justify-center p-4 font-sans">
+      <div className="w-full max-w-md bg-white border border-slate-200/80 rounded-3xl p-7 text-center space-y-5 shadow-[0_16px_44px_rgba(15,23,42,0.06)]">
+        <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 text-[#E11D48] flex items-center justify-center mx-auto">
+          <ShieldAlert size={28} />
         </div>
 
-        <div className="space-y-2">
-          <h2 className="text-xl sm:text-2xl font-serif font-black text-white tracking-tight">
-            Something Went Wrong
+        <div className="space-y-1.5">
+          <h2 className="text-xl font-extrabold text-[#0F172A] tracking-tight">
+            Page Refresh Needed
           </h2>
-          <p className="text-xs font-semibold text-slate-400 leading-relaxed max-w-xs mx-auto">
-            We encountered an unexpected issue while loading this page. Don't worry, your account data is completely safe.
+          <p className="text-xs font-medium text-slate-500 leading-relaxed max-w-xs mx-auto">
+            A new update was just published or your connection hiccupped. Your account data is 100% safe.
           </p>
-          {error?.message && (
-            <p className="text-[11px] text-rose-400 font-mono bg-rose-950/50 border border-rose-800/60 p-2 rounded-xl max-w-xs mx-auto overflow-x-auto text-left">
-              {error.message}
-            </p>
-          )}
         </div>
 
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => reset()}
-            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-[#d91b5c] via-[#e11d48] to-[#d91b5c] hover:brightness-110 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-rose-950/50 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95"
+            onClick={() => {
+              if (isChunkLoadError(error)) {
+                window.location.reload();
+              } else {
+                reset();
+              }
+            }}
+            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-[#E11D48] to-[#BE123C] hover:brightness-105 text-white font-bold text-xs tracking-wide shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95"
           >
-            <RefreshCw size={15} />
-            <span>Try Again</span>
+            <RefreshCw size={14} />
+            <span>Reload Page</span>
           </button>
 
           <button
             type="button"
-            onClick={() => window.location.href = '/dashboard'}
-            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95"
+            onClick={() => (window.location.href = "/dashboard")}
+            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-bold text-xs tracking-wide flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95"
           >
-            <Home size={15} />
-            <span>Dashboard</span>
+            <Home size={14} />
+            <span>Go to Dashboard</span>
           </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

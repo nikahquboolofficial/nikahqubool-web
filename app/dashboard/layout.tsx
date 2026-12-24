@@ -196,6 +196,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         router.prefetch('/dashboard/find-match');
         router.prefetch('/dashboard/messages');
         router.prefetch('/dashboard/my-profile');
+        router.prefetch('/dashboard/edit-profile');
+        router.prefetch('/dashboard/settings');
+        router.prefetch('/dashboard/membership');
+        router.prefetch('/dashboard/verification');
+        router.prefetch('/dashboard/gallery');
+        router.prefetch('/dashboard/payment-info');
+        router.prefetch('/dashboard/support');
 
         const token = getAuthToken();
         // Pre-warm all 33 master dropdowns in 1 single 12KB Brotli call (cached 24h in localStorage)
@@ -631,22 +638,24 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       <Toaster
         position="top-center"
         visibleToasts={1}
-        duration={2400}
+        duration={2600}
         toastOptions={{
           style: {
-            background: '#0F172A',
+            background: 'rgba(15, 23, 42, 0.95)',
+            backdropFilter: 'blur(14px)',
             color: '#FFFFFF',
             border: '1px solid rgba(255,255,255,0.12)',
             borderRadius: '9999px',
             padding: '10px 18px',
             fontSize: '12.5px',
             fontWeight: 600,
-            boxShadow: '0 10px 30px rgba(15,23,42,0.28)',
+            boxShadow: '0 14px 34px rgba(15,23,42,0.32)',
           },
           classNames: {
-            success: '!bg-[#059669] !text-white !border-emerald-400/30',
-            error: '!bg-[#0F172A] !text-white !border-rose-400/30',
-            info: '!bg-[#0F172A] !text-white !border-white/15',
+            success: '!bg-[#0F172A]/95 !text-white !border-emerald-400/25',
+            error: '!bg-[#0F172A]/95 !text-white !border-rose-400/30',
+            info: '!bg-[#0F172A]/95 !text-white !border-white/15',
+            warning: '!bg-[#0F172A]/95 !text-white !border-amber-400/30',
           },
         }}
       />
@@ -693,8 +702,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* MAIN CANVAS */}
-      <main className={(pathname.startsWith('/dashboard/edit-profile') || pathname.startsWith('/dashboard/messages')) ? "flex-1 w-full p-0 m-0 overflow-hidden" : "flex-1 w-full pb-20 lg:pb-0"}>{children}</main>
+      {/* MAIN CANVAS (Silky 170ms page-enter fade — zero jarring refresh feel) */}
+      <main
+        key={pathname}
+        className={(pathname.startsWith('/dashboard/edit-profile') || pathname.startsWith('/dashboard/messages')) ? "flex-1 w-full p-0 m-0 overflow-hidden nq-page-enter" : "flex-1 w-full pb-20 lg:pb-0 nq-page-enter"}
+      >
+        {children}
+      </main>
 
       {/* MOBILE BOTTOM DOCK */}
       {isMobileBottomNavVisible && (

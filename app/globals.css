@@ -56,7 +56,7 @@ body {
   box-shadow: 0 20px 50px -12px rgba(30, 27, 36, 0.06), 0 0 1px 1px rgba(217, 27, 92, 0.04) !important;
 }
 
-/* ✨ SILKY LUXURY SHIMMER ANIMATION */
+/* ✨ UNIFIED APPLE SILVER-SLATE SHIMMER (Matches Flutter AppleShimmer) */
 @keyframes luxuryShimmer {
   0% {
     background-position: -200% 0;
@@ -66,15 +66,40 @@ body {
   }
 }
 
-.shimmer-luxury {
+.shimmer-luxury,
+.shimmer-apple {
   background: linear-gradient(
     90deg,
-    #f3eee7 0%,
-    #fcfaf8 35%,
-    #ebe4da 50%,
-    #fcfaf8 65%,
-    #f3eee7 100%
+    #f1f5f9 0%,
+    #f8fafc 40%,
+    #e2e8f0 52%,
+    #f8fafc 64%,
+    #f1f5f9 100%
   );
   background-size: 200% 100%;
-  animation: luxuryShimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: luxuryShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* 🪄 ZERO SCROLLBAR PATTI + SILKY SMOOTH SCROLL */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ⚡ INSTANT SILKY PAGE FADE-IN */
+@keyframes nqPageFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.nq-page-enter {
+  animation: nqPageFade 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
