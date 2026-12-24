@@ -150,8 +150,8 @@ export const fetchMasterBundleApi = async (forceFresh: boolean = false): Promise
   // 2. 0ms localStorage 24h cache hit (v2 key busts any old pre-international cache!)
   if (!forceFresh && typeof window !== "undefined") {
     try {
-      const savedTs = Number(localStorage.getItem('nq_master_bundle_v2_time') || 0);
-      const savedRaw = localStorage.getItem('nq_master_bundle_v2');
+      const savedTs = Number(localStorage.getItem('nq_master_bundle_v3_time') || 0);
+      const savedRaw = localStorage.getItem('nq_master_bundle_v3');
       if (savedRaw && savedTs > 0 && Date.now() - savedTs < MASTER_BUNDLE_TTL_MS) {
         const parsed = JSON.parse(savedRaw);
         if (
@@ -235,8 +235,8 @@ export const fetchMasterBundleApi = async (forceFresh: boolean = false): Promise
         masterBundleMemoryCache = result;
         if (typeof window !== "undefined") {
           try {
-            localStorage.setItem('nq_master_bundle_v2', JSON.stringify(result));
-            localStorage.setItem('nq_master_bundle_v2_time', String(Date.now()));
+            localStorage.setItem('nq_master_bundle_v3', JSON.stringify(result));
+            localStorage.setItem('nq_master_bundle_v3_time', String(Date.now()));
           } catch {}
         }
       }
@@ -331,7 +331,7 @@ export const getCachedMasterValues = (type: string): string[] => {
 let masterBundleInFlight: Promise<boolean> | null = null;
 export const prefetchMasterBundleApi = async (): Promise<boolean> => {
   if (typeof window === "undefined") return false;
-  const BUNDLE_TS_KEY = "cache_master_bundle_v1_time";
+  const BUNDLE_TS_KEY = "cache_master_bundle_v3_time";
   const lastTs = Number(localStorage.getItem(BUNDLE_TS_KEY) || "0");
   if (lastTs > 0 && Date.now() - lastTs < 24 * 60 * 60 * 1000) {
     return true;

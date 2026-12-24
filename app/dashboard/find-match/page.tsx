@@ -49,26 +49,27 @@ function parseHeightToFeet(val: any): number {
   return isNaN(num) ? 5.3 : num;
 }
 
-const INCOME_OPTIONS = [
-  { id: 1, label: "No Income / Dependent" },
-  { id: 2, label: "Below ₹2 Lakhs" },
-  { id: 3, label: "₹2 - 3 Lakhs" },
-  { id: 4, label: "₹3 - 5 Lakhs" },
-  { id: 5, label: "₹5 - 7 Lakhs" },
-  { id: 6, label: "₹7 - 10 Lakhs" },
-  { id: 7, label: "₹10 - 15 Lakhs" },
-  { id: 8, label: "₹15 - 20 Lakhs" },
-  { id: 9, label: "₹20 - 30 Lakhs" },
-  { id: 10, label: "₹30 - 50 Lakhs" },
-  { id: 11, label: "₹50 - 75 Lakhs" },
-  { id: 12, label: "₹75 Lakhs - ₹1 Crore" },
-  { id: 13, label: "Above ₹1 Crore" },
+const DEFAULT_INCOME_OPTIONS = [
+  { id: 1, label: "No Income" },
+  { id: 2, label: "Rs. 0 - 1 Lakh" },
+  { id: 3, label: "Rs. 1 - 2 Lakh" },
+  { id: 4, label: "Rs. 2 - 3 Lakh" },
+  { id: 5, label: "Rs. 3 - 4 Lakh" },
+  { id: 6, label: "Rs. 4 - 5 Lakh" },
+  { id: 7, label: "Rs. 5 - 7 Lakh" },
+  { id: 8, label: "Rs. 7 - 10 Lakh" },
+  { id: 9, label: "Rs. 10 - 12 Lakh" },
+  { id: 10, label: "Rs. 12 - 15 Lakh" },
+  { id: 11, label: "Rs. 15 - 20 Lakh" },
+  { id: 12, label: "Rs. 20 - 35 Lakh" },
+  { id: 13, label: "Rs. 35 - 50 Lakh" },
+  { id: 14, label: "Rs. 50 - 75 Lakh" },
+  { id: 15, label: "Rs. 75 - 100 Lakh" },
+  { id: 16, label: "Rs. 1 Crore & Above" },
 ];
 
-const INCOME_STEPS = INCOME_OPTIONS.map((o) => o.label);
-
 // Default Filters Model ("Open to All" when untouched!)
-const createDefaultFilters = (minAge: number = 18) => ({
+const createDefaultFilters = (minAge: number = 18, maxIncomeIdx: number = DEFAULT_INCOME_OPTIONS.length - 1) => ({
   ageMin: minAge,
   ageMax: 70,
   heightMin: 4.0,  // Full open range (only sent to API when narrowed by VIP user)
@@ -83,7 +84,7 @@ const createDefaultFilters = (minAge: number = 18) => ({
   education: [] as string[],
   employedIn: [] as string[],
   incomeIndexMin: 0,
-  incomeIndexMax: INCOME_OPTIONS.length - 1,
+  incomeIndexMax: maxIncomeIdx,
   profileCreatedFor: [] as string[],
   // Quick Chips (VIP Only)
   verifiedOnly: false,
@@ -275,20 +276,23 @@ export default function FindMatchPage() {
   const [upgradeFeatureName, setUpgradeFeatureName] = useState("Advanced Filters");
 
   // Dynamic Masters from DB
+  const [incomeOptions, setIncomeOptions] = useState<{ id: number; label: string }[]>(DEFAULT_INCOME_OPTIONS);
+  const incomeSteps = useMemo(() => incomeOptions.map((o) => o.label), [incomeOptions]);
+
   const [masterOptions, setMasterOptions] = useState<Record<string, string[]>>({
-    MARITAL_STATUS: ["Never Married", "Divorced", "Separated", "Widowed", "Annulled"],
-    SECTS: ["Sunni", "Shia", "Ahl-e-Hadith", "Other"],
+    MARITAL_STATUS: ["Never Married", "Divorced", "Widowed", "Awaiting Divorce", "Annulled", "Khula", "Separated"],
+    SECTS: ["Sunni", "Shia", "Just Muslim"],
     CASTES: getCachedMasterValues('CASTES').length > 0 ? getCachedMasterValues('CASTES') : [
-      "Ansari", "Qureshi", "Syed", "Sheikh or Shaikh", "Khan / Pathan", "Siddiqui",
-      "Malik", "Choudhary", "Mansoori", "Saifi", "Abbasi", "Farooqui", "Usmani", "Alvi"
+      "Ansari", "Qureshi", "Syed", "Sheikh or Shaikh", "Khan or Pathan", "Siddiqui",
+      "Malik", "Mansoori", "Saifi", "Abbasi", "Farooqui", "Usmani", "No Caste", "Other"
     ],
-    MOTHER_TONGUES: ["Urdu", "Hindi", "English", "Bengali", "Telugu", "Marathi", "Tamil", "Gujarati", "Malayalam", "Kannada", "Kashmiri", "Punjabi"],
+    MOTHER_TONGUES: ["Urdu", "Hindi", "English", "Bengali", "Punjabi", "Gujarati", "Marathi", "Tamil", "Telugu", "Malayalam", "Kannada", "Kashmiri", "Deccani", "Other"],
     STATES: getCachedMasterValues('STATES').length > 0 ? getCachedMasterValues('STATES') : [
       "Uttar Pradesh", "Delhi", "Maharashtra", "Bihar", "Karnataka", "Telangana", "West Bengal", "Gujarat", "Madhya Pradesh", "Rajasthan"
     ],
     CITIES: [] as string[],
-    EDUCATIONS: ["B.Tech / B.E.", "MBA / PGDM", "BCA / MCA", "MBBS / MD / Medical", "B.Sc / M.Sc", "B.Com / M.Com", "B.A. / M.A.", "Islamic Scholar / Aalim", "Chartered Accountant (CA)", "Law / LLB / LLM", "Diploma / High School"],
-    EMPLOYED_IN: ["Private Sector", "Government / Public Sector", "Business / Self Employed", "Civil Services", "Defense / Police", "Not Working / Homemaker"]
+    EDUCATIONS: ["B.A.", "B.Sc.", "B.Com.", "B.Tech / B.E.", "M.B.A.", "M.C.A.", "M.B.B.S.", "Aalim Hafiz / Alaima Hafiza", "Diploma", "Other"],
+    EMPLOYED_IN: ["Business/Self Employed", "Defence", "Government/Public Sector", "Private Sector", "Not Working"]
   });
 
   const [countriesMaster, setCountriesMaster] = useState<{ id: number; name: string }[]>(() =>
@@ -398,6 +402,26 @@ export default function FindMatchPage() {
           : await fetchMasterDataApi('COUNTRIES').catch(() => []);
         const educations = bundle.EDUCATIONS || [];
         const occupations = bundle.EMPLOYMENT_SECTORS || [];
+        const incomes = bundle.INCOME_RANGES || [];
+
+        if (Array.isArray(incomes) && incomes.length > 0) {
+          const parsedIncomes = incomes
+            .map((i: any, idx: number) => ({
+              id: Number(i.id ?? i.Id ?? idx + 1),
+              label: String(i.value ?? i.Value ?? i.name ?? i.Name ?? '').trim(),
+            }))
+            .filter((i: any) => i.id > 0 && i.label);
+          if (parsedIncomes.length > 0) {
+            setIncomeOptions(parsedIncomes);
+            setFilters(prev => ({
+              ...prev,
+              incomeIndexMin: Math.min(prev.incomeIndexMin, parsedIncomes.length - 1),
+              incomeIndexMax: prev.incomeIndexMax >= DEFAULT_INCOME_OPTIONS.length - 1
+                ? parsedIncomes.length - 1
+                : Math.min(prev.incomeIndexMax, parsedIncomes.length - 1),
+            }));
+          }
+        }
 
         const extractVals = (list: any[]) => {
           if (Array.isArray(list) && list.length > 0) {
@@ -448,7 +472,7 @@ export default function FindMatchPage() {
           education: [],
           employedIn: [],
           incomeIndexMin: 0,
-          incomeIndexMax: INCOME_OPTIONS.length - 1,
+          incomeIndexMax: incomeOptions.length - 1,
           verifiedOnly: false,
           withPhotoOnly: false,
           onlineOnly: false,
@@ -552,7 +576,7 @@ export default function FindMatchPage() {
 
     // Only send Height/Income when VIP user explicitly narrowed from Open-to-All full range
     const heightNarrowed = paidAllowed && (f.heightMin > 4.01 || f.heightMax < 6.99);
-    const incomeNarrowed = paidAllowed && (f.incomeIndexMin > 0 || f.incomeIndexMax < INCOME_OPTIONS.length - 1);
+    const incomeNarrowed = paidAllowed && (f.incomeIndexMin > 0 || f.incomeIndexMax < incomeOptions.length - 1);
 
     const payload = {
       searchText: "",
@@ -570,8 +594,8 @@ export default function FindMatchPage() {
       cities: paidAllowed && f.cities.length > 0 ? f.cities : null,
       education: paidAllowed && f.education.length > 0 ? f.education : null,
       employedIn: paidAllowed && f.employedIn.length > 0 ? f.employedIn : null,
-      incomeMinId: incomeNarrowed ? (INCOME_OPTIONS[f.incomeIndexMin]?.id ?? null) : null,
-      incomeMaxId: incomeNarrowed ? (INCOME_OPTIONS[f.incomeIndexMax]?.id ?? null) : null,
+      incomeMinId: incomeNarrowed ? (incomeOptions[f.incomeIndexMin]?.id ?? null) : null,
+      incomeMaxId: incomeNarrowed ? (incomeOptions[f.incomeIndexMax]?.id ?? null) : null,
       withPhotoOnly: paidAllowed ? Boolean(f.withPhotoOnly) : false,
       verifiedOnly: paidAllowed ? Boolean(f.verifiedOnly) : false,
       onlineOnly: paidAllowed ? Boolean(f.onlineOnly) : false,
@@ -695,7 +719,7 @@ export default function FindMatchPage() {
       if (filters.cities.length > 0) count++;
       if (filters.education.length > 0) count++;
       if (filters.employedIn.length > 0) count++;
-      if (filters.incomeIndexMin > 0 || filters.incomeIndexMax < INCOME_OPTIONS.length - 1) count++;
+      if (filters.incomeIndexMin > 0 || filters.incomeIndexMax < incomeOptions.length - 1) count++;
       if (filters.verifiedOnly) count++;
       if (filters.withPhotoOnly) count++;
       if (filters.onlineOnly) count++;
@@ -1013,7 +1037,7 @@ export default function FindMatchPage() {
     { key: 'motherTongue', label: 'Mother Tongue', value: getSummary(filters.motherTongue), vip: true },
     { key: 'cities', label: 'City', value: filters.states.length === 0 ? 'Select State first' : getSummary(filters.cities), vip: true },
     { key: 'education', label: 'Education', value: getSummary(filters.education), vip: true },
-    { key: 'income', label: 'Annual Income', value: `${INCOME_OPTIONS[filters.incomeIndexMin]?.label} – ${INCOME_OPTIONS[filters.incomeIndexMax]?.label}`, vip: true },
+    { key: 'income', label: 'Annual Income', value: `${incomeOptions[filters.incomeIndexMin]?.label ?? ''} – ${incomeOptions[filters.incomeIndexMax]?.label ?? ''}`, vip: true },
     { key: 'employedIn', label: 'Employed In', value: getSummary(filters.employedIn), vip: true },
   ];
 
@@ -1400,13 +1424,13 @@ export default function FindMatchPage() {
                 )}
               </div>
               <div className="flex items-center justify-between text-xs sm:text-sm font-extrabold text-slate-900">
-                <span>{isUserPaid ? INCOME_STEPS[filters.incomeIndexMin] : 'Open to all'}</span>
-                <span>{isUserPaid ? INCOME_STEPS[filters.incomeIndexMax] : 'Locked'}</span>
+                <span>{isUserPaid ? incomeSteps[filters.incomeIndexMin] : 'Open to all'}</span>
+                <span>{isUserPaid ? incomeSteps[filters.incomeIndexMax] : 'Locked'}</span>
               </div>
               <div className={!isUserPaid ? 'pointer-events-none opacity-45' : ''}>
                 <DualRangeSlider
                   min={0}
-                  max={INCOME_OPTIONS.length - 1}
+                  max={Math.max(1, incomeOptions.length - 1)}
                   step={1}
                   minVal={filters.incomeIndexMin}
                   maxVal={filters.incomeIndexMax}
@@ -2110,13 +2134,13 @@ export default function FindMatchPage() {
                         <div className="space-y-4">
                           <div className="text-xs font-semibold text-slate-500">Filter by Annual Income</div>
                           <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-900 gap-2">
-                            <span>{INCOME_STEPS[filters.incomeIndexMin]}</span>
-                            <span className="text-right">{INCOME_STEPS[filters.incomeIndexMax]}</span>
+                            <span>{incomeSteps[filters.incomeIndexMin]}</span>
+                            <span className="text-right">{incomeSteps[filters.incomeIndexMax]}</span>
                           </div>
                           <div className="pt-2">
                             <DualRangeSlider
                               min={0}
-                              max={INCOME_OPTIONS.length - 1}
+                              max={Math.max(1, incomeOptions.length - 1)}
                               step={1}
                               minVal={filters.incomeIndexMin}
                               maxVal={filters.incomeIndexMax}
