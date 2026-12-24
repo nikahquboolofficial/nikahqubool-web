@@ -1,6 +1,7 @@
 "use client";
 
 import { ProfileStatusIcons, checkIsVerified, checkIsPremium } from '@/components/common/ProfileBadges';
+import RoyalEmptyState from '@/components/common/RoyalEmptyState';
 
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
 import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
@@ -1004,22 +1005,21 @@ export default function ProfileDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] pb-20 selection:bg-[#d91b5c] selection:text-white">
-        {/* Sticky Header Skeleton */}
-        <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shadow-2xs">
-          <div className="w-9 h-9 rounded-full bg-slate-200 animate-pulse" />
-          <div className="w-32 h-5 bg-slate-200 rounded-full animate-pulse" />
-          <div className="w-9 h-9 rounded-full bg-slate-200 animate-pulse" />
+      <div className="min-h-screen bg-[#FAF9FB] pb-20 selection:bg-[#d91b5c] selection:text-white">
+        <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+          <div className="w-9 h-9 rounded-full shimmer-apple" />
+          <div className="w-32 h-5 rounded-full shimmer-apple" />
+          <div className="w-9 h-9 rounded-full shimmer-apple" />
         </div>
-        <div className="max-w-3xl mx-auto p-4 md:p-6 space-y-5 animate-pulse pt-4">
-          <div className="w-full aspect-[4/5] md:aspect-[16/9] rounded-3xl bg-gradient-to-b from-slate-200 to-slate-300 shadow-sm" />
-          <div className="h-12 bg-white rounded-2xl border border-slate-200/60 p-3 flex items-center gap-3">
-            <div className="w-2/3 h-5 bg-slate-200 rounded-md" />
+        <div className="max-w-3xl mx-auto p-4 md:p-6 space-y-4 pt-4">
+          <div className="w-full aspect-[4/5] md:aspect-[16/9] rounded-3xl shimmer-apple" />
+          <div className="h-12 bg-white rounded-2xl border border-slate-100 p-3 flex items-center gap-3">
+            <div className="w-2/3 h-4 rounded-md shimmer-apple" />
           </div>
-          <div className="h-44 bg-white rounded-3xl border border-slate-200/60 p-5 space-y-3 shadow-xs">
-            <div className="w-1/3 h-5 bg-slate-200 rounded-md" />
-            <div className="w-full h-4 bg-slate-200/80 rounded" />
-            <div className="w-3/4 h-4 bg-slate-200/80 rounded" />
+          <div className="h-44 bg-white rounded-3xl border border-slate-100 p-5 space-y-3">
+            <div className="w-1/3 h-4 rounded-md shimmer-apple" />
+            <div className="w-full h-3.5 rounded shimmer-apple" />
+            <div className="w-3/4 h-3.5 rounded shimmer-apple" />
           </div>
         </div>
       </div>
@@ -1028,20 +1028,14 @@ export default function ProfileDetailPage() {
 
   if (!profileData) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-rose-100 flex items-center justify-center text-[#E21E5B] mb-4 shadow-sm">
-          <User size={32} />
-        </div>
-        <h2 className="text-xl font-bold text-slate-800 mb-2">Profile Not Found</h2>
-        <p className="text-sm text-slate-500 max-w-sm mb-6">
-          This candidate profile could not be loaded or may no longer be available.
-        </p>
-        <button
-          onClick={() => router.push('/dashboard')}
-          className="px-6 py-2.5 bg-[#E21E5B] text-white font-bold text-sm rounded-xl shadow-md hover:bg-[#c2154b] transition-all cursor-pointer"
-        >
-          Return to Dashboard
-        </button>
+      <div className="min-h-screen bg-[#FAF9FB] flex items-center justify-center p-6">
+        <RoyalEmptyState
+          icon={User}
+          title="Profile Not Found"
+          subtitle="This candidate profile could not be loaded or may no longer be available."
+          actionLabel="Return to Dashboard"
+          onAction={() => router.push('/dashboard')}
+        />
       </div>
     );
   }

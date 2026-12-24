@@ -1,6 +1,7 @@
 "use client";
 
 import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
+import RoyalEmptyState from '@/components/common/RoyalEmptyState';
 import { useEffect, useState, useRef } from 'react';
 import { Search, MessageSquare, UserX, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -11,19 +12,21 @@ import { getAuthToken } from '@/lib/auth';
 import { toast } from 'sonner';
 import { parseChatUtcDate, formatIstChatInboxTime } from '@/lib/dateUtils';
 
-// ⚡ Module-level memory cache to eliminate blank flickers and protect inbox data
+// ⚡ Module-level memory cache to eliminate blank flickers & two-stage page jump
 let memoryInboxCache: any[] | null = null;
+let memoryConnectionsCache: any[] | null = null;
 
 export default function InboxList({ onSelectUser, selectedId }: any) {
   const router = useRouter();
   const { connection, onlineUsers, typingUsers, fetchBulkOnlineStatuses, resolvePresence, isConnected: isSignalRConnected } = useSignalR();
 
-  const [chats, setChats] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [chats, setChats] = useState<any[]>(memoryInboxCache ?? []);
+  const [loading, setLoading] = useState<boolean>(memoryInboxCache === null);
+  const [loadingConnections, setLoadingConnections] = useState<boolean>(memoryConnectionsCache === null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'online'>('all');
-  const [connectedMatches, setConnectedMatches] = useState<any[]>([]);
+  const [connectedMatches, setConnectedMatches] = useState<any[]>(memoryConnectionsCache ?? []);
   const selectedIdRef = useRef(selectedId); 
   const isFetchingInboxRef = useRef(false);
 
@@ -43,11 +46,20 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
 
-  // ⚡ 0ms INSTANT HYDRATION FROM SESSION CACHE (Zero Empty-Flicker)
+  // ⚡ 0ms INSTANT ATOMIC HYDRATION FROM SESSION CACHE (Both Inbox + Connections Together — ZERO Jump!)
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
         const cached = sessionStorage.getItem("cached_chat_inbox");
+        const cachedConn = sessionStorage.getItem("cached_chat_connections");
+        if (cachedConn) {
+          const parsedConn = JSON.parse(cachedConn);
+          if (Array.isArray(parsedConn)) {
+            memoryConnectionsCache = parsedConn;
+            setConnectedMatches(parsedConn);
+            setLoadingConnections(false);
+          }
+        }
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -148,28 +160,41 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
     }
   };
 
-  useEffect(() => { 
-    fetchInbox(1, false);
+  useEffect(() => {
     const token = getToken();
-    if (token) {
-      // ⚡ Call dedicated lightweight /api/Chat/connected-strip (falls back cleanly if API not yet deployed)
-      fetchConnectedStripApi(token, 15)
-        .then((res) => {
-          if (res?.success && Array.isArray(res.data)) {
-            setConnectedMatches(res.data);
-          } else {
-            fetchDashboardApi('accepted', 1, token)
-              .then((fallbackRes) => {
-                if (fallbackRes?.success && fallbackRes.data) {
-                  const list = Array.isArray(fallbackRes.data) ? fallbackRes.data : (fallbackRes.data.profiles || fallbackRes.data.Profiles || []);
-                  setConnectedMatches(list.slice(0, 15));
-                }
-              })
-              .catch(() => {});
-          }
-        })
-        .catch(() => {});
+    if (!token) {
+      setLoading(false);
+      setLoadingConnections(false);
+      return;
     }
+
+    const fetchConnections = async () => {
+      try {
+        const res = await fetchConnectedStripApi(token, 15);
+        if (res?.success && Array.isArray(res.data)) {
+          memoryConnectionsCache = res.data;
+          setConnectedMatches(res.data);
+          try { sessionStorage.setItem("cached_chat_connections", JSON.stringify(res.data)); } catch {}
+        } else {
+          const fallbackRes = await fetchDashboardApi('accepted', 1, token);
+          if (fallbackRes?.success && fallbackRes.data) {
+            const list = Array.isArray(fallbackRes.data)
+              ? fallbackRes.data
+              : (fallbackRes.data.profiles || fallbackRes.data.Profiles || []);
+            const sliced = list.slice(0, 15);
+            memoryConnectionsCache = sliced;
+            setConnectedMatches(sliced);
+            try { sessionStorage.setItem("cached_chat_connections", JSON.stringify(sliced)); } catch {}
+          }
+        }
+      } catch {
+        // ignore
+      } finally {
+        setLoadingConnections(false);
+      }
+    };
+
+    Promise.all([fetchInbox(1, false), fetchConnections()]);
   }, []);
 
   // 🔔 REAL-TIME MESSAGE RECEPTION (DIRECT SINGLE GLOBAL EVENT BUS WITH DEDUPLICATION)
@@ -452,8 +477,8 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
           </div>
         )}
 
-        {/* Sent & Accepted Interests Quick-Launch Avatar Strip */}
-        {connectedMatches.length > 0 && (
+        {/* Sent & Accepted Interests Quick-Launch Avatar Strip (Hidden while unified shimmer is active so ZERO page jump!) */}
+        {!(loading || loadingConnections) && connectedMatches.length > 0 && (
           <div className="mt-2">
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-[13.5px] font-extrabold text-slate-900 tracking-tight">Sent &amp; Accepted Interests</span>
@@ -522,30 +547,41 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
         </div>
       </div>
 
-      <div onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5 bg-white pb-24 md:pb-4 overscroll-contain">
-        {loading && safeChatList.length === 0 ? (
-          <div className="space-y-2 p-1">
+      <div onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-2.5 space-y-1.5 bg-white pb-24 md:pb-4 overscroll-contain">
+        {(loading || loadingConnections) && safeChatList.length === 0 ? (
+          <div className="space-y-3 p-1.5">
+            {/* Connections Strip Shimmer */}
+            <div className="w-36 h-3 rounded-md shimmer-apple" />
+            <div className="flex items-center justify-between gap-2 py-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <div key={n} className="flex flex-col items-center gap-1.5">
+                  <div className="w-13 h-13 rounded-full shimmer-apple" />
+                  <div className="w-10 h-2 rounded shimmer-apple" />
+                </div>
+              ))}
+            </div>
+            {/* Chat Rows Shimmer */}
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/80 animate-pulse border border-slate-100/80">
-                <div className="w-12 h-12 rounded-full bg-slate-200 shrink-0" />
+              <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/70 border border-slate-100/80">
+                <div className="w-12 h-12 rounded-full shimmer-apple shrink-0" />
                 <div className="flex-1 space-y-2">
                   <div className="flex justify-between items-center">
-                    <div className="w-28 h-3.5 bg-slate-200 rounded-md" />
-                    <div className="w-10 h-2.5 bg-slate-150 rounded-md" />
+                    <div className="w-28 h-3.5 rounded-md shimmer-apple" />
+                    <div className="w-10 h-2.5 rounded-md shimmer-apple" />
                   </div>
-                  <div className="w-40 h-3 bg-slate-150 rounded-md" />
+                  <div className="w-40 h-3 rounded-md shimmer-apple" />
                 </div>
               </div>
             ))}
           </div>
         ) : filteredChats.length === 0 ? (
-          <div className="text-center py-12 px-4 space-y-2">
-            <div className="w-12 h-12 rounded-full bg-rose-50 text-[#E21E5B] flex items-center justify-center mx-auto">
-              <MessageSquare size={20} />
-            </div>
-            <p className="text-xs font-bold text-slate-700">No conversations yet</p>
-            <p className="text-[11px] text-slate-400 max-w-[200px] mx-auto">Send a proposal or message to begin conversation</p>
-          </div>
+          <RoyalEmptyState
+            icon={MessageSquare}
+            title="No Conversations Yet"
+            subtitle="Send a proposal or accept an interest to start a private conversation."
+            actionLabel="Explore Matches"
+            onAction={() => router.push('/dashboard')}
+          />
         ) : (
           filteredChats.map((chat) => {
             const uId = Number(chat.userId ?? chat.UserId);

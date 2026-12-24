@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Heart, Bookmark, Check, X, MessageCircle, RotateCcw,
   Crown, Camera, Rocket
@@ -35,6 +35,13 @@ export default function ProfileCard({
   const router = useRouter();
   const { resolvePresence } = useSignalR();
   const [isImgLoaded, setIsImgLoaded] = useState<boolean>(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setIsImgLoaded(true);
+    }
+  }, [profile?.userId, profile?.UserId]);
 
   const userIdNum = Number(profile.userId || profile.UserId || 0);
   const { isOnline } = resolvePresence(userIdNum, Boolean(profile.isOnline ?? profile.IsOnline));
@@ -148,8 +155,8 @@ export default function ProfileCard({
 
   return (
     <article
-      className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-300 relative group flex flex-col select-none border border-slate-800/40 scroll-mt-[110px]"
-      style={{ scrollSnapAlign: 'start', scrollSnapStop: 'always' }}
+      className="bg-black rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.16)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.25)] transition-all duration-200 relative group flex flex-col select-none border border-slate-800/40 scroll-mt-[110px]"
+      style={{ scrollSnapAlign: 'start', scrollSnapStop: 'normal' }}
     >
       <div className="relative w-full h-[calc(100dvh-188px)] min-h-[460px] max-h-[820px] sm:h-[560px] md:h-[580px] lg:h-[600px] overflow-hidden select-none">
         <Link
@@ -164,12 +171,15 @@ export default function ProfileCard({
         />
 
         {!isImgLoaded && (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#262729] via-[#323438] to-[#262729] animate-pulse z-0" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#262729] via-[#323438] to-[#262729] z-0" />
         )}
         <img
+          ref={imgRef}
           src={photo}
           alt={displayName}
+          loading="eager"
           decoding="async"
+          fetchPriority="high"
           onLoad={() => setIsImgLoaded(true)}
           className={`relative z-[1] w-full h-full object-cover object-top transition-transform duration-300 ${
             isPhotoHidden ? 'blur-[14px] scale-105 select-none pointer-events-none' : 'group-hover:scale-[1.03]'
