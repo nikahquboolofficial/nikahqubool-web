@@ -39,31 +39,41 @@ import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShe
 
 const PREF_INCOME_OPTIONS: MasterOption[] = [
   { id: 'Any Income', value: 'Any Income' },
-  { id: 'Below ₹2 Lakhs', value: 'Below ₹2 Lakhs' },
-  { id: '₹2 Lakhs - ₹5 Lakhs', value: '₹2 Lakhs - ₹5 Lakhs' },
-  { id: '₹5 Lakhs - ₹10 Lakhs', value: '₹5 Lakhs - ₹10 Lakhs' },
-  { id: '₹10 Lakhs - ₹20 Lakhs', value: '₹10 Lakhs - ₹20 Lakhs' },
-  { id: '₹20 Lakhs - ₹35 Lakhs', value: '₹20 Lakhs - ₹35 Lakhs' },
-  { id: '₹35 Lakhs - ₹50 Lakhs', value: '₹35 Lakhs - ₹50 Lakhs' },
-  { id: '₹50 Lakhs & Above', value: '₹50 Lakhs & Above' },
+  { id: '1', value: 'No Income' },
+  { id: '2', value: 'Rs. 0 - 1 Lakh' },
+  { id: '3', value: 'Rs. 1 - 2 Lakh' },
+  { id: '4', value: 'Rs. 2 - 3 Lakh' },
+  { id: '5', value: 'Rs. 3 - 4 Lakh' },
+  { id: '6', value: 'Rs. 4 - 5 Lakh' },
+  { id: '7', value: 'Rs. 5 - 7 Lakh' },
+  { id: '8', value: 'Rs. 7 - 10 Lakh' },
+  { id: '9', value: 'Rs. 10 - 12 Lakh' },
+  { id: '10', value: 'Rs. 12 - 15 Lakh' },
+  { id: '11', value: 'Rs. 15 - 20 Lakh' },
+  { id: '12', value: 'Rs. 20 - 35 Lakh' },
+  { id: '13', value: 'Rs. 35 - 50 Lakh' },
+  { id: '14', value: 'Rs. 50 - 75 Lakh' },
+  { id: '15', value: 'Rs. 75 - 100 Lakh' },
+  { id: '16', value: 'Rs. 1 Crore & Above' },
 ];
 
 const PREF_NAMAZ_OPTIONS: MasterOption[] = [
-  { id: '5 Times Daily', value: '5 Times Daily' },
-  { id: 'Regularly / Most Times', value: 'Regularly / Most Times' },
-  { id: 'Only Jummah', value: 'Only Jummah' },
-  { id: 'Sometimes / Occasional', value: 'Sometimes / Occasional' },
-  { id: 'Planning to Start', value: 'Planning to Start' },
-  { id: 'Any / Does Not Matter', value: 'Any / Does Not Matter' },
+  { id: '1', value: 'Always (5 Times Daily)' },
+  { id: '2', value: 'Regularly (Most Times)' },
+  { id: '3', value: 'Only Friday / Jummah Only' },
+  { id: '4', value: 'Occasionally / Sometimes' },
+  { id: '5', value: 'Planning to Start' },
 ];
 
 const PREF_HIJAB_BEARD_OPTIONS: MasterOption[] = [
-  { id: 'Always Hijab / Niqab', value: 'Always Hijab / Niqab' },
-  { id: 'Modest Hijab', value: 'Modest Hijab' },
-  { id: 'Full Sunnah Beard', value: 'Full Sunnah Beard' },
-  { id: 'Trimmed Beard', value: 'Trimmed Beard' },
-  { id: 'No Hijab / Clean Shaved', value: 'No Hijab / Clean Shaved' },
-  { id: 'Any / Open Minded', value: 'Any / Open Minded' },
+  { id: '1', value: 'Always Hijab / Niqab' },
+  { id: '2', value: 'Hijab (Headscarf)' },
+  { id: '3', value: 'Modest Dress (No Hijab)' },
+  { id: '4', value: 'Planning to wear Hijab' },
+  { id: '5', value: 'Full Sunnah Beard' },
+  { id: '6', value: 'Trimmed Beard' },
+  { id: '7', value: 'Short Stubble' },
+  { id: '8', value: 'Clean Shaven' },
 ];
 
 const NUMBER_ACCESS_RULES = [
@@ -1247,9 +1257,13 @@ function SettingsContent() {
         return renderMultiSelectSheet('maritalStatusList', masterData.MARITAL_STATUS || [], false);
       case 'income': {
         const currentVal = prefData.incomeLabel || 'Any Income';
+        const dynamicIncomeOpts: MasterOption[] =
+          masterData.INCOME_RANGES && masterData.INCOME_RANGES.length > 0
+            ? [{ id: 'Any Income', value: 'Any Income' }, ...masterData.INCOME_RANGES]
+            : PREF_INCOME_OPTIONS;
         return (
           <div className="space-y-0.5 divide-y divide-slate-100 max-h-[50vh] overflow-y-auto px-1">
-            {PREF_INCOME_OPTIONS.map((opt) => {
+            {dynamicIncomeOpts.map((opt) => {
               const isSelected = currentVal === opt.value;
               return (
                 <div
@@ -1323,9 +1337,17 @@ function SettingsContent() {
       case 'city':
         return renderMultiSelectSheet('cityIds', masterData.CITIES || [], true);
       case 'namaz':
-        return renderMultiSelectSheet('namazHabits', PREF_NAMAZ_OPTIONS, false);
+        return renderMultiSelectSheet(
+          'namazHabits',
+          masterData.NAMAZ_HABITS && masterData.NAMAZ_HABITS.length > 0 ? masterData.NAMAZ_HABITS : PREF_NAMAZ_OPTIONS,
+          false
+        );
       case 'hijab':
-        return renderMultiSelectSheet('hijabOrBeard', PREF_HIJAB_BEARD_OPTIONS, false);
+        return renderMultiSelectSheet(
+          'hijabOrBeard',
+          masterData.HIJAB_BEARD && masterData.HIJAB_BEARD.length > 0 ? masterData.HIJAB_BEARD : PREF_HIJAB_BEARD_OPTIONS,
+          false
+        );
       default:
         return null;
     }
