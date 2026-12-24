@@ -4,6 +4,7 @@ import "./globals.css";
 import ChunkRecoveryGuard from "@/components/ChunkRecoveryGuard";
 import IosToastHost from "@/components/IosDynamicToast";
 import NetworkStatusBanner from "@/components/NetworkStatusBanner";
+import PrivacyGuard from "@/components/PrivacyGuard";
 import TopProgressBar from "@/components/TopProgressBar";
 
 export const viewport: Viewport = {
@@ -242,6 +243,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <PrivacyGuard />
         <ChunkRecoveryGuard />
         <IosToastHost />
         <TopProgressBar />

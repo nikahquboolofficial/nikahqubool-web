@@ -3,9 +3,23 @@ import type { NextConfig } from 'next';
 const nextConfig: any = {
   compress: true,
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   typescript: {
     // TypeScript errors ko ignore karke build complete karne ke liye
     ignoreBuildErrors: true,
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-DNS-Prefetch-Control', value: 'on' },
+        ],
+      },
+    ];
   },
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -14,6 +28,11 @@ const nextConfig: any = {
         protocol: 'https',
         hostname: 'cdn.nikahqubool.in',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'api.nikahqubool.in',
+        pathname: '/api/Photo/blurred**',
       },
       {
         protocol: 'https',

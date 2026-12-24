@@ -18,10 +18,40 @@ function decodeJwtPayload(token: string): any {
   }
 }
 
+// 🛡️ LAYER 3 EDGE SHIELD: Verified SEO / Social / Ad Bots (ALWAYS ALLOWED)
+const ALLOWED_BOT_PATTERN =
+  /googlebot|adsbot-google|mediapartners-google|bingbot|duckduckbot|applebot|whatsapp|facebookexternalhit|facebot|instagram|twitterbot|linkedinbot|telegrambot|slackbot|vercel/i;
+
+// 🚫 WEBSITE RIPPERS, OFFLINE CLONERS & SCRAPERS (INSTANT 403 BLOCK)
+const BLOCKED_RIPPER_PATTERN =
+  /cyotek|webcopy|httrack|webcopier|teleport|sitesucker|wget|scrapy|offline explorer|webstripper|webzip|grabnet|blackwidow|webwhacker|superbot|webcapture|sitegrabber|websitesucker|pagegrabber|python-requests|python-urllib|aiohttp|go-http-client|libwww-perl|lwp-trivial|curl\/|nikto|sqlmap|zgrab|masscan|dirbuster|gobuster/i;
+
 export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const userAgent = (request.headers.get('user-agent') || '').trim();
+
+  // 🛡️ Block Cyotek WebCopy, HTTrack, Wget, SiteSucker, Scrapy, etc. BEFORE serving any HTML/assets
+  if (!ALLOWED_BOT_PATTERN.test(userAgent)) {
+    const isRipperUa = BLOCKED_RIPPER_PATTERN.test(userAgent);
+    const isEmptyUaOnPage =
+      userAgent.length === 0 &&
+      !pathname.startsWith('/_next') &&
+      !pathname.startsWith('/api') &&
+      !pathname.includes('.');
+
+    if (isRipperUa || isEmptyUaOnPage) {
+      return new NextResponse('Access Denied — Automated site downloading is prohibited.', {
+        status: 403,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+  }
+
   const token = request.cookies.get('user_token')?.value;
   const cookieProfileStatus = request.cookies.get('is_profile_completed')?.value;
-  const { pathname } = request.nextUrl;
 
   // 1. Static files, Next.js internal files, images aur API calls ko skip karein
   if (

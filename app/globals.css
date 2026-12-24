@@ -101,3 +101,27 @@ body {
 .nq-page-enter {
   animation: nqPageFade 140ms ease-out;
 }
+
+/* 🛡️ LAYER 2 PRIVACY: Block text selection, long-press save, and image dragging */
+html, body {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+img, picture, video {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
