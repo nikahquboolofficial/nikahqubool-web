@@ -1083,7 +1083,7 @@ export default function CompleteProfilePage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col justify-between selection:bg-[#e21e5b] selection:text-white">
-      <Toaster position="top-center" richColors visibleToasts={1} duration={1800} />
+      {/* Global iOS Dynamic Island Toast is mounted in root layout.tsx */}
 
       {/* 🌟 TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100 px-4 py-2.5 sm:py-3 flex items-center justify-between max-w-md mx-auto w-full">

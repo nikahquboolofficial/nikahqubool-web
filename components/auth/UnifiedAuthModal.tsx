@@ -63,11 +63,31 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
     }
   }, [isOpen, initialMobile]);
 
-  // Focus first OTP box on step 2
+  // Focus first OTP box + WebOTP SMS auto-capture on step 2
   useEffect(() => {
-    if (isOpen && step === 2) {
-      setTimeout(() => otpRefs.current[0]?.focus(), 200);
+    if (!isOpen || step !== 2) return;
+    const t = setTimeout(() => otpRefs.current[0]?.focus(), 200);
+
+    let ac: AbortController | null = null;
+    if (typeof window !== 'undefined' && 'OTPCredential' in window && typeof (navigator as any)?.credentials?.get === 'function') {
+      ac = new AbortController();
+      (navigator.credentials as any)
+        .get({ otp: { transport: ['sms'] }, signal: ac.signal })
+        .then((cred: any) => {
+          const digits = String(cred?.code || '').replace(/\D/g, '').slice(0, 6);
+          if (digits.length === 6) {
+            setOtp(digits.split(''));
+            handleVerifyOtp(digits);
+          }
+        })
+        .catch(() => {});
     }
+
+    return () => {
+      clearTimeout(t);
+      if (ac) ac.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, step]);
 
   // Resend OTP Countdown timer
@@ -158,14 +178,32 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
   };
 
   const handleOtpChange = (val: string, index: number) => {
-    if (!/^\d*$/.test(val)) return;
+    const digitsOnly = val.replace(/\D/g, '');
+    if (!digitsOnly) {
+      const newOtp = [...otp];
+      newOtp[index] = '';
+      setOtp(newOtp);
+      return;
+    }
+    if (digitsOnly.length > 1) {
+      const pasted = digitsOnly.slice(0, 6);
+      const newOtp = [...otp];
+      for (let i = 0; i < 6; i++) newOtp[i] = pasted[i] || '';
+      setOtp(newOtp);
+      setError('');
+      setApiMessage('');
+      otpRefs.current[Math.min(pasted.length, 5)]?.focus();
+      if (pasted.length === 6) handleVerifyOtp(pasted);
+      return;
+    }
+
     const newOtp = [...otp];
-    newOtp[index] = val.slice(-1);
+    newOtp[index] = digitsOnly.slice(-1);
     setOtp(newOtp);
     setError('');
     setApiMessage('');
 
-    if (val && index < 5) {
+    if (digitsOnly && index < 5) {
       otpRefs.current[index + 1]?.focus();
     }
 

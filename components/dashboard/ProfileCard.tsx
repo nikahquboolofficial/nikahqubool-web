@@ -6,7 +6,7 @@ import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Heart, Bookmark, Check, X, MessageCircle, RotateCcw,
-  Crown, Camera, Rocket
+  Crown, Camera, Rocket, Ban, Lock
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getOptimizedImageUrl, getFallbackPhoto } from '@/lib/imageUtils';
@@ -134,6 +134,11 @@ export default function ProfileCard({
     profile.isInterestSent || profile.IsInterestSent ||
     interestStatus === 'SentPending' || interestStatus === 'Sent' || interestStatus === 'SENT'
   );
+  const isInterestDeclined = !isConnected && !isInterestReceived && !isInterestSent && (
+    interestStatus === 'Declined' || interestStatus === 'DECLINED'
+  );
+  const isInterestDeclinedByMe = Boolean(profile.isInterestDeclinedByMe || profile.IsInterestDeclinedByMe);
+  const hasRequestedMyPhoto = Boolean(profile.hasRequestedMyPhoto || profile.HasRequestedMyPhoto) || rawPhotoReqStatus === 'RECEIVEDPENDING';
   const isShortlisted = Boolean(profile.isShortlisted || profile.IsShortlisted);
 
   const photosCount = Number(profile.photosCount || profile.PhotosCount || (profile.userPhotos?.length || (rawPhoto ? 1 : 0)));
@@ -259,6 +264,37 @@ export default function ProfileCard({
             </p>
           </div>
 
+          {/* 📷 INDEPENDENT INCOMING PHOTO REQUEST BAR (Visible even if Proposal is Accepted/Connected!) */}
+          {hasRequestedMyPhoto && (
+            <div
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+              className="z-30 flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 shadow-lg"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Lock size={13} className="text-amber-300 shrink-0" />
+                <span className="text-[11px] font-bold text-white truncate">Requested your photos</span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={(e) => { e.stopPropagation(); onInteraction(userIdNum, 'PHOTO_REQUEST', 'DECLINED'); }}
+                  className="px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white/95 text-[10.5px] font-bold border border-white/20 cursor-pointer transition active:scale-95"
+                >
+                  Deny
+                </button>
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={(e) => { e.stopPropagation(); onInteraction(userIdNum, 'PHOTO_REQUEST', 'ACCEPTED'); }}
+                  className="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-[10.5px] font-extrabold shadow-sm cursor-pointer transition active:scale-95"
+                >
+                  Allow
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Spacious 58px-60px Circular Action Buttons */}
           <div
             className="pt-1 flex items-center justify-center gap-8 sm:gap-10 z-30 relative pointer-events-auto"
@@ -304,9 +340,55 @@ export default function ProfileCard({
                   <span className="text-[11px] font-bold text-white">Accept</span>
                 </div>
               </div>
+            ) : (isInterestDeclined && isInterestDeclinedByMe) ? (
+              <>
+                {/* 1. Save / Saved */}
+                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.86 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInteraction(userIdNum, 'SHORTLIST', !isShortlisted ? 'SHORTLISTED' : 'NONE');
+                    }}
+                    disabled={actionLoading}
+                    className={`w-[58px] h-[58px] rounded-full backdrop-blur-md border-[1.5px] flex items-center justify-center transition-all cursor-pointer ${
+                      isShortlisted
+                        ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 border-amber-200 shadow-[0_0_22px_rgba(251,191,36,0.58)]'
+                        : 'bg-white/15 hover:bg-white/25 text-white border-white/30 shadow-lg'
+                    }`}
+                    aria-label={isShortlisted ? "Saved" : "Save"}
+                  >
+                    <Bookmark size={22} className={isShortlisted ? 'fill-slate-950 stroke-[2]' : 'fill-none stroke-[2]'} />
+                  </motion.button>
+                  <span className={`text-[11px] tracking-wide ${isShortlisted ? 'font-extrabold text-amber-300' : 'font-semibold text-white/95'}`}>
+                    {isShortlisted ? 'Saved ★' : 'Save'}
+                  </span>
+                </div>
+
+                {/* 2. Accept (Change mind on member you declined) */}
+                <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.88 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInteraction(userIdNum, 'INTEREST', 'ACCEPTED');
+                    }}
+                    disabled={actionLoading}
+                    className="w-[58px] h-[58px] rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/35 flex items-center justify-center shadow-[0_8px_24px_rgba(16,185,129,0.45)] transition-all cursor-pointer"
+                    aria-label="Accept proposal"
+                  >
+                    <Check size={26} className="stroke-[3]" />
+                  </motion.button>
+                  <span className="text-[11px] font-bold text-white">Accept</span>
+                </div>
+              </>
             ) : (
               <>
-                {/* 1. Save / Saved (Option B — Frosted Glass -> Glowing Gold Orb) */}
+                {/* 1. Save / Saved */}
                 <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                   <motion.button
                     type="button"
@@ -335,7 +417,7 @@ export default function ProfileCard({
                   </span>
                 </div>
 
-                {/* 2. Say Salam (Option B — Royal Indigo Glowing Orb) */}
+                {/* 2. Say Salam */}
                 <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                   <motion.button
                     type="button"
@@ -353,9 +435,16 @@ export default function ProfileCard({
                   <span className="text-[11px] font-semibold text-white/95 tracking-wide">Say Salam</span>
                 </div>
 
-                {/* 3. Proposal / Cancel (Hidden when Connected — only Save & Say Salam shown!) */}
+                {/* 3. Proposal / Cancel / Declined (Hidden when Connected — only Save & Say Salam shown!) */}
                 {!isConnected && (
-                  isInterestSent ? (
+                  isInterestDeclined ? (
+                    <div className="flex flex-col items-center gap-1.5 min-w-[64px] opacity-65">
+                      <div className="w-[58px] h-[58px] rounded-full bg-white/15 text-white/80 border border-white/20 flex items-center justify-center backdrop-blur-md cursor-not-allowed">
+                        <Ban size={22} />
+                      </div>
+                      <span className="text-[11px] font-semibold text-white/80">Declined</span>
+                    </div>
+                  ) : isInterestSent ? (
                     <div className="flex flex-col items-center gap-1.5 min-w-[64px]">
                       <motion.button
                         type="button"

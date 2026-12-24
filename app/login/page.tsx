@@ -63,17 +63,37 @@ function LoginContent() {
     } catch {}
   }, []);
 
-  // Auto-focus first OTP box immediately & smoothly on Step 2
+  // Auto-focus first OTP box + WebOTP SMS auto-capture on Step 2
   useEffect(() => {
-    if (step === 2) {
-      otpRefs.current[0]?.focus();
-      const t1 = setTimeout(() => otpRefs.current[0]?.focus(), 40);
-      const t2 = setTimeout(() => otpRefs.current[0]?.focus(), 150);
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-      };
+    if (step !== 2) return;
+    otpRefs.current[0]?.focus();
+    const t1 = setTimeout(() => otpRefs.current[0]?.focus(), 40);
+    const t2 = setTimeout(() => otpRefs.current[0]?.focus(), 150);
+
+    // WebOTP API (Android Chrome / supported mobile browsers auto-capture SMS OTP & auto-verify)
+    let ac: AbortController | null = null;
+    if (typeof window !== 'undefined' && 'OTPCredential' in window && typeof (navigator as any)?.credentials?.get === 'function') {
+      ac = new AbortController();
+      (navigator.credentials as any)
+        .get({ otp: { transport: ['sms'] }, signal: ac.signal })
+        .then((cred: any) => {
+          const digits = String(cred?.code || '').replace(/\D/g, '').slice(0, 6);
+          if (digits.length === 6) {
+            setOtp(digits.split(''));
+            handleVerifyOtp(digits);
+          }
+        })
+        .catch(() => {
+          // User dismissed or browser aborted — fall back cleanly to keyboard autofill / manual entry
+        });
     }
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (ac) ac.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   // Resend OTP Countdown timer
@@ -117,18 +137,18 @@ function LoginContent() {
 
     try {
       const res: any = await sendOtpApi(apiPhone, 'null', 'Both');
-      if (res && res.success === false) {
-        const msg = String(res.message || '');
-        const lower = msg.toLowerCase();
-        if (lower.includes('deleted') || lower.includes('suspended') || lower.includes('blocked') || lower.includes('not available') || lower.includes('wait')) {
-          setError(msg);
-          setLoading(false);
-          setLoadingAction('');
-          return;
-        }
+      if (!res || res.success === false || res.success === 0) {
+        const msg = sanitizeErrorMessage(res?.message || 'Failed to send OTP. Please try again.');
+        setError(msg);
+        setLoading(false);
+        setLoadingAction('');
+        return;
       }
     } catch {
-      // Ignored during testing/offline API
+      setError('Unable to send OTP right now. Please check your internet and try again.');
+      setLoading(false);
+      setLoadingAction('');
+      return;
     }
 
     setStep(2);

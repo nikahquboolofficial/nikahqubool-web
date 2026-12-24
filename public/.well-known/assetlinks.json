@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.nikahqubool.app",
+      "sha256_cert_fingerprints": [
+        "E2:F8:E4:74:66:98:6F:8F:9F:E5:EA:45:C5:4B:A0:10:80:FB:4F:39:15:1B:03:2D:6F:08:45:6E:53:AD:45:89",
+        "85:42:B7:52:F3:1C:27:42:C2:6C:6B:AA:54:10:04:B2:4A:36:06:42:61:F0:D7:33:74:9F:0F:04:8C:8C:88:76",
+        "84:AB:35:3B:DD:A6:3B:87:A5:C5:37:9E:9F:EA:A4:24:95:D8:D2:7B:35:91:D4:4A:02:E5:37:1F:A2:36:88:DE"
+      ]
+    }
+  }
+]

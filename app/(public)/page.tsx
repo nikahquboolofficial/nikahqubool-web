@@ -115,8 +115,10 @@ export default function HomePage() {
               </Link>
 
               {/* Google Play */}
-              <Link
-                href="/login"
+              <a
+                href="https://play.google.com/store/apps/details?id=in.nikahqubool.app"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-black/80 hover:bg-black border border-white/25 text-white backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-lg group"
                 title="Download on Google Play"
               >
@@ -127,7 +129,7 @@ export default function HomePage() {
                   <span className="block text-[7px] uppercase tracking-wider text-slate-300 font-medium">Get it on</span>
                   <span className="block text-xs font-bold text-white">Google Play</span>
                 </div>
-              </Link>
+              </a>
 
               {/* Apple App Store */}
               <Link

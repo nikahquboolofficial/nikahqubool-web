@@ -5,7 +5,7 @@ import RoyalEmptyState from '@/components/common/RoyalEmptyState';
 
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
 import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
-import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
+import { applyPersistedInteractions, saveShortlistState, saveInterestSentState, savePhotoRequestState } from '@/lib/interactionStore';
 
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -545,13 +545,47 @@ export default function ProfileDetailPage() {
 
     // ⚡ 0ms Optimistic UI: flip button state IMMEDIATELY on first click (no blocking spinner!)
     if (type === 'PHOTO_REQUEST') {
-      setLocalPhotoReqSent(true);
-      showActionFeedback('Photo Request Sent', 'neutral');
-      setProfileData((prev: any) => ({
-        ...prev,
-        hasRequestedPhoto: true,
-        photoRequestStatus: 'SentPending'
-      }));
+      if (status === 'ACCEPTED') {
+        savePhotoRequestState(targetId, 'ACCEPTED');
+        showActionFeedback('Photo Request Accepted!', 'accept');
+        setProfileData((prev: any) => ({
+          ...prev,
+          hasRequestedMyPhoto: false,
+          HasRequestedMyPhoto: false,
+          photoRequestStatus: 'Accepted',
+        }));
+      } else if (status === 'DECLINED') {
+        savePhotoRequestState(targetId, 'DECLINED');
+        showActionFeedback('Photo Request Declined', 'neutral');
+        setProfileData((prev: any) => ({
+          ...prev,
+          hasRequestedMyPhoto: false,
+          HasRequestedMyPhoto: false,
+          isPhotoDeclinedByMe: true,
+          IsPhotoDeclinedByMe: true,
+          photoRequestStatus: 'Declined',
+        }));
+      } else if (status === 'WITHDRAWN') {
+        savePhotoRequestState(targetId, 'WITHDRAWN');
+        setLocalPhotoReqSent(false);
+        showActionFeedback('Photo Request Cancelled', 'undo');
+        setProfileData((prev: any) => ({
+          ...prev,
+          hasRequestedPhoto: false,
+          HasRequestedPhoto: false,
+          photoRequestStatus: 'Withdrawn',
+        }));
+      } else {
+        savePhotoRequestState(targetId, 'SENT');
+        setLocalPhotoReqSent(true);
+        showActionFeedback('Photo Request Sent', 'neutral');
+        setProfileData((prev: any) => ({
+          ...prev,
+          hasRequestedPhoto: true,
+          HasRequestedPhoto: true,
+          photoRequestStatus: 'SentPending',
+        }));
+      }
     } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
       saveInterestSentState(targetId, 'WITHDRAWN');
       showActionFeedback('Proposal Removed', 'undo');
@@ -1141,17 +1175,27 @@ export default function ProfileDetailPage() {
     profileData.lastSeen || profileData.LastSeen || null
   );
 
-  const isInterestSent = Boolean(
+  const isConnected = interestStatus === 'Accepted' || interestStatus === 'ACCEPTED';
+  const isInterestSent = !isConnected && !Boolean(
+    profileData.isInterestReceived || profileData.IsInterestReceived ||
+    interestStatus === 'ReceivedPending' || interestStatus.includes('Received') ||
+    interestStatus === 'RECEIVED'
+  ) && Boolean(
     profileData.isInterestSent || profileData.IsInterestSent || 
     interestStatus === 'SentPending' || interestStatus.includes('Sent') ||
     interestStatus === 'SENT' || interestStatus === 'PENDING' || interestStatus === 'Sent'
   );
-  const isInterestReceived = Boolean(
+  const isInterestReceived = !isConnected && Boolean(
     profileData.isInterestReceived || profileData.IsInterestReceived ||
     interestStatus === 'ReceivedPending' || interestStatus.includes('Received') ||
     interestStatus === 'RECEIVED'
   );
-  const isConnected = interestStatus === 'Accepted' || interestStatus === 'ACCEPTED';
+  const isInterestDeclined = !isConnected && !isInterestReceived && !isInterestSent && (
+    interestStatus === 'Declined' || interestStatus === 'DECLINED'
+  );
+  const isInterestDeclinedByMe = Boolean(profileData.isInterestDeclinedByMe || profileData.IsInterestDeclinedByMe);
+  const hasRequestedMyPhoto = Boolean(profileData.hasRequestedMyPhoto || profileData.HasRequestedMyPhoto) || rawPhotoReqStatus === 'RECEIVEDPENDING';
+  const isPhotoReqDeclinedByOther = !isPhotoReqAccepted && !hasRequestedMyPhoto && (rawPhotoReqStatus === 'DECLINED') && !Boolean(profileData.isPhotoDeclinedByMe || profileData.IsPhotoDeclinedByMe);
   const isShortlisted = Boolean(profileData.isShortlisted || profileData.IsShortlisted);
 
   return (
@@ -1392,15 +1436,31 @@ export default function ProfileDetailPage() {
                   </>
                 )}
 
-                {/* PHOTO HIDDEN — CLEAN MINIMALIST CENTERED PILL */}
+                {/* PHOTO HIDDEN — CLEAN MINIMALIST CENTERED PILL (Full Proposal-Parity: Request / Cancel / Declined) */}
                 {isPhotoHidden && (
                   <div 
                     onClick={(e) => e.stopPropagation()} 
-                    className="absolute inset-0 z-20 flex items-center justify-center p-6 cursor-default"
+                    className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 p-6 cursor-default"
                   >
-                    {isPhotoReqSent ? (
-                      <div className="px-6 py-2.5 bg-slate-900/85 backdrop-blur-md text-white font-semibold text-xs sm:text-sm rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.28)] select-none">
-                        Photo request sent
+                    {isPhotoReqDeclinedByOther ? (
+                      <div className="px-5 py-2.5 bg-slate-900/80 backdrop-blur-md text-white/85 font-semibold text-xs sm:text-sm rounded-full border border-white/15 shadow-[0_6px_24px_rgba(0,0,0,0.28)] select-none flex items-center gap-1.5">
+                        <Ban size={14} className="text-rose-300" />
+                        <span>Photo request declined</span>
+                      </div>
+                    ) : isPhotoReqSent ? (
+                      <div className="flex items-center gap-2">
+                        <div className="px-5 py-2.5 bg-slate-900/85 backdrop-blur-md text-white font-semibold text-xs sm:text-sm rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.28)] select-none">
+                          Photo request sent
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handleInteraction(e, 'PHOTO_REQUEST', 'WITHDRAWN')}
+                          disabled={actionLoading}
+                          className="px-4 py-2.5 bg-white/95 hover:bg-rose-50 text-slate-800 hover:text-[#E21E5B] font-bold text-xs rounded-full shadow-md transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                        >
+                          <RotateCcw size={13} />
+                          <span>Cancel</span>
+                        </button>
                       </div>
                     ) : (
                       <button
@@ -1466,6 +1526,43 @@ export default function ProfileDetailPage() {
               </div>
             )}
 
+            {/* 📷 INDEPENDENT INCOMING PHOTO REQUEST BANNER (Works on Mobile & Desktop even when Connected!) */}
+            {hasRequestedMyPhoto && (
+              <div className="mx-3 lg:mx-0 mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50/70 to-amber-50 border border-amber-200/80 shadow-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <Lock size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-slate-900 truncate">
+                      {fullName.split(' ')[0]} requested your photos
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-600">
+                      Allow access to unlock your private gallery for them
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={(e) => handleInteraction(e, 'PHOTO_REQUEST', 'DECLINED')}
+                    className="px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer transition active:scale-95"
+                  >
+                    Deny
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={(e) => handleInteraction(e, 'PHOTO_REQUEST', 'ACCEPTED')}
+                    className="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm cursor-pointer transition active:scale-95"
+                  >
+                    Allow
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* DESKTOP STICKY PROFILE ACTION BAR (HIDDEN ON MOBILE) */}
             <div className="hidden lg:block bg-white rounded-3xl p-5 border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.03)] space-y-4">
               {isInterestReceived ? (
@@ -1489,10 +1586,27 @@ export default function ProfileDetailPage() {
                     <span>Accept</span>
                   </button>
                 </div>
+              ) : (isInterestDeclined && isInterestDeclinedByMe) ? (
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
+                    disabled={actionLoading}
+                    className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-sm"
+                  >
+                    <Check size={16} />
+                    <span>Accept Proposal</span>
+                  </button>
+                </div>
               ) : (
                 <div className="flex items-center gap-2.5">
                   {!isConnected && (
-                    isInterestSent ? (
+                    isInterestDeclined ? (
+                      <div className="flex-1 py-3 px-4 rounded-xl bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed select-none">
+                        <Ban size={15} />
+                        <span>Declined</span>
+                      </div>
+                    ) : isInterestSent ? (
                       <button
                         type="button"
                         onClick={(e) => handleInteraction(e, 'UNDO_INTEREST', 'WITHDRAWN')}
@@ -2513,9 +2627,27 @@ export default function ProfileDetailPage() {
                 <MessageCircle size={23} className="fill-white stroke-none" />
               </motion.button>
 
-              {/* 3. Proposal / Cancel (Hidden when Connected — only Save & Say Salam shown!) */}
+              {/* 3. Proposal / Cancel / Declined (Hidden when Connected — only Save & Say Salam shown!) */}
               {!isConnected && (
-                isInterestSent ? (
+                isInterestDeclined && isInterestDeclinedByMe ? (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88 }}
+                    onClick={(e) => handleInteraction(e, 'INTEREST', 'ACCEPTED')}
+                    disabled={actionLoading}
+                    className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/40 flex items-center justify-center shadow-[0_8px_22px_rgba(16,185,129,0.40)] cursor-pointer transition-all"
+                    aria-label="Accept proposal"
+                  >
+                    <Check size={25} className="stroke-[3]" />
+                  </motion.button>
+                ) : isInterestDeclined ? (
+                  <div
+                    className="pointer-events-auto w-[56px] h-[56px] rounded-full bg-slate-200/90 text-slate-500 border border-slate-300 flex items-center justify-center shadow-sm cursor-not-allowed"
+                    aria-label="Proposal declined"
+                  >
+                    <Ban size={22} />
+                  </div>
+                ) : isInterestSent ? (
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.88 }}

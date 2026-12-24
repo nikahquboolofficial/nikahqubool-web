@@ -81,6 +81,7 @@ export const setAuthCookies = (result: any) => {
       if (savedRedirect && savedRedirect.startsWith("/") && !savedRedirect.startsWith("//")) {
         sessionStorage.setItem("auth_redirect_target", savedRedirect);
       }
+      window.dispatchEvent(new Event("nq_auth_changed"));
     } catch (e) {}
   }
 
@@ -114,6 +115,7 @@ export const clearAuthCookies = () => {
       if (logoutReason) {
         sessionStorage.setItem("nq_logout_reason", logoutReason);
       }
+      window.dispatchEvent(new Event("nq_auth_changed"));
     } catch (e) {}
   }
 };

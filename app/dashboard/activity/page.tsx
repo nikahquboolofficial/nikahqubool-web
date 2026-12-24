@@ -355,10 +355,11 @@ function ActivityContent() {
   const loadData = useCallback(async (tabName: string, pageNum: number, append: boolean = false) => {
     const token = getToken();
     if (!token) return;
+    const cacheKey = `${getCurrentUserId()}_${tabName}`;
 
     if (pageNum === 1) {
-      if (activityTabCache[tabName]?.profiles?.length > 0 && Date.now() - activityTabCache[tabName].timestamp < 30000) {
-        setProfiles(applyPersistedInteractions(activityTabCache[tabName].profiles));
+      if (activityTabCache[cacheKey]?.profiles?.length > 0 && Date.now() - activityTabCache[cacheKey].timestamp < 30000) {
+        setProfiles(applyPersistedInteractions(activityTabCache[cacheKey].profiles));
         setLoading(false);
       } else {
         setProfiles([]);
@@ -405,7 +406,7 @@ function ActivityContent() {
           });
         } else {
           setProfiles(sorted);
-          activityTabCache[tabName] = { profiles: sorted, timestamp: Date.now() };
+          activityTabCache[cacheKey] = { profiles: sorted, timestamp: Date.now() };
           // If an incoming tab actually loaded 0 rows on page 1, immediately clear any ghost badge for it
           const tabToKey: Partial<Record<string, NotifCountKey>> = {
             requests: 'requestsCount',
@@ -563,11 +564,13 @@ function ActivityContent() {
     window.addEventListener('interest_sent_updated', handleInterestUpdate);
     window.addEventListener('photo_request_updated', handlePhotoUpdate);
     window.addEventListener('user_blocked_updated', handleBlockedUpdate);
+    window.addEventListener('nq_auth_changed', clearAllActivityCache);
     return () => {
       window.removeEventListener('shortlist_updated', handleShortlistUpdate);
       window.removeEventListener('interest_sent_updated', handleInterestUpdate);
       window.removeEventListener('photo_request_updated', handlePhotoUpdate);
       window.removeEventListener('user_blocked_updated', handleBlockedUpdate);
+      window.removeEventListener('nq_auth_changed', clearAllActivityCache);
     };
   }, []);
 
@@ -606,12 +609,16 @@ function ActivityContent() {
   ) => {
     const token = getToken();
     if (!token || actionInProgress[receiverId]) return;
+    setActionInProgress((prev) => ({ ...prev, [receiverId]: true }));
 
-    if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+    if (type === 'UNDO_INTEREST' || (type === 'INTEREST' && status === 'WITHDRAWN')) {
       const targetUser = profiles.find((p) => Number(p.userId || p.UserId) === receiverId);
       const memberName = targetUser?.fullName || targetUser?.FullName || 'this member';
       const ok = await confirmWithdrawInterest(memberName);
-      if (!ok) return;
+      if (!ok) {
+        setActionInProgress((prev) => ({ ...prev, [receiverId]: false }));
+        return;
+      }
     }
 
     if (type === 'INTEREST' && status === 'PENDING') {
@@ -620,7 +627,9 @@ function ActivityContent() {
       showActionFeedback('Proposal Accepted!', 'accept');
     } else if (type === 'INTEREST' && status === 'DECLINED') {
       showActionFeedback('Proposal Declined', 'neutral');
-    } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+    } else if (type === 'PHOTO_REQUEST' && status === 'WITHDRAWN') {
+      showActionFeedback('Photo Request Cancelled', 'undo');
+    } else if (type === 'UNDO_INTEREST' || (type === 'INTEREST' && status === 'WITHDRAWN')) {
       showActionFeedback('Proposal Removed', 'undo');
     } else if (type === 'SHORTLIST') {
       const nextShort = status === 'SHORTLISTED';
@@ -639,7 +648,7 @@ function ActivityContent() {
     // ⚡ 0ms Optimistic UI: update card immediately on first click (no blocking button spinner!)
     if (type === 'UNBLOCK') {
       setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-    } else if (type === 'UNDO_INTEREST' || status === 'WITHDRAWN') {
+    } else if (type === 'UNDO_INTEREST' || (type === 'INTEREST' && status === 'WITHDRAWN')) {
       saveInterestSentState(receiverId, 'WITHDRAWN');
       if (activeSubTab === 'interests-sent') {
         setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
@@ -671,6 +680,27 @@ function ActivityContent() {
       savePhotoRequestState(receiverId, 'DECLINED');
       if (activeSubTab === 'gallery-requests-received') {
         setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, photoRequestStatus: 'Declined', hasRequestedMyPhoto: false, HasRequestedMyPhoto: false, isPhotoDeclinedByMe: true, IsPhotoDeclinedByMe: true }
+              : p
+          )
+        );
+      }
+    } else if (type === 'PHOTO_REQUEST' && status === 'WITHDRAWN') {
+      savePhotoRequestState(receiverId, 'WITHDRAWN');
+      if (activeSubTab === 'gallery-requests') {
+        setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+      } else {
+        setProfiles((prev) =>
+          prev.map((p) =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, photoRequestStatus: 'Withdrawn', hasRequestedPhoto: false, HasRequestedPhoto: false }
+              : p
+          )
+        );
       }
     } else if (type === 'INTEREST' && status === 'ACCEPTED') {
       saveInterestSentState(receiverId, 'ACCEPTED');
@@ -744,6 +774,8 @@ function ActivityContent() {
     } catch {
       setProfiles(prevSnapshot);
       toast.error("Something went wrong. Please try again.", { id: 'nq-toast' });
+    } finally {
+      setActionInProgress((prev) => ({ ...prev, [receiverId]: false }));
     }
   };
 
@@ -1126,7 +1158,7 @@ function ActivityContent() {
                           src={photo}
                           alt={name}
                           className={`w-full h-full object-cover object-top transition-transform ${topHidden ? 'blur-[10px] scale-125' : 'group-hover:scale-[1.04]'}`}
-                          onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                          onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(topUser.gender || topUser.Gender, uId); }}
                         />
                       </div>
                     </div>
@@ -1230,10 +1262,11 @@ function ActivityContent() {
 
                 const rawDate = user.interactionDate || user.InteractionDate || user.createdAt || user.CreatedAt;
                 const relativeTime = formatRelativeTime(rawDate);
-                const rawActType = String(user.activityType || user.ActivityType || user.interactionType || '').toUpperCase();
+                const rawActType = String(user.lastActivityType || user.LastActivityType || user.activityType || user.ActivityType || user.interactionType || '').toUpperCase();
+                const hasRequestedMyPhoto = Boolean(user.hasRequestedMyPhoto || user.HasRequestedMyPhoto) || rawPhotoReqStatus === 'RECEIVEDPENDING';
                 const isVisitorVipLocked = !isViewerPaid && (
                   activeSubTab === 'visitors' ||
-                  (activeSubTab === 'recent-feed' && (rawActType === 'PROFILE_VISIT' || rawActType === 'VIEWED_ME' || rawActType === 'VISIT'))
+                  (activeSubTab === 'recent-feed' && (rawActType === 'PROFILE_VIEW' || rawActType === 'PROFILE_VISIT' || rawActType === 'VIEWED_ME' || rawActType === 'VISIT'))
                 );
                 const headlineText = isVisitorVipLocked ? 'Someone viewed your profile' : getActivityHeadline(user, name);
                 const crossBadges = (isBlockedTab || isVisitorVipLocked) ? [] : getCrossActivityBadges(user, activeMainTab);
@@ -1425,6 +1458,52 @@ function ActivityContent() {
                             {profession}
                           </div>
                         </div>
+
+                        {/* 📷 INDEPENDENT INCOMING PHOTO REQUEST BAR (Shows in All / Connected / Any tab when member also requested your photos!) */}
+                        {hasRequestedMyPhoto && !isGalleryIncoming && !isBlockedTab && (
+                          <div
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 shadow-lg"
+                          >
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Lock size={13} className="text-amber-300 shrink-0" />
+                              <span className="text-[11px] font-bold text-white truncate">Requested your photos</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={actionInProgress[uId]}
+                                onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'DECLINED')}
+                                className="px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white/95 text-[10.5px] font-bold border border-white/20 cursor-pointer transition active:scale-95"
+                              >
+                                Deny
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionInProgress[uId]}
+                                onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'ACCEPTED')}
+                                className="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-[10.5px] font-extrabold shadow-sm cursor-pointer transition active:scale-95"
+                              >
+                                Allow
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 📷 CANCEL OUTGOING PHOTO REQUEST (In Photo Access -> Requests Out tab) */}
+                        {activeMainTab === 'gallery' && activeSubTab === 'gallery-requests' && (
+                          <div className="flex justify-center">
+                            <button
+                              type="button"
+                              disabled={actionInProgress[uId]}
+                              onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'WITHDRAWN')}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-200 border border-rose-300/60 text-[11px] font-bold backdrop-blur-md cursor-pointer transition active:scale-95"
+                            >
+                              <RotateCcw size={12} />
+                              <span>Cancel Photo Request</span>
+                            </button>
+                          </div>
+                        )}
 
                         {/* SPACIOUS CIRCULAR ACTION BUTTONS */}
                         <div className="flex items-center justify-center gap-8 sm:gap-10 pt-0.5">

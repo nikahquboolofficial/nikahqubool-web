@@ -94,6 +94,10 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
       toast.error("Please login again to purchase Profile Boost.", { id: 'nq-toast' });
       return;
     }
+    if (Number(selectedPlan?.cost ?? 0) > 0) {
+      toast.info("Online payment gateway is being activated soon.", { id: 'nq-toast' });
+      return;
+    }
     setLoading(true);
     try {
       const checkoutRes = await launchGatewayCheckout({

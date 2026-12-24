@@ -635,31 +635,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-slate-900 selection:bg-[#d91b5c] selection:text-white">
-      <Toaster
-        position="top-center"
-        visibleToasts={1}
-        duration={2600}
-        toastOptions={{
-          style: {
-            background: 'rgba(15, 23, 42, 0.95)',
-            backdropFilter: 'blur(14px)',
-            color: '#FFFFFF',
-            border: '1px solid rgba(255,255,255,0.12)',
-            borderRadius: '9999px',
-            padding: '10px 18px',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            boxShadow: '0 14px 34px rgba(15,23,42,0.32)',
-          },
-          classNames: {
-            success: '!bg-[#0F172A]/95 !text-white !border-emerald-400/25',
-            error: '!bg-[#0F172A]/95 !text-white !border-rose-400/30',
-            info: '!bg-[#0F172A]/95 !text-white !border-white/15',
-            warning: '!bg-[#0F172A]/95 !text-white !border-amber-400/30',
-          },
-        }}
-      />
-      
       {/* 🟢 WEBSITE-WIDE REALTIME ONLINE PRESENCE */}
       <GlobalPresence />
       <CallOverlayModal />

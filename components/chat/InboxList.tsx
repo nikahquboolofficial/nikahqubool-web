@@ -7,8 +7,10 @@ import { Search, MessageSquare, UserX, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useSignalR } from '@/context/SignalRContext';
 import { fetchChatInboxApi, fetchConnectedStripApi, markChatReadApi, blockUserApiCall, fetchDashboardApi } from '@/lib/api';
-import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
+import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { getAuthToken } from '@/lib/auth';
+import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
+import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
 import { toast } from 'sonner';
 import { parseChatUtcDate, formatIstChatInboxTime } from '@/lib/dateUtils';
 
@@ -27,6 +29,16 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
   const [showSearch, setShowSearch] = useState(false);
   const [inboxFilter, setInboxFilter] = useState<'all' | 'unread' | 'online'>('all');
   const [connectedMatches, setConnectedMatches] = useState<any[]>(memoryConnectionsCache ?? []);
+  const [showVipModal, setShowVipModal] = useState(false);
+
+  useEffect(() => {
+    const clearMem = () => {
+      memoryInboxCache = null;
+      memoryConnectionsCache = null;
+    };
+    window.addEventListener('nq_auth_changed', clearMem);
+    return () => window.removeEventListener('nq_auth_changed', clearMem);
+  }, []);
   const selectedIdRef = useRef(selectedId); 
   const isFetchingInboxRef = useRef(false);
 
@@ -500,7 +512,17 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
                   <button
                     key={mId}
                     type="button"
-                    onClick={() => onSelectUser({ userId: mId, fullName: mName, name: mName, photoUrl: m.photoUrl ?? m.PhotoUrl ?? '' })}
+                    onClick={() => {
+                      const isPaidNow = getClientSubscriptionStatus().isPaid;
+                      const hasExistingChat = safeChatList.some((c: any) => Number(c.userId ?? c.UserId) === mId);
+                      // 🔒 Free / Expired users CANNOT open a new cold chat from Connected Circles
+                      // unless this member has already messaged them (exists in inbox list).
+                      if (!isPaidNow && !hasExistingChat) {
+                        setShowVipModal(true);
+                        return;
+                      }
+                      onSelectUser({ userId: mId, fullName: mName, name: mName, photoUrl: m.photoUrl ?? m.PhotoUrl ?? '' });
+                    }}
                     className="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer"
                   >
                     <div className="relative p-[2px] rounded-full border-2 border-emerald-600">
@@ -508,7 +530,7 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
                         src={mPhoto}
                         alt={mName}
                         className="w-12 h-12 rounded-full object-cover object-top group-hover:scale-105 transition-transform"
-                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
+                        onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(m.gender ?? m.Gender, mId); }}
                       />
                       {mOnline && (
                         <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
@@ -712,6 +734,13 @@ export default function InboxList({ onSelectUser, selectedId }: any) {
           </div>
         )}
       </div>
+
+      <SubscriptionModal
+        isOpen={showVipModal}
+        onClose={() => setShowVipModal(false)}
+        title="VIP Membership Required"
+        subtitle="Upgrade to VIP to start a new conversation. You can still reply to members who message you first."
+      />
     </div>
   );
 }

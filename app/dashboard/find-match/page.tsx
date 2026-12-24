@@ -800,6 +800,13 @@ export default function FindMatchPage() {
           ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
           : p
       ));
+    } else if (type === 'PHOTO_REQUEST') {
+      showActionFeedback(actionStat === 'ACCEPTED' ? 'Photo Request Accepted!' : 'Photo Request Declined', actionStat === 'ACCEPTED' ? 'accept' : 'neutral');
+      setProfiles(prev => prev.map(p =>
+        Number(p.userId || p.UserId) === receiverId
+          ? { ...p, hasRequestedMyPhoto: false, HasRequestedMyPhoto: false, photoRequestStatus: actionStat === 'ACCEPTED' ? 'Accepted' : 'Declined' }
+          : p
+      ));
     } else if (type === 'SHORTLIST') {
       const nextVal = !Boolean(isCurShort);
       saveShortlistState(receiverId, nextVal);
@@ -999,7 +1006,8 @@ export default function FindMatchPage() {
   const desktopSidebarRows = [
     { key: 'maritalStatus', label: 'Marital Status', value: getSummary(filters.maritalStatus), vip: false },
     { key: 'sect', label: 'Sect', value: getSummary(filters.sect), vip: false },
-    { key: 'states', label: 'State', value: getSummary(filters.states), vip: false },
+    { key: 'countries', label: 'Country', value: getSummary(filters.countries), vip: false },
+    { key: 'states', label: 'State', value: filters.countries.length === 0 ? 'Select Country first' : getSummary(filters.states), vip: false },
     { key: 'height', label: 'Height Range', value: `${formatHeightFeet(filters.heightMin)} – ${formatHeightFeet(filters.heightMax)}`, vip: true },
     { key: 'caste', label: 'Caste / Biradari', value: getSummary(filters.caste), vip: true },
     { key: 'motherTongue', label: 'Mother Tongue', value: getSummary(filters.motherTongue), vip: true },

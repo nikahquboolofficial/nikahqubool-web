@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import {
   Bell, ChevronLeft, Check, Save, PauseCircle, Trash2, Power, Loader2,
   ChevronRight, LogOut, AlertTriangle, Eye, UserX, Shield, ShieldCheck,
-  SlidersHorizontal, CheckCircle2, Info, X, Search, Phone, Camera,
+  SlidersHorizontal, CheckCircle2, Info, X, Search, Phone, Video, Camera,
   CreditCard, Copy, Filter, EyeOff, Lock, Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -78,13 +78,15 @@ const NUMBER_ACCESS_RULES = [
     desc: 'Reveal your number only after you accept a member’s proposal.',
   },
   {
-    id: 'chat_approval',
+    id: 'hide_all',
     title: 'Private (Share Manually in Chat)',
     desc: 'Keep your number hidden everywhere until you choose to share it.',
   },
 ];
 
 const INCOMING_FILTER_ITEMS = [
+  { key: 'verifiedOnly', label: 'Verified Members Only' },
+  { key: 'photoOnly', label: 'Members With Photo Only' },
   { key: 'age', label: 'Age Range' },
   { key: 'maritalStatus', label: 'Marital Status' },
   { key: 'income', label: 'Annual Income' },
@@ -1340,7 +1342,7 @@ function SettingsContent() {
       case 'privacy-photo':
         return 'Photo Visibility Control';
       case 'privacy-calls':
-        return 'Audio & Video Call Privacy';
+        return 'Video Call Privacy';
       case 'privacy-contact':
         return 'Number Access Rules';
       case 'privacy-shield':
@@ -1664,16 +1666,12 @@ function SettingsContent() {
                       action: () => setActiveTab('privacy-photo'),
                     },
                     {
-                      icon: Phone,
-                      title: 'Audio & Video Call Privacy',
+                      icon: Video,
+                      title: 'Video Call Privacy',
                       sub:
-                        callPrivacy === 'BOTH'
-                          ? 'Allow Audio & Video Calls (Approved Matches)'
-                          : callPrivacy === 'AUDIO_ONLY'
-                            ? 'Allow Audio Calls Only'
-                            : callPrivacy === 'VIDEO_ONLY'
-                              ? 'Allow Video Calls Only'
-                              : 'All Calls & Call Requests Disabled',
+                        callPrivacy === 'DISABLED'
+                          ? 'Video Calls & Call Requests Disabled'
+                          : 'Allow HD Video Calls (Approved Matches)',
                       action: () => setActiveTab('privacy-calls'),
                     },
                     {
@@ -1853,35 +1851,26 @@ function SettingsContent() {
             </motion.div>
           )}
 
-          {/* 2A-2. AUDIO & VIDEO CALL PRIVACY (4 MODES — SYNCED WITH DB) */}
+          {/* 2A-2. VIDEO CALL PRIVACY (2 CLEAN MODES — SYNCED WITH DB) */}
           {activeTab === 'privacy-calls' && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
               <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
                 {(
                   [
                     {
-                      id: 'BOTH' as CallPrivacyMode,
-                      title: 'Allow Audio & Video Calls',
-                      desc: 'Approved matches can send a Call Request. Calls connect only after you accept.',
-                    },
-                    {
-                      id: 'AUDIO_ONLY' as CallPrivacyMode,
-                      title: 'Allow Audio Calls Only',
-                      desc: 'Video calls & video requests are blocked. Only Audio Call requests allowed.',
-                    },
-                    {
                       id: 'VIDEO_ONLY' as CallPrivacyMode,
-                      title: 'Allow Video Calls Only',
-                      desc: 'Audio-only calls are blocked. Only Video Call requests allowed.',
+                      title: 'Allow Video Calls (With Permission)',
+                      desc: 'Matches must send a Video Call Request first. Calls connect only after you approve.',
                     },
                     {
                       id: 'DISABLED' as CallPrivacyMode,
-                      title: 'Disable All Calls',
-                      desc: 'No one can call you or even send a Call Permission Request.',
+                      title: 'Disable Video Calls',
+                      desc: 'No one can video call you or send a Video Call Permission Request.',
                     },
                   ]
                 ).map((opt) => {
-                  const isSelected = callPrivacy === opt.id;
+                  const normalizedPriv = callPrivacy === 'DISABLED' ? 'DISABLED' : 'VIDEO_ONLY';
+                  const isSelected = normalizedPriv === opt.id;
                   return (
                     <button
                       key={opt.id}

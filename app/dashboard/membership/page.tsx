@@ -149,10 +149,11 @@ export default function MembershipPage() {
             } catch {}
 
             const contactsVal = Number(p.totalContactsAllowed ?? p.TotalContactsAllowed ?? 0);
-            const allowAudio = Boolean(p.allowAudioCall ?? p.AllowAudioCall);
             const allowVideo = Boolean(p.allowVideoCall ?? p.AllowVideoCall);
-            const audioMins = Number(p.totalAudioMinutes ?? p.TotalAudioMinutes ?? 0);
             const videoMins = Number(p.totalVideoMinutes ?? p.TotalVideoMinutes ?? 0);
+
+            // Strip any legacy audio call feature bullet
+            parsedFeatures = parsedFeatures.filter((f) => !f.toLowerCase().includes('audio call'));
 
             if (parsedFeatures.length === 0) {
               parsedFeatures = [
@@ -163,9 +164,6 @@ export default function MembershipPage() {
                 'View Protected Member Galleries',
                 'Priority Placement in Match Discovery',
               ];
-            }
-            if (allowAudio && audioMins > 0 && !parsedFeatures.some((f) => f.toLowerCase().includes('audio call'))) {
-              parsedFeatures.push(`${audioMins} Mins Private Audio Calling`);
             }
             if (allowVideo && videoMins > 0 && !parsedFeatures.some((f) => f.toLowerCase().includes('video call'))) {
               parsedFeatures.push(`${videoMins} Mins Private HD Video Calling`);
@@ -203,9 +201,9 @@ export default function MembershipPage() {
                   ? `${contactsVal} Verified Contact Unlocks included`
                   : 'Direct Halal Chat Messaging included'),
               contacts: contactsVal,
-              allowAudioCall: allowAudio,
+              allowAudioCall: false,
               allowVideoCall: allowVideo,
-              totalAudioMinutes: audioMins,
+              totalAudioMinutes: 0,
               totalVideoMinutes: videoMins,
               features: parsedFeatures,
             });
@@ -490,9 +488,6 @@ export default function MembershipPage() {
                   <Sparkles size={11} />
                   {activeSub.planName || activeSub.PlanName} &bull;{' '}
                   {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts
-                  {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0 && (
-                    <> &bull; 📞 {activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes}m</>
-                  )}
                   {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0 && (
                     <> &bull; 📹 {activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes}m</>
                   )}
@@ -545,13 +540,7 @@ export default function MembershipPage() {
             </div>
             <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-800">
               <span>
-                📞 Audio: {Number(activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes ?? 0) > 0
-                  ? `${activeSub.remainingAudioMinutes ?? activeSub.RemainingAudioMinutes} mins left`
-                  : 'Not in plan'}
-              </span>
-              <span>&bull;</span>
-              <span>
-                📹 Video: {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0
+                📹 HD Video Call: {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0
                   ? `${activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes} mins left`
                   : 'Not in plan'}
               </span>

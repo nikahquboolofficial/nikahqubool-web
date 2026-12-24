@@ -826,7 +826,17 @@ export default function ChatWindow({
             }
           } catch (e) {}
         }
-        toast.error(res?.message || "Failed to send message.", { id: 'nq-toast' });
+        const errMsg = String(res?.message || "Failed to send message.");
+        if ((res as any)?.requiresSubscription || (res as any)?.statusCode === 403 || errMsg.toLowerCase().includes('upgrade') || errMsg.toLowerCase().includes('vip')) {
+          setCallDialog({
+            mode: 'UPGRADE',
+            callType: 'VIDEO',
+            title: 'VIP Membership Required',
+            message: 'Upgrade to VIP to start a new conversation. You can reply free if this member messages you first.',
+          });
+        } else {
+          toast.error(errMsg, { id: 'nq-toast' });
+        }
       }
     }).catch(() => {
       setMessages(prev => prev.map(m => m.uniqueKey === tempId ? { ...m, isPending: false, isError: true } : m));
@@ -969,6 +979,27 @@ export default function ChatWindow({
     };
   }, [connection, receiverId]);
 
+  useEffect(() => {
+    const onCallEndedRefresh = (e: Event) => {
+      const detail = (e as CustomEvent<{ peerUserId?: number }>).detail;
+      if (!detail?.peerUserId || Number(detail.peerUserId) === Number(receiverId)) {
+        loadCallStatus();
+        const token = getAuthToken();
+        if (token) {
+          fetchChatHistoryApi(Number(receiverId), 1, 50, token)
+            .then((res) => {
+              if (res?.success && Array.isArray(res.data)) {
+                setMessages(res.data.map((m: any) => ({ ...m, uniqueKey: `real-${m.messageId ?? m.MessageId}` })));
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    };
+    window.addEventListener('nq:call-ended-refresh', onCallEndedRefresh);
+    return () => window.removeEventListener('nq:call-ended-refresh', onCallEndedRefresh);
+  }, [receiverId]);
+
   const handleCallButtonTap = async (type: CallType) => {
     if (isBlocked || callBusy) return;
     const token = getAuthToken();
@@ -980,61 +1011,36 @@ export default function ChatWindow({
       if (st?.success) setCallStatus(st);
     }
 
-    // 1. Respect target's global call privacy (STRICT: if OFF, cannot even request!)
-    const priv = st?.targetCallPrivacy || 'BOTH';
-    if (priv === 'DISABLED') {
+    // 1. Respect target's global Video Call privacy (STRICT: if OFF, cannot even request!)
+    const priv = st?.targetCallPrivacy || 'VIDEO_ONLY';
+    if (priv === 'DISABLED' || priv === 'AUDIO_ONLY') {
       setCallDialog({
         mode: 'PRIVACY',
-        callType: type,
-        title: 'Calls Disabled by Member',
-        message: `${displayName} has disabled Audio & Video calls in their privacy settings.`,
-      });
-      return;
-    }
-    if (priv === 'AUDIO_ONLY' && type === 'VIDEO') {
-      setCallDialog({
-        mode: 'PRIVACY',
-        callType: type,
-        title: 'Audio Calls Only',
-        message: `${displayName} allows Audio Calls only in their privacy settings.`,
-      });
-      return;
-    }
-    if (priv === 'VIDEO_ONLY' && type === 'AUDIO') {
-      setCallDialog({
-        mode: 'PRIVACY',
-        callType: type,
-        title: 'Video Calls Only',
-        message: `${displayName} allows Video Calls only in their privacy settings.`,
+        callType: 'VIDEO',
+        title: 'Video Calls Disabled by Member',
+        message: `${displayName} has disabled Video Calls in their privacy settings.`,
       });
       return;
     }
 
-    // 2. Check caller's VIP plan call quota
+    // 2. Check caller's VIP plan Video Call quota & expiry
     if (st && !st.callerPlan.hasPaidPlan) {
       setCallDialog({
         mode: 'UPGRADE',
-        callType: type,
-        title: `Unlock Private ${type === 'VIDEO' ? 'Video' : 'Audio'} Calling`,
-        message: 'Activate your Free 1-Month Launch Plan (30m Audio + 30m Video) or a VIP Membership to place private calls.',
+        callType: 'VIDEO',
+        title: 'Unlock Private HD Video Calling',
+        message: 'Activate your Free 1-Month Launch Plan (30m Video) or a VIP Membership to place private video calls.',
       });
       return;
     }
-    if (st && type === 'VIDEO' && (!st.callerPlan.allowVideoCall || st.callerPlan.remainingVideoMinutes <= 0)) {
+    if (st && (!st.callerPlan.allowVideoCall || st.callerPlan.remainingVideoMinutes <= 0)) {
       setCallDialog({
         mode: 'UPGRADE',
-        callType: type,
-        title: 'No Video Call Minutes Left',
-        message: 'You have 0 Video Call minutes remaining in your current plan. Upgrade to Silver, Gold, or Assisted VIP for HD Video Calling.',
-      });
-      return;
-    }
-    if (st && type === 'AUDIO' && (!st.callerPlan.allowAudioCall || st.callerPlan.remainingAudioMinutes <= 0)) {
-      setCallDialog({
-        mode: 'UPGRADE',
-        callType: type,
-        title: 'No Audio Call Minutes Left',
-        message: 'You have 0 Audio Call minutes remaining in your current plan. Please upgrade to continue calling.',
+        callType: 'VIDEO',
+        title: !st.callerPlan.allowVideoCall ? 'Video Calling Not Included in Plan' : 'No Video Call Minutes Left',
+        message: !st.callerPlan.allowVideoCall
+          ? 'Your current plan does not include Video Calling. Upgrade to a VIP plan with Video Call minutes.'
+          : 'You have 0 Video Call minutes remaining in your current plan. Upgrade to Silver, Gold, or Assisted VIP for HD Video Calling.',
       });
       return;
     }
@@ -1044,27 +1050,27 @@ export default function ChatWindow({
       if (st?.permissionStatus === 'PENDING' && st.isRequester) {
         setCallDialog({
           mode: 'PENDING',
-          callType: type,
-          title: 'Call Request Pending',
-          message: `Your call permission request has already been sent to ${displayName}. You can call as soon as they approve.`,
+          callType: 'VIDEO',
+          title: 'Video Call Request Pending',
+          message: `Your video call permission request has already been sent to ${displayName}. You can call as soon as they approve.`,
         });
         return;
       }
       setCallDialog({
         mode: 'REQUEST',
-        callType: type,
-        title: `Request ${type === 'VIDEO' ? 'Video' : 'Audio'} Call Permission`,
-        message: `For Halal privacy, ${displayName} needs to approve your call request once before you can place Audio or Video calls.`,
+        callType: 'VIDEO',
+        title: 'Request Video Call Permission',
+        message: `For Halal privacy, ${displayName} needs to approve your request once before you can place Video Calls.`,
       });
       return;
     }
 
-    // 4. Allowed! Launch VIP Agora Call
+    // 4. Allowed! Launch VIP Agora HD Video Call
     triggerOutgoingCall({
       targetUserId: receiverId,
       targetName: displayName,
       targetPhoto: resolvedPhoto || '',
-      callType: type,
+      callType: 'VIDEO',
     });
   };
 
@@ -1197,28 +1203,16 @@ export default function ChatWindow({
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {!isBlocked && (
-            <>
-              <button
-                type="button"
-                onClick={() => handleCallButtonTap('AUDIO')}
-                disabled={callBusy}
-                title={callStatus?.permissionStatus === 'ALLOWED' ? 'Audio Call' : 'Request Audio Call'}
-                className="w-9 h-9 rounded-full bg-rose-50/90 hover:bg-rose-100 border border-rose-200/80 flex items-center justify-center text-[#E21E5B] shadow-2xs cursor-pointer transition active:scale-95 disabled:opacity-50"
-                aria-label="Audio Call"
-              >
-                <Phone size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCallButtonTap('VIDEO')}
-                disabled={callBusy}
-                title={callStatus?.permissionStatus === 'ALLOWED' ? 'Video Call' : 'Request Video Call'}
-                className="w-9 h-9 rounded-full bg-rose-50/90 hover:bg-rose-100 border border-rose-200/80 flex items-center justify-center text-[#E21E5B] shadow-2xs cursor-pointer transition active:scale-95 disabled:opacity-50"
-                aria-label="Video Call"
-              >
-                <Video size={17} />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => handleCallButtonTap('VIDEO')}
+              disabled={callBusy}
+              title={callStatus?.permissionStatus === 'ALLOWED' ? 'Video Call' : 'Request Video Call'}
+              className="w-9 h-9 rounded-full bg-rose-50/90 hover:bg-rose-100 border border-rose-200/80 flex items-center justify-center text-[#E21E5B] shadow-2xs cursor-pointer transition active:scale-95 disabled:opacity-50"
+              aria-label="Video Call"
+            >
+              <Video size={17} />
+            </button>
           )}
           {!isDeletedUser && !isDeactiveUser && !isAdminBlockedUser && (
             <button
@@ -1283,8 +1277,8 @@ export default function ChatWindow({
       {!isBlocked && callStatus?.permissionStatus === 'PENDING' && !callStatus.isRequester && (
         <div className="shrink-0 bg-gradient-to-r from-[#FFF5F8] to-[#FFFBEB] border-b border-rose-200/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <Phone size={14} className="text-[#E21E5B] shrink-0" />
-            <span>{displayName} requested permission for Audio/Video Call</span>
+            <Video size={14} className="text-[#E21E5B] shrink-0" />
+            <span>{displayName} requested permission for Video Call</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1641,9 +1635,7 @@ export default function ChatWindow({
 
             {callStatus?.callerPlan?.hasPaidPlan && (
               <div className="flex items-center justify-center gap-3 text-[11px] font-bold text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-3">
-                <span>📞 Audio: {callStatus.callerPlan.remainingAudioMinutes}m left</span>
-                <span className="text-slate-300">|</span>
-                <span>📹 Video: {callStatus.callerPlan.remainingVideoMinutes}m left</span>
+                <span>📹 HD Video Call: {callStatus.callerPlan.remainingVideoMinutes}m left</span>
               </div>
             )}
 

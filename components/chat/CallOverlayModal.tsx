@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  Phone,
   PhoneOff,
   Mic,
   MicOff,
@@ -11,6 +10,7 @@ import {
   SwitchCamera,
   ShieldCheck,
   Clock,
+  Wifi,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSignalR } from '@/context/SignalRContext';
@@ -37,10 +37,10 @@ export function triggerOutgoingCall(detail: {
   targetUserId: number;
   targetName: string;
   targetPhoto?: string;
-  callType: CallType;
+  callType?: CallType;
 }) {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('nq:start-call', { detail }));
+    window.dispatchEvent(new CustomEvent('nq:start-call', { detail: { ...detail, callType: 'VIDEO' } }));
   }
 }
 
@@ -49,12 +49,15 @@ export default function CallOverlayModal() {
   const [session, setSession] = useState<ActiveCallSession | null>(null);
   const [micMuted, setMicMuted] = useState(false);
   const [videoOff, setVideoOff] = useState(false);
+  const [hasLocalVideo, setHasLocalVideo] = useState(false);
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
 
   const agoraClientRef = useRef<any>(null);
   const localAudioTrackRef = useRef<any>(null);
   const localVideoTrackRef = useRef<any>(null);
+  const remoteVideoTrackRef = useRef<any>(null);
   const localVideoContainerRef = useRef<HTMLDivElement | null>(null);
   const remoteVideoContainerRef = useRef<HTMLDivElement | null>(null);
   const camerasRef = useRef<MediaDeviceInfo[]>([]);
@@ -97,7 +100,6 @@ export default function CallOverlayModal() {
           }
           const now = ctx.currentTime;
           if (mode === 'INCOMING') {
-            // Pleasant WhatsApp-style dual chime (C6 -> E6 -> G6)
             const freqs = [523.25, 659.25, 783.99, 659.25];
             freqs.forEach((f, idx) => {
               const osc = ctx.createOscillator();
@@ -113,18 +115,17 @@ export default function CallOverlayModal() {
               osc.stop(now + idx * 0.16 + 0.16);
             });
           } else {
-            // Classic soft ringback tone ("trrring...")
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(440, now);
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+            gain.gain.exponentialRampToValueAtTime(0.07, now + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.start(now);
-            osc.stop(now + 0.78);
+            osc.stop(now + 0.75);
           }
         } catch {}
       };
@@ -135,7 +136,6 @@ export default function CallOverlayModal() {
     [stopWebRingtone]
   );
 
-  // Play ringtone while RINGING, stop immediately when CONNECTED or ended
   useEffect(() => {
     if (session && session.status === 'RINGING') {
       startWebRingtone(session.direction);
@@ -153,11 +153,37 @@ export default function CallOverlayModal() {
     elapsedRef.current = elapsedSec;
   }, [elapsedSec]);
 
+  // 🎥 ALWAYS keep Local PiP Video smoothly attached whenever container mounts or camera unmutes
+  useEffect(() => {
+    if (!session || videoOff || !hasLocalVideo) return;
+    const track = localVideoTrackRef.current;
+    const container = localVideoContainerRef.current;
+    if (track && container) {
+      try {
+        track.play(container, { fit: 'cover' });
+      } catch {}
+    }
+  }, [session?.roomId, session?.status, videoOff, hasLocalVideo]);
+
+  // 🎥 ALWAYS keep Remote Fullscreen Video smoothly attached on any React state update
+  useEffect(() => {
+    if (!session || !hasRemoteVideo) return;
+    const track = remoteVideoTrackRef.current;
+    const container = remoteVideoContainerRef.current;
+    if (track && container) {
+      try {
+        track.play(container, { fit: 'cover' });
+      } catch {}
+    }
+  }, [session?.roomId, session?.status, hasRemoteVideo]);
+
   const cleanupMedia = useCallback(async () => {
     if (ringTimeoutRef.current) {
       clearTimeout(ringTimeoutRef.current);
       ringTimeoutRef.current = null;
     }
+
+    remoteVideoTrackRef.current = null;
 
     try {
       if (localAudioTrackRef.current) {
@@ -187,8 +213,18 @@ export default function CallOverlayModal() {
     setElapsedSec(0);
     setMicMuted(false);
     setVideoOff(false);
+    setHasLocalVideo(false);
     setHasRemoteVideo(false);
+    setIsReconnecting(false);
     endingRef.current = false;
+  }, []);
+
+  const notifyChatInstantRefresh = useCallback((peerUserId: number) => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.dispatchEvent(new Event('refresh_inbox_list'));
+      window.dispatchEvent(new CustomEvent('nq:call-ended-refresh', { detail: { peerUserId } }));
+    } catch {}
   }, []);
 
   const finalizeCall = useCallback(
@@ -203,8 +239,9 @@ export default function CallOverlayModal() {
       if (token) {
         await endCallApi(cur.roomId, status, dur, reason, token);
       }
+      notifyChatInstantRefresh(cur.peerUserId);
     },
-    [cleanupMedia]
+    [cleanupMedia, notifyChatInstantRefresh]
   );
 
   const joinAgoraChannel = useCallback(
@@ -214,6 +251,19 @@ export default function CallOverlayModal() {
 
       const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
       agoraClientRef.current = client;
+
+      // Enable adaptive dual-stream for rock-solid 4G/WiFi stability
+      try {
+        await client.enableDualStream();
+      } catch {}
+
+      client.on('connection-state-change', (curState: string) => {
+        if (curState === 'RECONNECTING') {
+          setIsReconnecting(true);
+        } else if (curState === 'CONNECTED') {
+          setIsReconnecting(false);
+        }
+      });
 
       client.on('user-joined', () => {
         if (ringTimeoutRef.current) {
@@ -236,18 +286,22 @@ export default function CallOverlayModal() {
             remoteUser.audioTrack?.play();
           }
           if (mediaType === 'video') {
+            remoteVideoTrackRef.current = remoteUser.videoTrack;
             setHasRemoteVideo(true);
-            setTimeout(() => {
-              if (remoteVideoContainerRef.current) {
-                remoteUser.videoTrack?.play(remoteVideoContainerRef.current);
+            requestAnimationFrame(() => {
+              if (remoteVideoContainerRef.current && remoteUser.videoTrack) {
+                try {
+                  remoteUser.videoTrack.play(remoteVideoContainerRef.current, { fit: 'cover' });
+                } catch {}
               }
-            }, 60);
+            });
           }
         } catch {}
       });
 
       client.on('user-unpublished', (_remoteUser: any, mediaType: 'audio' | 'video') => {
         if (mediaType === 'video') {
+          remoteVideoTrackRef.current = null;
           setHasRemoteVideo(false);
         }
       });
@@ -263,71 +317,77 @@ export default function CallOverlayModal() {
         sess.agoraUid
       );
 
-      const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
-      localAudioTrackRef.current = audioTrack;
-
-      const tracksToPublish: any[] = [audioTrack];
-
-      if (sess.callType === 'VIDEO') {
-        try {
-          camerasRef.current = await AgoraRTC.getCameras();
-          cameraIdxRef.current = 0;
-        } catch {
-          camerasRef.current = [];
-        }
-
-        const videoTrack = await AgoraRTC.createCameraVideoTrack({
-          encoderConfig: '720p_2',
-        });
-        localVideoTrackRef.current = videoTrack;
-
-        if (startVideoMuted) {
-          await videoTrack.setEnabled(false);
-          setVideoOff(true);
-        } else {
-          setVideoOff(false);
-          setTimeout(() => {
-            if (localVideoContainerRef.current) {
-              videoTrack.play(localVideoContainerRef.current);
-            }
-          }, 80);
-        }
-        tracksToPublish.push(videoTrack);
-      } else {
-        setVideoOff(true);
+      // Acquire mic & camera in parallel for instant startup
+      try {
+        camerasRef.current = await AgoraRTC.getCameras();
+        cameraIdxRef.current = 0;
+      } catch {
+        camerasRef.current = [];
       }
 
-      await client.publish(tracksToPublish);
+      const [audioTrack, videoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks(
+        { AEC: true, ANS: true, AGC: true },
+        {
+          encoderConfig: {
+            width: { ideal: 640, max: 1280 },
+            height: { ideal: 480, max: 720 },
+            frameRate: 24,
+            bitrateMax: 900,
+          },
+          optimizationMode: 'motion',
+        }
+      );
+
+      localAudioTrackRef.current = audioTrack;
+      localVideoTrackRef.current = videoTrack;
+      setHasLocalVideo(true);
+
+      // ⚡ Publish BOTH tracks warm & use setMuted() for instant <20ms camera toggle (zero camera re-init delay!)
+      await client.publish([audioTrack, videoTrack]);
+
+      if (startVideoMuted) {
+        await videoTrack.setMuted(true);
+        setVideoOff(true);
+      } else {
+        setVideoOff(false);
+        requestAnimationFrame(() => {
+          if (localVideoContainerRef.current) {
+            try {
+              videoTrack.play(localVideoContainerRef.current, { fit: 'cover' });
+            } catch {}
+          }
+        });
+      }
     },
     [finalizeCall]
   );
 
-  // Start Outgoing Call via CustomEvent
+  // Start Outgoing Video Call via CustomEvent
   useEffect(() => {
     const onStartCall = async (ev: Event) => {
       const custom = ev as CustomEvent<{
         targetUserId: number;
         targetName: string;
         targetPhoto?: string;
-        callType: CallType;
+        callType?: CallType;
       }>;
-      const { targetUserId, targetName, targetPhoto, callType } = custom.detail || {};
+      const { targetUserId, targetName, targetPhoto } = custom.detail || {};
       if (!targetUserId || sessionRef.current) return;
 
       const token = getAuthToken();
       if (!token) {
-        toast.error('Please login again to place a call.');
+        toast.error('Please login again to place a video call.');
         return;
       }
 
-      const initRes = await initiateCallApi(targetUserId, callType, token);
+      const initRes = await initiateCallApi(targetUserId, 'VIDEO', token);
       if (!initRes?.success) {
-        toast.error(initRes?.message || 'Unable to start call.');
+        toast.error(initRes?.message || 'Unable to start video call.');
         return;
       }
 
       if (!initRes.agoraAppId || !initRes.agoraChannel) {
-        toast.error('Calling service configuration unavailable. Please try again.');
+        toast.error('Video calling service unavailable. Please try again.');
         return;
       }
 
@@ -336,7 +396,7 @@ export default function CallOverlayModal() {
         peerUserId: targetUserId,
         peerName: targetName || 'Member',
         peerPhoto: targetPhoto || '',
-        callType,
+        callType: 'VIDEO',
         direction: 'OUTGOING',
         status: 'RINGING',
         maxAllowedSeconds: Number(initRes.maxAllowedSeconds || 900),
@@ -347,30 +407,30 @@ export default function CallOverlayModal() {
       };
 
       setSession(newSession);
-      setVideoOff(callType !== 'VIDEO');
+      setVideoOff(false);
 
       try {
         await joinAgoraChannel(newSession, false);
 
-        // Auto-miss after 40s if not answered
         ringTimeoutRef.current = setTimeout(() => {
           if (sessionRef.current?.status === 'RINGING') {
-            toast.info('No answer. Call ended.');
+            toast.info('No answer. Video call ended.');
             finalizeCall('MISSED', 'NO_ANSWER');
           }
         }, 40000);
       } catch {
-        toast.error('Camera/Microphone permission is required to place a call.');
+        toast.error('Camera & Microphone permission is required for video calls.');
         await endCallApi(initRes.roomId, 'FAILED', 0, 'MEDIA_PERMISSION_DENIED', token);
         await cleanupMedia();
+        notifyChatInstantRefresh(targetUserId);
       }
     };
 
     window.addEventListener('nq:start-call', onStartCall);
     return () => window.removeEventListener('nq:start-call', onStartCall);
-  }, [joinAgoraChannel, finalizeCall, cleanupMedia]);
+  }, [joinAgoraChannel, finalizeCall, cleanupMedia, notifyChatInstantRefresh]);
 
-  // Accept Incoming Call (Parda privacy: receiver joins with Camera OFF by default!)
+  // Accept Incoming Video Call (Parda privacy: receiver joins with Camera muted by default, 1-tap instant unmute!)
   const handleAcceptIncoming = async () => {
     const cur = sessionRef.current;
     if (!cur) return;
@@ -380,15 +440,15 @@ export default function CallOverlayModal() {
       if (connection) {
         connection.invoke('SendCallAction', cur.peerUserId, cur.roomId, 'ACCEPTED').catch(() => {});
       }
-      await joinAgoraChannel(cur, cur.callType === 'VIDEO');
+      await joinAgoraChannel(cur, true);
       setSession((prev) => (prev ? { ...prev, status: 'CONNECTED' } : prev));
     } catch {
-      toast.error('Microphone/Camera permission denied.');
+      toast.error('Camera / Microphone permission denied.');
       finalizeCall('FAILED', 'MEDIA_DENIED');
     }
   };
 
-  // SignalR Call Listeners (Incoming ring + instant Hangup/Decline)
+  // SignalR Call Listeners
   useEffect(() => {
     if (!connection) return;
 
@@ -402,7 +462,7 @@ export default function CallOverlayModal() {
         peerUserId: Number(payload.callerId ?? payload.CallerId ?? 0),
         peerName: payload.callerName || payload.CallerName || 'Member',
         peerPhoto: payload.callerPhoto || payload.CallerPhoto || '',
-        callType: String(payload.callType ?? payload.CallType ?? 'AUDIO').toUpperCase() === 'VIDEO' ? 'VIDEO' : 'AUDIO',
+        callType: 'VIDEO',
         direction: 'INCOMING',
         status: 'RINGING',
         maxAllowedSeconds: Number(payload.maxAllowedSeconds ?? payload.MaxAllowedSeconds ?? 900),
@@ -412,17 +472,13 @@ export default function CallOverlayModal() {
         agoraUid: Number(payload.agoraUid ?? payload.AgoraUid ?? 0),
       };
       setSession(incoming);
-      // Fire Browser Desktop Notification if user is on another tab/minimized window
       try {
         if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState !== 'visible') {
           if (Notification.permission === 'granted') {
-            const n = new Notification(
-              `${incoming.callType === 'VIDEO' ? '📹 Incoming Video Call' : '📞 Incoming Audio Call'}`,
-              {
-                body: `${incoming.peerName} is calling you on Nikah Qubool — Click to answer!`,
-                requireInteraction: true,
-              }
-            );
+            const n = new Notification('📹 Incoming Video Call', {
+              body: `${incoming.peerName} is calling you on Nikah Qubool — Click to answer!`,
+              requireInteraction: true,
+            });
             n.onclick = () => {
               window.focus();
               n.close();
@@ -432,7 +488,9 @@ export default function CallOverlayModal() {
       } catch {}
       ringTimeoutRef.current = setTimeout(() => {
         if (sessionRef.current?.status === 'RINGING') {
+          const peerId = sessionRef.current.peerUserId;
           cleanupMedia();
+          notifyChatInstantRefresh(peerId);
         }
       }, 42000);
     };
@@ -467,8 +525,10 @@ export default function CallOverlayModal() {
 
     const onCallEnded = (payload: any) => {
       if (sessionRef.current && (!payload?.roomId || sessionRef.current.roomId === payload.roomId)) {
-        toast.info(payload?.status === 'DECLINED' ? 'Call declined.' : 'Call ended.');
+        const peerId = sessionRef.current.peerUserId;
+        toast.info(payload?.status === 'DECLINED' ? 'Video call declined.' : 'Video call ended.');
         cleanupMedia();
+        notifyChatInstantRefresh(peerId);
       }
     };
 
@@ -484,7 +544,7 @@ export default function CallOverlayModal() {
       connection.off('CallAction', onCallAction);
       connection.off('CallEnded', onCallEnded);
     };
-  }, [connection, cleanupMedia]);
+  }, [connection, cleanupMedia, notifyChatInstantRefresh]);
 
   // Live Call Timer + Auto-Disconnect when Plan Quota / Max Call Limit Reached
   useEffect(() => {
@@ -494,10 +554,10 @@ export default function CallOverlayModal() {
         const next = prev + 1;
         const remaining = session.maxAllowedSeconds - next;
         if (remaining === 60) {
-          toast.info('1 minute remaining in this call.');
+          toast.info('1 minute remaining in this video call.');
         }
         if (remaining <= 0) {
-          toast.info('Call limit reached. Disconnecting...');
+          toast.info('Video call limit reached. Disconnecting...');
           finalizeCall('ENDED', 'TIME_LIMIT_REACHED');
         }
         return next;
@@ -506,29 +566,41 @@ export default function CallOverlayModal() {
     return () => clearInterval(interval);
   }, [session, finalizeCall]);
 
+  // ⚡ Instant <15ms Mic Mute
   const toggleMic = async () => {
     if (!localAudioTrackRef.current) return;
     const nextMuted = !micMuted;
-    await localAudioTrackRef.current.setEnabled(!nextMuted);
     setMicMuted(nextMuted);
+    try {
+      await localAudioTrackRef.current.setMuted(nextMuted);
+    } catch {
+      await localAudioTrackRef.current.setEnabled(!nextMuted);
+    }
   };
 
+  // ⚡ Instant <20ms Camera Mute / Unmute (zero hardware teardown!)
   const toggleVideo = async () => {
-    if (!localVideoTrackRef.current || session?.callType !== 'VIDEO') return;
+    if (!localVideoTrackRef.current) return;
     const nextOff = !videoOff;
-    await localVideoTrackRef.current.setEnabled(!nextOff);
     setVideoOff(nextOff);
+    try {
+      await localVideoTrackRef.current.setMuted(nextOff);
+    } catch {
+      await localVideoTrackRef.current.setEnabled(!nextOff);
+    }
     if (!nextOff && localVideoContainerRef.current) {
-      setTimeout(() => {
-        if (localVideoContainerRef.current) {
-          localVideoTrackRef.current?.play(localVideoContainerRef.current);
+      requestAnimationFrame(() => {
+        if (localVideoContainerRef.current && localVideoTrackRef.current) {
+          try {
+            localVideoTrackRef.current.play(localVideoContainerRef.current, { fit: 'cover' });
+          } catch {}
         }
-      }, 50);
+      });
     }
   };
 
   const switchCamera = async () => {
-    if (!localVideoTrackRef.current || session?.callType !== 'VIDEO') return;
+    if (!localVideoTrackRef.current) return;
     try {
       if (camerasRef.current.length < 2) {
         const AgoraRTC = (await import('agora-rtc-sdk-ng')).default;
@@ -549,42 +621,58 @@ export default function CallOverlayModal() {
 
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const ss = String(elapsedSec % 60).padStart(2, '0');
+  const remainingSecs = Math.max(0, session.maxAllowedSeconds - elapsedSec);
   const peerImg = session.peerPhoto ? getOptimizedImageUrl(session.peerPhoto, session.peerUserId) : '';
+  const showLocalPip = hasLocalVideo && !(session.direction === 'INCOMING' && session.status === 'RINGING');
 
   return (
-    <div className="fixed inset-0 z-[10050] bg-gradient-to-br from-[#0F0A14] via-[#1E0A19] to-[#0B1324] text-white flex flex-col items-center justify-between p-6 select-none">
-      {/* Remote Fullscreen Video (Agora HD Video Container) */}
-      {session.callType === 'VIDEO' && (
-        <div
-          ref={remoteVideoContainerRef}
-          className={`absolute inset-0 w-full h-full transition-opacity duration-300 ${
-            session.status === 'CONNECTED' && hasRemoteVideo ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        />
-      )}
+    <div className="fixed inset-0 z-[10050] bg-[#090B10] text-white flex flex-col items-center justify-between p-4 sm:p-6 select-none overflow-hidden">
+      {/* Subtle Ambient Backdrop when remote video is off/ringing */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#15101F] via-[#0D0E15] to-[#080A10] pointer-events-none" />
 
-      {/* Top Gradient & VIP Header */}
-      <div className="relative z-10 w-full max-w-lg flex items-center justify-between bg-black/40 backdrop-blur-md border border-white/15 rounded-full px-4 py-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
-          <ShieldCheck size={15} />
-          <span>Nikah Qubool Private {session.callType === 'VIDEO' ? 'Video' : 'Audio'} Call</span>
+      {/* 🎥 Remote Fullscreen Video (Always mounted — zero detach flash!) */}
+      <div
+        ref={remoteVideoContainerRef}
+        className={`absolute inset-0 w-full h-full transition-opacity duration-300 ${
+          session.status === 'CONNECTED' && hasRemoteVideo ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Top & Bottom WhatsApp-style Cinematic Vignettes for crisp button contrast */}
+      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none z-10" />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none z-10" />
+
+      {/* Top Floating Glass Bar */}
+      <div className="relative z-20 w-full max-w-lg flex items-center justify-between bg-black/45 backdrop-blur-xl border border-white/15 rounded-full px-4 py-2 shadow-lg">
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck size={15} className="text-emerald-400 shrink-0" />
+          <span className="text-xs font-bold text-white/95 truncate">
+            {session.status === 'CONNECTED' && hasRemoteVideo ? session.peerName : 'Nikah Qubool HD Video'}
+          </span>
         </div>
-        {session.status === 'CONNECTED' && (
-          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-300">
-            <Clock size={13} />
-            <span>
-              {mm}:{ss}
+        <div className="flex items-center gap-2 shrink-0">
+          {isReconnecting && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10.5px] font-bold">
+              <Wifi size={11} className="animate-pulse" /> Reconnecting
             </span>
-          </div>
-        )}
+          )}
+          {session.status === 'CONNECTED' && (
+            <div className={`flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full ${
+              remainingSecs <= 60 ? 'bg-rose-500/25 text-rose-300' : 'bg-white/10 text-emerald-300'
+            }`}>
+              <Clock size={12} />
+              <span>{mm}:{ss}</span>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Center Avatar / Status */}
-      <div className="relative z-10 flex flex-col items-center text-center space-y-4 my-auto">
-        {(session.callType === 'AUDIO' || session.status !== 'CONNECTED' || !hasRemoteVideo) && (
+      {/* Center Avatar / Status (Shown while Ringing or Peer Camera Off) */}
+      <div className="relative z-20 flex flex-col items-center text-center space-y-4 my-auto">
+        {(session.status !== 'CONNECTED' || !hasRemoteVideo) && (
           <>
             <div className="relative">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-rose-400/60 shadow-[0_0_50px_rgba(226,30,91,0.45)] bg-slate-800 flex items-center justify-center">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-[3px] border-white/25 shadow-[0_0_55px_rgba(226,30,91,0.38)] bg-slate-800 flex items-center justify-center">
                 {peerImg ? (
                   <img src={peerImg} alt={session.peerName} className="w-full h-full object-cover object-top" />
                 ) : (
@@ -592,35 +680,35 @@ export default function CallOverlayModal() {
                 )}
               </div>
               {session.status === 'RINGING' && (
-                <span className="absolute inset-0 rounded-full border-2 border-rose-400 animate-ping opacity-50" />
+                <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-ping opacity-50" />
               )}
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight">{session.peerName}</h2>
-              <p className="text-xs sm:text-sm font-semibold text-rose-200/90">
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-md">{session.peerName}</h2>
+              <p className="text-xs sm:text-sm font-semibold text-white/80">
                 {session.status === 'RINGING'
                   ? session.direction === 'INCOMING'
-                    ? `Incoming ${session.callType === 'VIDEO' ? 'Video' : 'Audio'} Call...`
+                    ? 'Incoming Video Call...'
                     : 'Ringing...'
                   : session.status === 'CONNECTING'
-                    ? 'Connecting securely...'
-                    : `${mm}:${ss} • HD Encrypted Call`}
+                    ? 'Connecting HD video...'
+                    : `${session.peerName.split(' ')[0]}'s camera is off • ${mm}:${ss}`}
               </p>
             </div>
           </>
         )}
       </div>
 
-      {/* Local PiP Video */}
-      {session.callType === 'VIDEO' && session.status !== 'RINGING' && (
-        <div className="absolute bottom-28 right-5 z-20 w-28 h-40 sm:w-36 sm:h-52 rounded-2xl overflow-hidden border-2 border-white/30 shadow-2xl bg-slate-900">
+      {/* 🎥 Local PiP Video (ALWAYS visible for Caller & Receiver once joined — mirrored like WhatsApp!) */}
+      {showLocalPip && (
+        <div className="absolute bottom-28 right-4 sm:right-6 z-30 w-28 h-40 sm:w-36 sm:h-52 rounded-2xl overflow-hidden border-2 border-white/30 shadow-[0_12px_36px_rgba(0,0,0,0.6)] bg-slate-900">
           <div
             ref={localVideoContainerRef}
-            className={`w-full h-full ${videoOff ? 'opacity-0' : 'opacity-100'}`}
+            className={`w-full h-full scale-x-[-1] transition-opacity duration-150 ${videoOff ? 'opacity-0' : 'opacity-100'}`}
           />
           {videoOff && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/95 text-[10px] font-bold text-slate-300 gap-1">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/95 text-[10.5px] font-bold text-slate-300 gap-1.5">
               <VideoOff size={20} className="text-rose-400" />
               <span>Camera Off</span>
             </div>
@@ -628,15 +716,15 @@ export default function CallOverlayModal() {
         </div>
       )}
 
-      {/* Bottom Controls */}
-      <div className="relative z-20 w-full max-w-md flex items-center justify-center gap-4 sm:gap-5 bg-black/45 backdrop-blur-xl border border-white/15 rounded-full px-6 py-4 shadow-2xl">
+      {/* WhatsApp-Style Frosted Floating Bottom Control Dock */}
+      <div className="relative z-30 w-full max-w-sm flex items-center justify-center gap-4 sm:gap-5 bg-[#12151E]/80 backdrop-blur-2xl border border-white/15 rounded-full px-6 py-3.5 shadow-[0_16px_44px_rgba(0,0,0,0.65)]">
         {session.direction === 'INCOMING' && session.status === 'RINGING' ? (
-          <div className="flex items-center justify-center gap-12">
+          <div className="flex items-center justify-center gap-14 py-1">
             <div className="flex flex-col items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => finalizeCall('DECLINED', 'USER_DECLINED')}
-                className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
+                className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(225,29,72,0.5)] active:scale-95 transition cursor-pointer"
                 title="Decline"
               >
                 <PhoneOff size={26} />
@@ -647,10 +735,10 @@ export default function CallOverlayModal() {
               <button
                 type="button"
                 onClick={handleAcceptIncoming}
-                className="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-lg animate-bounce active:scale-95 transition cursor-pointer"
-                title="Accept Call"
+                className="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(16,185,129,0.55)] animate-pulse active:scale-95 transition cursor-pointer"
+                title="Accept Video Call"
               >
-                {session.callType === 'VIDEO' ? <Video size={26} /> : <Phone size={26} />}
+                <Video size={26} />
               </button>
               <span className="text-xs font-extrabold text-emerald-300">Accept</span>
             </div>
@@ -660,42 +748,39 @@ export default function CallOverlayModal() {
             <button
               type="button"
               onClick={toggleMic}
-              className={`w-12 h-12 rounded-full flex items-center justify-center transition cursor-pointer ${
-                micMuted ? 'bg-white text-slate-900' : 'bg-white/15 hover:bg-white/25 text-white'
+              className={`w-12 h-12 rounded-full flex items-center justify-center transition active:scale-90 cursor-pointer ${
+                micMuted ? 'bg-white text-slate-950 shadow-md' : 'bg-white/15 hover:bg-white/25 text-white'
               }`}
               title={micMuted ? 'Unmute Mic' : 'Mute Mic'}
             >
               {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
             </button>
 
-            {session.callType === 'VIDEO' && (
-              <>
-                <button
-                  type="button"
-                  onClick={toggleVideo}
-                  className={`w-12 h-12 rounded-full flex items-center justify-center transition cursor-pointer ${
-                    videoOff ? 'bg-white text-slate-900' : 'bg-white/15 hover:bg-white/25 text-white'
-                  }`}
-                  title={videoOff ? 'Turn Camera On' : 'Turn Camera Off'}
-                >
-                  {videoOff ? <VideoOff size={20} /> : <Video size={20} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={switchCamera}
-                  className="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer"
-                  title="Switch Front / Back Camera"
-                >
-                  <SwitchCamera size={20} />
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={toggleVideo}
+              className={`w-12 h-12 rounded-full flex items-center justify-center transition active:scale-90 cursor-pointer ${
+                videoOff ? 'bg-white text-slate-950 shadow-md' : 'bg-white/15 hover:bg-white/25 text-white'
+              }`}
+              title={videoOff ? 'Turn Camera On' : 'Turn Camera Off'}
+            >
+              {videoOff ? <VideoOff size={20} /> : <Video size={20} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={switchCamera}
+              className="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 cursor-pointer"
+              title="Flip Camera"
+            >
+              <SwitchCamera size={20} />
+            </button>
 
             <button
               type="button"
               onClick={() => finalizeCall(session.status === 'CONNECTED' ? 'ENDED' : 'MISSED', 'USER_HANGUP')}
-              className="w-14 h-14 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
-              title="End Call"
+              className="w-14 h-14 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-[0_8px_24px_rgba(225,29,72,0.55)] active:scale-90 transition cursor-pointer"
+              title="End Video Call"
             >
               <PhoneOff size={24} />
             </button>

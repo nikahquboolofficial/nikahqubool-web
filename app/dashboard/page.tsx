@@ -23,6 +23,7 @@ import { getAuthToken } from '@/lib/auth';
 import ProfileCard from '@/components/dashboard/ProfileCard';
 import ProfileCardSkeleton from '@/components/dashboard/ProfileCardSkeleton';
 import ProfileAvatarLoader from '@/components/ProfileAvatarLoader';
+import AppInstallWelcomeModal from '@/components/home/AppInstallWelcomeModal';
 import { useSignalR } from '@/context/SignalRContext';
 
 const preloadCardImages = (urls: string[]): Promise<void> => {
@@ -476,9 +477,10 @@ export default function VIPCleanDashboardPage() {
     (shortlistInFlightRef as any).genMap[genKey] = nextGen;
 
     const prevProfilesSnapshot = profiles;
+    const isPhotoReq = upperType === 'PHOTO_REQUEST';
     const isInterest = upperType === 'INTEREST';
-    const isUndoInterest = upperType === 'UNDO_INTEREST' || status === 'WITHDRAWN';
-    const isRemoveCard = status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests';
+    const isUndoInterest = upperType === 'UNDO_INTEREST' || (isInterest && status === 'WITHDRAWN');
+    const isRemoveCard = !isPhotoReq && (status === 'ACCEPTED' || status === 'DECLINED' || activeTab === 'requests');
 
     // Ask glossy bottom-sheet confirmation before removing/withdrawing a sent interest
     if (isUndoInterest) {
@@ -491,7 +493,11 @@ export default function VIPCleanDashboardPage() {
     const patchItem = (p: any) => {
       if (Number(p.userId || p.UserId || 0) === targetId) {
         const updated = { ...p };
-        if (isUndoInterest) {
+        if (isPhotoReq) {
+          updated.hasRequestedMyPhoto = false;
+          updated.HasRequestedMyPhoto = false;
+          updated.photoRequestStatus = status === 'ACCEPTED' ? 'Accepted' : status === 'DECLINED' ? 'Declined' : 'SentPending';
+        } else if (isUndoInterest) {
           updated.isInterestSent = false;
           updated.IsInterestSent = false;
           updated.hasSentInterest = false;
@@ -520,7 +526,9 @@ export default function VIPCleanDashboardPage() {
       }
       setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
     } else {
-      if (isUndoInterest) {
+      if (isPhotoReq) {
+        showActionFeedback(status === 'ACCEPTED' ? 'Photo Request Accepted!' : 'Photo Request Declined', status === 'ACCEPTED' ? 'accept' : 'neutral');
+      } else if (isUndoInterest) {
         saveInterestSentState(targetId, 'WITHDRAWN');
         showActionFeedback('Proposal Removed', 'undo');
       } else if (isInterest) {
@@ -710,6 +718,7 @@ export default function VIPCleanDashboardPage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 pb-28 pt-0 selection:bg-[#e21e5b] selection:text-white">
+      <AppInstallWelcomeModal />
 
       <style jsx global>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }

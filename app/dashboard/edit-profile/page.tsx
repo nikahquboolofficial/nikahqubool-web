@@ -1194,6 +1194,7 @@ export default function EditMyProfilePage() {
       fd.append("Sports", lifestyleWizardData.sports.join(', '));
       fd.append("LanguagesKnown", lifestyleWizardData.languages.join(', '));
       fd.append("Hobbies", lifestyleWizardData.hobbies.join(', '));
+      fd.append("Interests", lifestyleWizardData.interests.join(', '));
       fd.append("Music", lifestyleWizardData.music.join(', '));
       fd.append("CompletedSection", "lifestyle");
 

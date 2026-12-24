@@ -288,6 +288,15 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       });
     });
 
+    // 🚨 Instant Global Emergency Shutdown Broadcast (Admin ON/OFF)
+    conn.on("SystemShutdownChanged", (payload: any) => {
+      try {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("nq:system-shutdown", { detail: payload }));
+        }
+      } catch {}
+    });
+
     // 🔒 Instant Force Logout (Admin Block / Account Deleted / Account Deactivated)
     conn.on("ForceLogout", (_code: string, reason?: string) => {
       try {

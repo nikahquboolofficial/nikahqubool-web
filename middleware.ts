@@ -28,6 +28,12 @@ const BLOCKED_RIPPER_PATTERN =
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // 🔗 Always allow Android App Links / iOS Universal Links verification files directly (HTTP 200, zero redirects)
+  if (pathname.startsWith('/.well-known/')) {
+    return NextResponse.next();
+  }
+
   const userAgent = (request.headers.get('user-agent') || '').trim();
 
   // 🛡️ Block Cyotek WebCopy, HTTrack, Wget, SiteSucker, Scrapy, etc. BEFORE serving any HTML/assets
