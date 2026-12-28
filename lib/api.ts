@@ -643,6 +643,9 @@ export const updateProfileApi = async (formDataPayload: FormData, token: string 
     }
 
     const isSuccess = result.success === 1 || result.success === true || result.Success === 1 || result.Success === true;
+    if (isSuccess && typeof window !== "undefined") {
+      try { localStorage.removeItem(getOwnProfileCacheKey(token)); } catch {}
+    }
     return { success: isSuccess, message: result.message || result.Message || "Profile updated successfully." };
 
   } catch (error: any) {
@@ -1364,28 +1367,58 @@ export const purchaseSubscriptionApi = async (planId: number, promoCode: string 
   }
 };
 
-export const fetchActiveSubscriptionApi = async (token: string | null | undefined) => {
+let _activeSubInFlight: { token: string; promise: Promise<any> } | null = null;
+let _activeSubCache: { token: string; ts: number; result: any } | null = null;
+
+export const invalidateActiveSubscriptionCache = () => {
+  _activeSubCache = null;
+  _activeSubInFlight = null;
+};
+
+export const fetchActiveSubscriptionApi = async (token: string | null | undefined, forceRefresh = false) => {
   if (!token) return { success: false, isUnauthorized: true, message: "Unauthorized token" };
 
-  try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/Subscription/active`, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      }
-    });
-
-    if (res.status === 401) {
-      handleSilentSessionExpiry(token);
-      return { success: false, isUnauthorized: true, message: "" };
-    }
-    const json = await res.json();
-    const actualData = (json && typeof json === 'object' && 'data' in json) ? json.data : json;
-    return { success: true, data: actualData };
-  } catch (error) {
-    return { success: false, message: "Failed to fetch active subscription." };
+  const now = Date.now();
+  if (!forceRefresh && _activeSubCache && _activeSubCache.token === token && (now - _activeSubCache.ts) < 10000) {
+    return _activeSubCache.result;
   }
+  if (!forceRefresh && _activeSubInFlight && _activeSubInFlight.token === token) {
+    return _activeSubInFlight.promise;
+  }
+
+  const req = (async () => {
+    try {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/Subscription/active`, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (res.status === 401) {
+        handleSilentSessionExpiry(token);
+        return { success: false, isUnauthorized: true, message: "" };
+      }
+      if (!res.ok) {
+        return { success: false, message: `Subscription check failed (${res.status})` };
+      }
+      const json = await res.json();
+      const actualData = (json && typeof json === 'object' && 'data' in json) ? json.data : json;
+      const result = { success: true, data: actualData };
+      _activeSubCache = { token, ts: Date.now(), result };
+      return result;
+    } catch (error) {
+      return { success: false, message: "Failed to fetch active subscription." };
+    } finally {
+      if (_activeSubInFlight && _activeSubInFlight.token === token) {
+        _activeSubInFlight = null;
+      }
+    }
+  })();
+
+  _activeSubInFlight = { token, promise: req };
+  return req;
 };
 
 export const fetchSubscriptionHistoryApi = async (token: string | null | undefined) => {
