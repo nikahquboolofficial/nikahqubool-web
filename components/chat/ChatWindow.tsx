@@ -1598,6 +1598,7 @@ export default function ChatWindow({
                 }
               }}
               placeholder="Type a message..." 
+              maxLength={1000}
               className="flex-1 py-1.5 text-xs sm:text-sm font-medium text-slate-800 bg-transparent placeholder-slate-400 outline-none"
             />
             <button 

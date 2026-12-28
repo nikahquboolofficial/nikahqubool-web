@@ -89,7 +89,7 @@ export const fetchWithTimeout = async (url: string, options: RequestInit = {}, t
           const cloned = res.clone();
           const body = await cloned.json();
           const code = String(body?.errorCode || body?.ErrorCode || "");
-          if (code === "ACCOUNT_BLOCKED" || code === "ACCOUNT_DELETED" || code === "ACCOUNT_DEACTIVATED") {
+          if (code === "ACCOUNT_BLOCKED" || code === "ACCOUNT_DELETED" || code === "ACCOUNT_DEACTIVATED" || code === "SESSION_INVALIDATED") {
             const reasonMsg = body?.message || body?.Message || "Your session has ended. Please log in again.";
             try {
               localStorage.clear();
@@ -133,7 +133,7 @@ export const fetchWithTimeout = async (url: string, options: RequestInit = {}, t
 // 🚀 Single-Call Master Bundle Fetcher with 24h RAM + localStorage Cache & In-Flight Deduplication
 let masterBundleMemoryCache: { [key: string]: MasterOption[] } | null = null;
 let masterBundleFetchPromise: Promise<{ [key: string]: MasterOption[] }> | null = null;
-const MASTER_BUNDLE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const MASTER_BUNDLE_TTL_MS = 2 * 60 * 1000; // 2 minutes (instant DB reflection + million-scale speed)
 
 export const fetchMasterBundleApi = async (forceFresh: boolean = false): Promise<{ [key: string]: MasterOption[] }> => {
   // 1. 0ms RAM cache hit (only if COUNTRIES is actually populated!)
@@ -333,7 +333,7 @@ export const prefetchMasterBundleApi = async (): Promise<boolean> => {
   if (typeof window === "undefined") return false;
   const BUNDLE_TS_KEY = "cache_master_bundle_v3_time";
   const lastTs = Number(localStorage.getItem(BUNDLE_TS_KEY) || "0");
-  if (lastTs > 0 && Date.now() - lastTs < 24 * 60 * 60 * 1000) {
+  if (lastTs > 0 && Date.now() - lastTs < 2 * 60 * 1000) {
     return true;
   }
   if (masterBundleInFlight) return masterBundleInFlight;

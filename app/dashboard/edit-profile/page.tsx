@@ -1595,6 +1595,10 @@ export default function EditMyProfilePage() {
       if (prev.includes(val)) {
         return prev.filter(item => item !== val);
       } else {
+        if (prev.length >= 10) {
+          toast.error('Maximum 10 options can be selected.', { id: 'nq-toast' });
+          return prev;
+        }
         return [...prev, val];
       }
     });
@@ -3786,11 +3790,15 @@ export default function EditMyProfilePage() {
                     <label className="text-xs font-bold text-slate-900 block">Partner Expectations</label>
                     <textarea
                       rows={3}
+                      maxLength={600}
                       value={otherWizardData.partnerExpectations}
-                      onChange={(e) => setOtherWizardData(prev => ({ ...prev, partnerExpectations: e.target.value }))}
+                      onChange={(e) => setOtherWizardData(prev => ({ ...prev, partnerExpectations: e.target.value.slice(0, 600) }))}
                       placeholder="Describe what qualities, deen, values, and education you are looking for in a partner..."
                       className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50 resize-none leading-relaxed"
                     />
+                    <div className="flex justify-end">
+                      <span className="text-[10px] font-bold text-slate-400">{otherWizardData.partnerExpectations.length}/600</span>
+                    </div>
                   </div>
                 </div>
 
@@ -4279,23 +4287,37 @@ export default function EditMyProfilePage() {
                 <p className="text-xs text-slate-500 font-medium">{textInputData.subtitle}</p>
 
                 {textInputData.multiline ? (
-                  <textarea
-                    rows={4}
-                    value={textInputData.value}
-                    onChange={(e) => setTextInputData(prev => ({ ...prev, value: e.target.value }))}
-                    placeholder={textInputData.placeholder}
-                    maxLength={textInputData.maxLength}
-                    className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
-                  />
+                  <div className="space-y-1">
+                    <textarea
+                      rows={4}
+                      value={textInputData.value}
+                      onChange={(e) => setTextInputData(prev => ({ ...prev, value: e.target.value.slice(0, prev.maxLength || 600) }))}
+                      placeholder={textInputData.placeholder}
+                      maxLength={textInputData.maxLength || 600}
+                      className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
+                    />
+                    <div className="flex justify-end pr-1">
+                      <span className="text-[10px] font-bold text-slate-400">
+                        {textInputData.value.length}/{textInputData.maxLength || 600}
+                      </span>
+                    </div>
+                  </div>
                 ) : (
-                  <input
-                    type={textInputData.inputType || 'text'}
-                    value={textInputData.value}
-                    onChange={(e) => setTextInputData(prev => ({ ...prev, value: e.target.value }))}
-                    placeholder={textInputData.placeholder}
-                    maxLength={textInputData.maxLength}
-                    className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
-                  />
+                  <div className="space-y-1">
+                    <input
+                      type={textInputData.inputType || 'text'}
+                      value={textInputData.value}
+                      onChange={(e) => setTextInputData(prev => ({ ...prev, value: e.target.value.slice(0, prev.maxLength || 100) }))}
+                      placeholder={textInputData.placeholder}
+                      maxLength={textInputData.maxLength || 100}
+                      className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
+                    />
+                    <div className="flex justify-end pr-1">
+                      <span className="text-[10px] font-bold text-slate-400">
+                        {textInputData.value.length}/{textInputData.maxLength || 100}
+                      </span>
+                    </div>
+                  </div>
                 )}
 
                 <button
@@ -4327,13 +4349,19 @@ export default function EditMyProfilePage() {
                   </div>
                 </div>
 
-                <textarea
-                  rows={6}
-                  value={bioDraft}
-                  onChange={(e) => setBioDraft(e.target.value)}
-                  placeholder="Express your values, Islamic lifestyle, interests, career ambitions, and family expectations..."
-                  className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 leading-relaxed"
-                />
+                <div className="space-y-1">
+                  <textarea
+                    rows={6}
+                    maxLength={600}
+                    value={bioDraft}
+                    onChange={(e) => setBioDraft(e.target.value.slice(0, 600))}
+                    placeholder="Express your values, Islamic lifestyle, interests, career ambitions, and family expectations..."
+                    className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 leading-relaxed"
+                  />
+                  <div className="flex justify-end pr-1">
+                    <span className="text-[10px] font-bold text-slate-400">{bioDraft.length}/600</span>
+                  </div>
+                </div>
 
                 <button
                   type="button"
@@ -4366,7 +4394,7 @@ export default function EditMyProfilePage() {
                     </div>
                   </div>
                   <span className="text-xs font-bold text-[#d91b5c] bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
-                    {multiSelectItems.length} Selected
+                    {multiSelectItems.length}/10
                   </span>
                 </div>
 

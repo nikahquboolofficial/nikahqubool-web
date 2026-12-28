@@ -1265,8 +1265,12 @@ export default function CompleteProfilePage() {
                       type="text"
                       placeholder="e.g. Mohammad Tariq"
                       value={formData.fullName}
+                      maxLength={60}
                       autoFocus
-                      onChange={(e) => setFormData(prev => ({ ...prev, fullName: e.target.value }))}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/[^a-zA-Z\s.']/g, '').slice(0, 60);
+                        setFormData(prev => ({ ...prev, fullName: clean }));
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
@@ -1275,6 +1279,9 @@ export default function CompleteProfilePage() {
                       }}
                       className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-800 outline-none focus:border-[#e21e5b] shadow-2xs"
                     />
+                  </div>
+                  <div className="flex justify-end pr-1">
+                    <span className="text-[10px] font-bold text-slate-400">{formData.fullName.length}/60</span>
                   </div>
                 </div>
 
@@ -1312,9 +1319,10 @@ export default function CompleteProfilePage() {
                       type="email"
                       placeholder="e.g. tariq@gmail.com"
                       value={formData.email}
+                      maxLength={100}
                       autoFocus
                       onChange={(e) => {
-                        setFormData(prev => ({ ...prev, email: e.target.value }));
+                        setFormData(prev => ({ ...prev, email: e.target.value.slice(0, 100) }));
                         setEmailStatus({ available: null, message: '' });
                       }}
                       onBlur={handleEmailBlur}
@@ -1329,6 +1337,9 @@ export default function CompleteProfilePage() {
                     {emailChecking && (
                       <Loader2 size={16} className="animate-spin text-[#e21e5b] absolute right-3.5 top-1/2 -translate-y-1/2" />
                     )}
+                  </div>
+                  <div className="flex justify-end pr-1">
+                    <span className="text-[10px] font-bold text-slate-400">{formData.email.length}/100</span>
                   </div>
                   {emailStatus.message && (
                     <p className={`text-[11px] font-bold ${emailStatus.available ? 'text-emerald-600' : 'text-rose-600'}`}>

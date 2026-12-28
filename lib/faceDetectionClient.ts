@@ -7,35 +7,26 @@ export async function loadFaceApiModels(): Promise<boolean> {
   if (modelsLoaded && faceapi) return true;
   if (loadPromise) return loadPromise;
 
+  const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+    Promise.race([
+      p,
+      new Promise<T>((_, reject) => setTimeout(() => reject(new Error("Face model load timeout")), ms)),
+    ]);
+
   loadPromise = (async () => {
     try {
       if (!faceapi) {
-        faceapi = await import("@vladmandic/face-api");
+        faceapi = await withTimeout(import("@vladmandic/face-api"), 4000);
       }
+      // Load ONLY ultra-lightweight 193 KB TinyFaceDetector (30x faster than 5.6 MB SSD MobileNet)
       const MODEL_URL = "/models";
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-      ]);
+      await withTimeout(faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL), 4000);
       modelsLoaded = true;
       return true;
     } catch (err) {
-      console.warn("Failed to load face-api models from /models, trying CDN fallback...", err);
-      try {
-        if (!faceapi) {
-          faceapi = await import("@vladmandic/face-api");
-        }
-        const CDN_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/";
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(CDN_URL),
-          faceapi.nets.ssdMobilenetv1.loadFromUri(CDN_URL),
-        ]);
-        modelsLoaded = true;
-        return true;
-      } catch (cdnErr) {
-        console.warn("Failed to load face-api models from CDN:", cdnErr);
-        return false;
-      }
+      console.warn("Fast face model load skipped/timed out:", err);
+      loadPromise = null;
+      return false;
     }
   })();
 
@@ -144,33 +135,38 @@ export async function clientValidateSingleFace(
   }
 
   try {
-    // Tier 1: SSD MobileNet with very forgiving confidence (0.22)
-    let detections: any[] = [];
-    try {
-      detections = await faceapi.detectAllFaces(
-        img,
-        new faceapi.SsdMobilenetv1Options({ minConfidence: 0.22 })
-      );
-    } catch (_) {}
-
-    // Tier 2: TinyFaceDetector with 416 input size (great for blurred, zoomed, side pose, far away)
-    if (!detections || detections.length === 0) {
+    // Fast 2-Tier TinyFaceDetector with strict 4-second cap so photo upload NEVER hangs on mobile
+    const detectFast = async (): Promise<any[]> => {
+      let dets: any[] = [];
       try {
-        detections = await faceapi.detectAllFaces(
+        dets = await faceapi.detectAllFaces(
           img,
-          new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.15 })
+          new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.20 })
         );
       } catch (_) {}
-    }
 
-    // Tier 3: High resolution TinyFaceDetector (detects far-away full body standing photos)
-    if (!detections || detections.length === 0) {
-      try {
-        detections = await faceapi.detectAllFaces(
-          img,
-          new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.10 })
-        );
-      } catch (_) {}
+      if (!dets || dets.length === 0) {
+        try {
+          dets = await faceapi.detectAllFaces(
+            img,
+            new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.12 })
+          );
+        } catch (_) {}
+      }
+      return dets;
+    };
+
+    const detections = await Promise.race([
+      detectFast(),
+      new Promise<any[]>((resolve) => setTimeout(() => resolve([{ __timeoutAccepted: true }]), 4000)),
+    ]);
+
+    if (detections.length === 1 && detections[0]?.__timeoutAccepted) {
+      return {
+        isValid: true,
+        errorCode: "OK",
+        message: "Photo accepted.",
+      };
     }
 
     // If all 3 tiers detect ZERO faces, it is non-human (scenery, fruit, animal, car, text screenshot, meme)

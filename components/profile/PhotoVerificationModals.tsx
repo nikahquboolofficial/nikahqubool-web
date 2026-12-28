@@ -482,6 +482,8 @@ export function LiveOvalSelfieScannerModal({
         // 4. Immediately turns RED & resets if face moves out of circle.
         let blinkStage: "WAIT_OPEN" | "READY_FOR_BLINK" | "WAIT_REOPEN" = "WAIT_OPEN";
         let openFrames = 0;
+        let closedFrames = 0;
+        let reopenFrames = 0;
         let lastAligned = false;
         let lastPrompt = "";
 
@@ -505,19 +507,22 @@ export function LiveOvalSelfieScannerModal({
                 if (!frame.aligned) {
                   blinkStage = "WAIT_OPEN";
                   openFrames = 0;
+                  closedFrames = 0;
+                  reopenFrames = 0;
                   setGuide(false, frame.prompt);
                 } else {
-                  const bothOpen = frame.blinkLeft <= 0.25 && frame.blinkRight <= 0.25;
-                  const bothClosed = frame.blinkLeft >= 0.44 && frame.blinkRight >= 0.44;
+                  const bothOpen = frame.blinkLeft <= 0.18 && frame.blinkRight <= 0.18;
+                  const bothClosed = frame.blinkLeft >= 0.52 && frame.blinkRight >= 0.52;
 
                   if (blinkStage === "WAIT_OPEN") {
                     if (bothOpen) {
                       openFrames += 1;
-                      if (openFrames >= 3) {
+                      if (openFrames >= 4) {
                         blinkStage = "READY_FOR_BLINK";
+                        closedFrames = 0;
                         setGuide(true, "Perfect! Now BLINK your eyes");
                       } else {
-                        setGuide(true, "Hold steady...");
+                        setGuide(true, "Hold steady with eyes open...");
                       }
                     } else {
                       openFrames = 0;
@@ -525,19 +530,28 @@ export function LiveOvalSelfieScannerModal({
                     }
                   } else if (blinkStage === "READY_FOR_BLINK") {
                     if (bothClosed) {
-                      blinkStage = "WAIT_REOPEN";
-                      setGuide(true, "Blink detected! Open eyes...");
+                      closedFrames += 1;
+                      if (closedFrames >= 2) {
+                        blinkStage = "WAIT_REOPEN";
+                        reopenFrames = 0;
+                        setGuide(true, "Blink detected! Open eyes wide...");
+                      }
                     } else {
+                      closedFrames = 0;
                       setGuide(true, "Perfect! Now BLINK your eyes");
                     }
                   } else if (blinkStage === "WAIT_REOPEN") {
-                    // STRICT: ONLY capture once BOTH eyes are clearly open again (never captures closed eyes!)
+                    // STRICT: Require 3 consecutive wide-open frames after blink (ZERO closed-eye captures!)
                     if (bothOpen) {
-                      setGuide(true, "Verified! Saving your profile...");
-                      captureFrame();
-                      return;
+                      reopenFrames += 1;
+                      if (reopenFrames >= 3) {
+                        setGuide(true, "Verified! Capturing...");
+                        captureFrame();
+                        return;
+                      }
                     } else {
-                      setGuide(true, "Open your eyes to capture");
+                      reopenFrames = 0;
+                      setGuide(true, "Open both eyes wide to capture");
                     }
                   }
                 }

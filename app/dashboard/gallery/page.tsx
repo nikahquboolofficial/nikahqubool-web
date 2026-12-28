@@ -510,8 +510,8 @@ export default function GalleryManagementPage() {
       return;
     }
 
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error('File size is too large. Maximum allowed photo size is 25MB.', { id: 'nq-toast' });
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('File size is too large. Maximum allowed photo size is 50MB.', { id: 'nq-toast' });
       return;
     }
 

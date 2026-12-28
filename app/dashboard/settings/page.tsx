@@ -926,6 +926,10 @@ function SettingsContent() {
     setPrefData((prev: any) => {
       const list = Array.isArray(prev[fieldKey]) ? [...prev[fieldKey]] : [];
       const exists = list.some((item: any) => String(item) === String(optId));
+      if (!exists && list.length >= 15) {
+        toast.error('Maximum 15 options can be selected.', { id: 'nq-toast' });
+        return prev;
+      }
       const updated = exists
         ? list.filter((item: any) => String(item) !== String(optId))
         : [...list, optId];
