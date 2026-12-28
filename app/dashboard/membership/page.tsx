@@ -44,6 +44,7 @@ export default function MembershipPage() {
   const router = useRouter();
   const [selectedDuration, setSelectedDuration] = useState<string>('3 Months');
   const [selectedPlanId, setSelectedPlanId] = useState<string>('plan_3');
+  const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
   const [dynamicPlansConfig, setDynamicPlansConfig] = useState<Record<string, any[]>>({});
   const [availableDurations, setAvailableDurations] = useState<string[]>([
     '3 Months',
@@ -466,135 +467,111 @@ export default function MembershipPage() {
         )}
       </AnimatePresence>
 
-      {/* SLIM STICKY TOP BAR */}
+      {/* SLIM STICKY TOP BAR (Exact Screenshot: < Premium Plans | Need Help ?) */}
       <header className="sticky top-0 lg:top-20 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100">
-        <div className="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={handleBack}
-              className="lg:hidden w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-95 transition cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-slate-900 hover:bg-slate-100 active:scale-95 transition cursor-pointer shrink-0"
               aria-label="Go Back"
             >
-              <ChevronLeft size={18} className="stroke-[2.4]" />
+              <ChevronLeft size={22} className="stroke-[2.3]" />
             </button>
-
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-[15px] sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
-                VIP Membership Plans
-              </h1>
-              {isActivePaid && (
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
-                  <Sparkles size={11} />
-                  {activeSub.planName || activeSub.PlanName} &bull;{' '}
-                  {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts
-                  {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0 && (
-                    <> &bull; 📹 {activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes}m</>
-                  )}
-                </span>
-              )}
-            </div>
+            <h1 className="text-[16px] font-extrabold tracking-tight text-slate-900 truncate">
+              Premium Plans
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowHistoryModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
-            >
-              <History size={13} className="text-slate-500" />
-              <span>Receipts</span>
-              {historyList.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-800 text-[10px] font-extrabold">
-                  {historyList.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowHelpModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF2F6] hover:bg-[#FFE3EC] border border-rose-200/70 text-[#d91b5c] text-xs font-bold transition cursor-pointer"
-            >
-              <HelpCircle size={13} />
-              <span className="hidden sm:inline">Need Help?</span>
-              <span className="sm:hidden">Help</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowHelpModal(true)}
+            className="inline-flex items-center gap-1.5 text-[#E21E5B] hover:opacity-80 text-[13px] font-bold transition cursor-pointer shrink-0"
+          >
+            <span>Need Help</span>
+            <HelpCircle size={16} />
+          </button>
         </div>
       </header>
 
-      {/* MAIN ZERO-SCROLL CONTENT AREA */}
-      <main className="max-w-5xl mx-auto px-4 pt-3.5 sm:pt-4 space-y-3.5">
-        {/* MOBILE ACTIVE PLAN COMPACT PILL */}
-        {isActivePaid && (
-          <div className="sm:hidden flex flex-col gap-1.5 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-900 truncate">
-                <Sparkles size={13} className="text-emerald-600 shrink-0" />
-                <span className="truncate">Active: {activeSub.planName || activeSub.PlanName}</span>
-              </div>
-              <span className="text-[11px] font-extrabold text-emerald-700 shrink-0">
-                {activeSub.remainingContacts ?? activeSub.RemainingContacts ?? 0} contacts left
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-800">
-              <span>
-                📹 HD Video Call: {Number(activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes ?? 0) > 0
-                  ? `${activeSub.remainingVideoMinutes ?? activeSub.RemainingVideoMinutes} mins left`
-                  : 'Not in plan'}
-              </span>
-            </div>
+      {/* MAIN CLEAN PREMIUM PLANS LIST (No active/expired clutter — Billing lives in Payment Info) */}
+      <main className="max-w-xl mx-auto px-4 pt-3.5 pb-44 space-y-3.5">
+        {/* DURATION PILLS (Selected = Solid Black Pill) */}
+        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5">
+          {availableDurations.map((dur) => {
+            const active = selectedDuration === dur;
+            return (
+              <button
+                key={dur}
+                type="button"
+                onClick={() => {
+                  handleDurationChange(dur);
+                  setExpandedPlanId(null);
+                }}
+                className={`px-4 py-2 rounded-full text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap border ${
+                  active
+                    ? 'bg-[#0F0F0F] text-white border-[#0F0F0F] shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                {dur}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* GREEN SAVINGS STRIP */}
+        {totalSavings > 0 && (
+          <div className="w-full px-3.5 py-2.5 rounded-xl bg-[#EBFBF0] border border-[#C6F0D3] flex items-center gap-2 text-[12.5px] font-bold text-[#15803D]">
+            <span>🥳</span>
+            <span>Great! You are saving {formatMoney(totalSavings)}</span>
           </div>
         )}
 
-        {/* COMPACT DURATION PILL BAR + SUBTITLE ON SAME ROW (DESKTOP) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="inline-flex items-center p-1 rounded-full bg-slate-100 border border-slate-200/70 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {availableDurations.map((dur) => {
-              const active = selectedDuration === dur;
-              return (
-                <button
-                  key={dur}
-                  type="button"
-                  onClick={() => handleDurationChange(dur)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'bg-[#E21E5B] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {dur}
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="text-xs text-slate-500 font-medium hidden sm:flex items-center gap-1.5">
-            <Crown size={13} className="text-amber-500 fill-amber-400" />
-            <span>Select any plan to inspect its full benefits instantly</span>
-          </p>
+        {/* SECTION HEADING WITH HAIRLINE */}
+        <div className="flex items-center gap-3 pt-1">
+          <h2 className="text-[16px] font-extrabold text-slate-900 whitespace-nowrap">
+            {selectedDuration}
+          </h2>
+          <div className="h-px bg-slate-200/80 flex-1" />
         </div>
 
-        {/* 2-COLUMN ZERO-SCROLL WORKSPACE (Desktop) / COMPACT INLINE-EXPAND CARDS (Mobile) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-          {/* LEFT COLUMN: CRISP PLAN CARDS STACK */}
-          <div className="lg:col-span-7 space-y-2.5">
-            {currentPlans.length === 0 ? (
-              <div className="space-y-2.5">
-                {[1, 2, 3, 4].map((i) => (
+        {/* COLLAPSIBLE PLAN CARDS */}
+        {currentPlans.length === 0 ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-24 rounded-2xl shimmer-luxury border border-slate-100" />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {currentPlans.map((plan) => {
+              const isSelected = plan.id === selectedPlanId;
+              const isExpanded = expandedPlanId === plan.id;
+              const summaryLine =
+                plan.contacts > 0
+                  ? `View ${plan.contacts} Contact Numbers`
+                  : (plan.features[0] || '0 Contact Numbers');
+
+              return (
+                <div
+                  key={plan.id}
+                  className={`relative rounded-2xl transition-all bg-white border ${
+                    isSelected
+                      ? 'border-[1.6px] border-[#E21E5B] shadow-[0_6px_20px_rgba(226,30,91,0.08)]'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  {/* Optional Top-Left Badge Pill (e.g. Premium / Popular) */}
+                  {plan.badge && (
+                    <span className="absolute -top-2.5 left-3.5 z-10 px-2.5 py-0.5 rounded-full bg-[#7C5A2B] text-white text-[10px] font-extrabold tracking-wide shadow-xs">
+                      {plan.badge}
+                    </span>
+                  )}
+
+                  {/* TOP CLICKABLE SELECT AREA */}
                   <div
-                    key={i}
-                    className="h-24 rounded-2xl shimmer-luxury border border-slate-100"
-                  />
-                ))}
-              </div>
-            ) : (
-              currentPlans.map((plan) => {
-                const isSelected = plan.id === selectedPlanId;
-                return (
-                  <div
-                    key={plan.id}
                     onClick={() => setSelectedPlanId(plan.id)}
                     role="button"
                     tabIndex={0}
@@ -604,140 +581,124 @@ export default function MembershipPage() {
                         setSelectedPlanId(plan.id);
                       }
                     }}
-                    className={`relative rounded-2xl transition-all cursor-pointer overflow-hidden border ${
-                      isSelected
-                        ? 'bg-[#FFF8FA] border-[#E21E5B] ring-1 ring-[#E21E5B]/25 shadow-[0_6px_22px_rgba(226,30,91,0.09)]'
-                        : 'bg-white border-slate-200 hover:border-rose-200 hover:bg-slate-50/40'
-                    }`}
+                    className="px-4 py-3.5 flex items-start justify-between gap-3 cursor-pointer"
                   >
-                    {/* Unique Nikah Qubool Left Vertical Accent Rail */}
-                    <div
-                      className={`absolute inset-y-0 left-0 w-1.5 transition-colors ${
-                        isSelected ? 'bg-gradient-to-b from-[#E21E5B] to-[#F43F5E]' : 'bg-transparent'
-                      }`}
-                    />
+                    <div className="flex items-start gap-3 min-w-0">
+                      {/* Radio Circle */}
+                      <span
+                        className={`mt-0.5 w-[18px] h-[18px] rounded-full border-[1.8px] flex items-center justify-center shrink-0 transition-all ${
+                          isSelected ? 'border-[#E21E5B]' : 'border-slate-400'
+                        }`}
+                      >
+                        {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-[#E21E5B]" />}
+                      </span>
 
-                    <div className="pl-4 pr-3.5 py-3 sm:pl-5 sm:pr-4 sm:py-3.5">
-                      <div className="flex items-center justify-between gap-3">
-                        {/* LEFT: Radio + Plan Title + Badges + Tagline */}
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span
-                            className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                              isSelected
-                                ? 'border-[#E21E5B] bg-[#E21E5B]'
-                                : 'border-slate-300 bg-white'
-                            }`}
-                          >
-                            {isSelected && <Check size={11} className="text-white stroke-[3.5]" />}
-                          </span>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h3 className="text-[15px] font-extrabold text-slate-900 leading-tight">
-                                {plan.name}
-                              </h3>
-
-                              {plan.badge && (
-                                <span
-                                  className={`text-[9.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                                    isSelected
-                                      ? 'bg-[#E21E5B] text-white'
-                                      : 'bg-rose-50 text-[#d91b5c] border border-rose-200/70'
-                                  }`}
-                                >
-                                  {plan.badge}
-                                </span>
-                              )}
-
-                              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                                <PhoneCall size={10} className="text-[#d91b5c]" />
-                                {plan.contacts > 0 ? `${plan.contacts} Contacts` : 'Chat Only'}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-slate-500 font-medium mt-1 line-clamp-1">
-                              {plan.summary}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* RIGHT: Price + Strikethrough + Monthly Rate + % Off */}
-                        <div className="text-right shrink-0">
-                          <div className="flex items-baseline justify-end gap-1.5">
-                            {plan.originalPrice > plan.discountPrice && (
-                              <span className="text-[11px] text-slate-400 line-through font-medium">
-                                {formatMoney(plan.originalPrice, plan.originalPriceUsd)}
-                              </span>
-                            )}
-                            <span className={`text-lg font-black leading-none ${plan.discountPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
-                              {plan.discountPrice <= 0 ? 'FREE' : formatMoney(plan.discountPrice, plan.discountPriceUsd)}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-end gap-1.5 mt-1">
-                            <span className="text-[11px] text-slate-500 font-semibold">
-                              {plan.discountPrice <= 0 ? `${formatMoney(0)}/mo` : `${formatMoney(plan.monthlyRate)}/mo`}
-                            </span>
-                            {plan.pctOff > 0 && (
-                              <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.2 rounded">
-                                {plan.pctOff}% OFF
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                      <div className="min-w-0">
+                        <h3 className="text-[15.5px] font-extrabold text-slate-900 leading-tight">
+                          {plan.name}
+                        </h3>
+                        <p className="text-[12px] text-slate-500 font-medium mt-1">
+                          {plan.discountPrice <= 0
+                            ? 'Free Trial'
+                            : `₹${plan.monthlyRate.toLocaleString('en-IN')}/month`}
+                        </p>
                       </div>
+                    </div>
 
-                      {/* MOBILE-ONLY AUTO-EXPANDED FEATURES INSIDE THE SELECTED CARD (NO EXTRA SCROLL) */}
-                      <AnimatePresence initial={false}>
-                        {isSelected && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.18 }}
-                            className="lg:hidden overflow-hidden"
-                          >
-                            <div className="mt-3 pt-2.5 border-t border-rose-200/60 grid grid-cols-1 gap-1.5">
-                              {plan.features.map((feat: string, idx: number) => (
-                                <div
-                                  key={idx}
-                                  className="flex items-start gap-2 text-xs text-slate-700 font-medium"
-                                >
-                                  <Check
-                                    size={14}
-                                    className="text-[#E21E5B] stroke-[3] shrink-0 mt-0.5"
-                                  />
-                                  <span className="leading-snug">{feat}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                    <div className="text-right shrink-0">
+                      {plan.originalPrice > plan.discountPrice && (
+                        <div className="text-[11.5px] text-slate-400 line-through font-medium leading-none">
+                          {formatMoney(plan.originalPrice, plan.originalPriceUsd)}
+                        </div>
+                      )}
+                      <div
+                        className={`text-[17px] font-black leading-tight mt-0.5 ${
+                          plan.discountPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'
+                        }`}
+                      >
+                        {plan.discountPrice <= 0
+                          ? 'FREE'
+                          : formatMoney(plan.discountPrice, plan.discountPriceUsd)}
+                      </div>
                     </div>
                   </div>
-                );
-              })
-            )}
 
-            {/* MOBILE-ONLY PROMO CODE STRIP (Compact right below cards) */}
-            <div className="lg:hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                  {/* COLLAPSIBLE FEATURES BAR */}
+                  <div className="border-t border-slate-100 bg-slate-50/60 rounded-b-2xl overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPlanId(plan.id);
+                        setExpandedPlanId(isExpanded ? null : plan.id);
+                      }}
+                      className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100/60 transition cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700 min-w-0">
+                        <Check size={14} className="text-[#E21E5B] stroke-[2.6] shrink-0" />
+                        <span className="truncate">{summaryLine}</span>
+                      </span>
+                      {isExpanded ? (
+                        <ChevronUp size={16} className="text-slate-600 shrink-0" />
+                      ) : (
+                        <ChevronDown size={16} className="text-slate-600 shrink-0" />
+                      )}
+                    </button>
+
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="overflow-hidden border-t border-slate-100 bg-white px-4 py-3 space-y-2.5"
+                        >
+                          {plan.features.map((feat: string, idx: number) => (
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2.5 text-[12.5px] text-slate-700 font-medium"
+                            >
+                              <Check size={14} className="text-[#E21E5B] stroke-[2.6] shrink-0 mt-0.5" />
+                              <span className="leading-snug">{feat}</span>
+                            </div>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* STICKY BOTTOM BAR: Apply Promo Code + Full-Width Pink CTA */}
+      {activePlan && (
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/90 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
+          <div className="max-w-xl mx-auto">
+            {/* Collapsible Apply Promo Code Strip */}
+            <div className="border-b border-slate-100">
               <button
                 type="button"
                 onClick={() => setIsPromoOpen(!isPromoOpen)}
-                className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer"
+                className="w-full px-4 py-3 flex items-center justify-between text-[13px] font-bold text-[#E21E5B] hover:bg-rose-50/40 transition cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Tag size={14} className="text-[#E21E5B]" />
+                <span className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full border border-amber-400 text-amber-600 text-[10px] font-black flex items-center justify-center">
+                    %
+                  </span>
                   <span>
                     {appliedPromo
                       ? `Promo Applied: ${appliedPromo.code} (-₹${appliedPromo.discountAmount})`
-                      : 'Have a promo or referral code?'}
+                      : 'Apply Promo Code'}
                   </span>
-                </div>
+                </span>
                 {isPromoOpen ? (
-                  <ChevronUp size={16} className="text-slate-400" />
+                  <ChevronUp size={16} className="text-slate-500" />
                 ) : (
-                  <ChevronDown size={16} className="text-slate-400" />
+                  <ChevronDown size={16} className="text-slate-500" />
                 )}
               </button>
 
@@ -747,7 +708,7 @@ export default function MembershipPage() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden border-t border-slate-100 p-3 bg-slate-50/70"
+                    className="overflow-hidden px-4 pb-3"
                   >
                     {!appliedPromo ? (
                       <div className="flex items-center gap-2">
@@ -755,8 +716,8 @@ export default function MembershipPage() {
                           type="text"
                           value={promoInput}
                           onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                          placeholder="Enter code (e.g. NIKAH20)"
-                          className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wider outline-none focus:border-[#E21E5B]"
+                          placeholder="Enter promo code"
+                          className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wider outline-none focus:border-[#E21E5B] focus:bg-white"
                         />
                         <button
                           type="button"
@@ -769,9 +730,7 @@ export default function MembershipPage() {
                       </div>
                     ) : (
                       <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800">
-                        <span>
-                          {appliedPromo.code} applied — ₹{appliedPromo.discountAmount} off
-                        </span>
+                        <span>{appliedPromo.code} (-₹{appliedPromo.discountAmount})</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -788,271 +747,37 @@ export default function MembershipPage() {
                 )}
               </AnimatePresence>
             </div>
-          </div>
 
-          {/* RIGHT COLUMN (DESKTOP): LIVE PLAN DETAILS + INSTANT CHECKOUT — ZERO SCROLLING! */}
-          {activePlan && (
-            <aside className="hidden lg:block lg:col-span-5 sticky top-36">
-              <div className="rounded-2xl bg-white border border-slate-200 shadow-[0_10px_35px_rgba(15,23,42,0.06)] overflow-hidden">
-                {/* Top Summary Header */}
-                <div className="bg-gradient-to-r from-[#FFF5F8] via-white to-[#FFF9F2] px-5 py-4 border-b border-slate-100">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#d91b5c] block">
-                        Included In Selected Plan
-                      </span>
-                      <h2 className="text-lg font-black text-slate-900 leading-tight mt-0.5">
-                        {activePlan.name}{' '}
-                        <span className="text-sm font-bold text-slate-400">
-                          &bull; {selectedDuration}
-                        </span>
-                      </h2>
-                    </div>
-                    {totalSavings > 0 && (
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold shrink-0">
-                        Save ₹{totalSavings.toLocaleString('en-IN')}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Quick Highlight Chips */}
-                  <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-rose-100 text-[11px] font-bold text-slate-800 shadow-2xs">
-                      <PhoneCall size={12} className="text-[#E21E5B]" />
-                      {activePlan.contacts > 0
-                        ? `${activePlan.contacts} Verified Contacts`
-                        : 'Chat Messaging Only'}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700 shadow-2xs">
-                      <Crown size={12} className="text-amber-500 fill-amber-400" />
-                      ₹{activePlan.monthlyRate.toLocaleString('en-IN')}/month
-                    </span>
-                  </div>
-                </div>
-
-                {/* Live Features Checklist */}
-                <div className="px-5 py-4 space-y-2.5">
-                  {activePlan.features.map((feat: string, idx: number) => (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-2.5 text-[13px] text-slate-700 font-medium"
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#FFF1F5] text-[#E21E5B] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check size={12} className="stroke-[3]" />
-                      </span>
-                      <span className="leading-snug">{feat}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Compact Inline Promo Strip */}
-                <div className="px-5 pb-3">
-                  <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setIsPromoOpen(!isPromoOpen)}
-                      className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700 hover:bg-slate-100/70 transition cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Tag size={13} className="text-[#E21E5B]" />
-                        {appliedPromo
-                          ? `Promo: ${appliedPromo.code} (-₹${appliedPromo.discountAmount})`
-                          : 'Apply Promo Code'}
-                      </span>
-                      {isPromoOpen ? (
-                        <ChevronUp size={15} className="text-slate-400" />
-                      ) : (
-                        <ChevronDown size={15} className="text-slate-400" />
-                      )}
-                    </button>
-
-                    <AnimatePresence>
-                      {isPromoOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          className="overflow-hidden border-t border-slate-200/70 p-2.5 bg-white"
-                        >
-                          {!appliedPromo ? (
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={promoInput}
-                                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                                placeholder="Enter code (e.g. NIKAH20)"
-                                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider outline-none focus:border-[#E21E5B] focus:bg-white"
-                              />
-                              <button
-                                type="button"
-                                onClick={handleApplyPromo}
-                                disabled={validatingPromo || !promoInput.trim()}
-                                className="px-3.5 py-1.5 bg-[#E21E5B] hover:bg-[#b8164d] text-white rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                {validatingPromo ? '...' : 'Apply'}
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 text-xs font-bold text-emerald-800">
-                              <span>
-                                {appliedPromo.code} (-₹{appliedPromo.discountAmount})
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAppliedPromo(null);
-                                  setPromoInput('');
-                                }}
-                                className="text-rose-600 hover:underline cursor-pointer"
-                              >
-                                Remove
-                              </button>
-                            </div>
-                          )}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
-
-                {/* Instant Checkout Footer inside Card */}
-                <div className="px-5 py-4 bg-slate-50/70 border-t border-slate-100 space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-bold text-slate-500">Total Payable</span>
-                    <div className="flex items-baseline gap-2">
-                      {originalPrice > finalPrice && (
-                        <span className="text-xs text-slate-400 line-through font-medium">
-                          {formatMoney(originalPrice, activePlan?.originalPriceUsd)}
-                        </span>
-                      )}
-                      <span className={`text-2xl font-black ${finalPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
-                        {finalPrice <= 0 ? 'FREE (₹0)' : formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {finalPrice > 0 && activeGateways.length > 1 && (
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-bold text-slate-500 block">
-                        Choose Payment Gateway (Auto-Backup Enabled)
-                      </span>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {activeGateways.map((gw) => {
-                          const sel = (selectedGateway || activeGateways[0].gatewayCode) === gw.gatewayCode;
-                          return (
-                            <button
-                              key={gw.gatewayCode}
-                              type="button"
-                              onClick={() => setSelectedGateway(gw.gatewayCode)}
-                              className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                                sel
-                                  ? 'border-[#E21E5B] bg-rose-50 text-[#E21E5B]'
-                                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                              }`}
-                            >
-                              {gw.displayName.split(' ')[0]}
-                              {gw.isDefault ? ' ★' : ''}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handlePurchase}
-                    disabled={purchasing || (finalPrice <= 0 && hasUsedFreePlan)}
-                    className={`w-full py-3.5 px-5 ${
-                      finalPrice <= 0 && !hasUsedFreePlan
-                        ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
-                        : 'bg-gradient-to-r from-[#E21E5B] to-[#C2185B]'
-                    } hover:brightness-105 text-white font-bold text-sm rounded-full shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
-                  >
-                    {purchasing ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" />
-                        <span>{finalPrice <= 0 ? 'Activating Free Plan...' : 'Processing Secure Checkout...'}</span>
-                      </>
-                    ) : finalPrice <= 0 && hasUsedFreePlan ? (
-                      <span>Free Plan Already Used</span>
-                    ) : finalPrice <= 0 ? (
-                      <>
-                        <span>Activate Free Plan ({formatMoney(0)})</span>
-                        <ArrowRight size={16} />
-                      </>
-                    ) : activeGateways.length === 0 ? (
-                      <span>Payment Gateway Coming Soon</span>
-                    ) : (
-                      <>
-                        <span>Pay {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)} &amp; Activate</span>
-                        <ArrowRight size={16} />
-                      </>
-                    )}
-                  </button>
-
-                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-medium">
-                    <ShieldCheck size={13} className="text-emerald-600 shrink-0" />
-                    <span>Instant Activation &bull; 100% Secure &bull; Official Payment Receipt</span>
-                  </div>
-                </div>
-              </div>
-            </aside>
-          )}
-        </div>
-      </main>
-
-      {/* MOBILE-ONLY FIXED CHECKOUT BAR */}
-      {activePlan && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 pb-[max(env(safe-area-inset-bottom,0px),12px)] shadow-[0_-6px_22px_rgba(15,23,42,0.06)]">
-          <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
-            <div>
-              <span className="text-[10.5px] font-bold text-slate-400 block leading-none">
-                {activePlan.name} &bull; {selectedDuration}
-              </span>
-              <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className={`text-xl font-black ${finalPrice <= 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
-                  {finalPrice <= 0 ? 'FREE' : formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
-                </span>
-                {originalPrice > finalPrice && (
-                  <span className="text-xs text-slate-400 line-through">
-                    {formatMoney(originalPrice, activePlan?.originalPriceUsd)}
+            {/* Full-Width CTA Button */}
+            <div className="px-4 py-3 pb-[max(env(safe-area-inset-bottom,0px),12px)]">
+              <button
+                type="button"
+                onClick={handlePurchase}
+                disabled={purchasing || (finalPrice <= 0 && hasUsedFreePlan)}
+                className={`w-full py-3.5 px-5 ${
+                  finalPrice <= 0 && !hasUsedFreePlan
+                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                    : 'bg-[#E21E5B] hover:bg-[#c8184f]'
+                } text-white font-extrabold text-[14.5px] rounded-xl shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
+              >
+                {purchasing ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>{finalPrice <= 0 ? 'Activating...' : 'Processing...'}</span>
+                  </>
+                ) : finalPrice <= 0 && hasUsedFreePlan ? (
+                  <span>Free Plan Already Used</span>
+                ) : finalPrice <= 0 ? (
+                  <span>Get {activePlan.name} {selectedDuration} &bull; FREE</span>
+                ) : activeGateways.length === 0 ? (
+                  <span>Payment Gateway Coming Soon</span>
+                ) : (
+                  <span>
+                    Get {activePlan.name} {selectedDuration} &bull; {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}
                   </span>
                 )}
-              </div>
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={handlePurchase}
-              disabled={purchasing || (finalPrice <= 0 && hasUsedFreePlan)}
-              className={`flex-1 max-w-[230px] py-3 px-4 ${
-                finalPrice <= 0 && !hasUsedFreePlan
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
-                  : 'bg-gradient-to-r from-[#E21E5B] to-[#C2185B]'
-              } text-white font-bold text-sm rounded-full shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed`}
-            >
-              {purchasing ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  <span>{finalPrice <= 0 ? 'Activating...' : 'Processing...'}</span>
-                </>
-              ) : finalPrice <= 0 && hasUsedFreePlan ? (
-                <span>Already Used</span>
-              ) : finalPrice <= 0 ? (
-                <>
-                  <span>Activate Free</span>
-                  <ArrowRight size={15} />
-                </>
-              ) : activeGateways.length === 0 ? (
-                <span>Coming Soon</span>
-              ) : (
-                <>
-                  <span>Pay {formatMoney(finalPrice, appliedPromo ? null : activePlan?.discountPriceUsd)}</span>
-                  <ArrowRight size={15} />
-                </>
-              )}
-            </button>
           </div>
         </div>
       )}
@@ -1207,7 +932,7 @@ export default function MembershipPage() {
 
               <div className="space-y-2.5">
                 <a
-                  href="https://wa.me/918679077002?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
+                  href="https://wa.me/918755550343?text=Assalamu%20Alaikum%20Nikah%20Qubool%2C%20I%20need%20help%20choosing%20a%20VIP%20membership%20plan."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
@@ -1216,11 +941,11 @@ export default function MembershipPage() {
                   <span>WhatsApp Advisor</span>
                 </a>
                 <a
-                  href="tel:+918679077002"
+                  href="tel:+918755550343"
                   className="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition"
                 >
                   <Phone size={15} />
-                  <span>Call +91 86790 77002</span>
+                  <span>Call +91 87555 50343</span>
                 </a>
               </div>
             </motion.div>

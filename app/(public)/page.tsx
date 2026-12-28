@@ -527,7 +527,7 @@ export default function HomePage() {
               {
                 badge: 'Dedicated Advisory',
                 title: 'Bareilly HQ & Pan-India Support Desk',
-                text: 'Headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 (+91 86790 77002 | support@nikahqubool.in / info@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
+                text: 'Headquartered at SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001 (+91 87555 50343 | support@nikahqubool.in / info@nikahqubool.in) with instant Block & Report moderation and transparent one-time VIP plans.',
                 footer: 'Real Human Support',
               },
             ].map((item) => (

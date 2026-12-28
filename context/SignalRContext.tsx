@@ -261,6 +261,18 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
       .withAutomaticReconnect([0, 1000, 2000, 4000, 8000, 15000, 30000])
       .build();
 
+    // ⚡ Instant Live VIP Unlock (No page refresh needed when user completes subscription!)
+    conn.on("SubscriptionActivated", (payload: any) => {
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("is_paid_member", "1");
+          localStorage.removeItem("cached_profile_details");
+          localStorage.removeItem("cached_dashboard_data");
+          window.dispatchEvent(new CustomEvent("subscription_updated", { detail: payload || { isPaid: true } }));
+        } catch {}
+      }
+    });
+
     // ⚡ Full Online Snapshot on Connect/Reconnect (Every already-online user shows Online in 0ms!)
     conn.on("OnlineSnapshot", (activeIds: Array<number | string>) => {
       if (!Array.isArray(activeIds)) return;

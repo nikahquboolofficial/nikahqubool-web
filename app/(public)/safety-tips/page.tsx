@@ -136,7 +136,7 @@ export default function SafetyTipsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-1">
               <p className="font-bold text-white">Nikah Qubool Grievance Desk</p>
-              <p>Helpline / WhatsApp: <strong className="text-rose-300">+91 86790 77002</strong></p>
+              <p>Helpline / WhatsApp: <strong className="text-rose-300">+91 87555 50343</strong></p>
               <p>Email: <strong className="text-rose-300">support@nikahqubool.in / info@nikahqubool.in</strong></p>
               <p className="text-[11px] text-slate-400">24h priority takedown for impersonation or morphed photos</p>
             </div>

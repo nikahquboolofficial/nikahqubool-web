@@ -173,7 +173,7 @@ export default function TermsConditionsPage() {
                 <FileText size={16} className="text-[#d91b5c]" /> Grievance &amp; Compliance Officer: Mr. Yasar Mishkat
               </p>
               <p className="text-xs text-slate-600">
-                Nikah Qubool Matrimony Private Limited (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; SA-15, Deen Dayal Puram, Bareilly, UP – 243001 &bull; Email: <strong>support@nikahqubool.in / info@nikahqubool.in</strong> &bull; Helpline: <strong>+91 86790 77002</strong>
+                Nikah Qubool Matrimony Private Limited (CIN: <strong>U96091UP2026PTC255730</strong>) &bull; SA-15, Deen Dayal Puram, Bareilly, UP – 243001 &bull; Email: <strong>support@nikahqubool.in / info@nikahqubool.in</strong> &bull; Helpline: <strong>+91 87555 50343</strong>
               </p>
             </div>
             <Link

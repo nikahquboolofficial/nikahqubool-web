@@ -29,6 +29,8 @@ import {
   uploadGovtDocumentApi,
   sendOtpApi,
   changeMobileApi,
+  sendContactChangeOtpApi,
+  verifyContactChangeApi,
   MasterOption 
 } from '@/lib/api';
 import { getAuthToken, syncUserProfilePhoto } from '@/lib/auth';
@@ -352,7 +354,8 @@ export default function EditMyProfilePage() {
   const [locationSearch, setLocationSearch] = useState<string>('');
   const [openedFromWizard, setOpenedFromWizard] = useState<string | null>(null);
 
-  // Mobile Change with OTP Substate
+  // Mobile & WhatsApp Change with OTP Substate (strict DB uniqueness + 30-day cooldown)
+  const [contactChangeType, setContactChangeType] = useState<'MOBILE' | 'WHATSAPP'>('MOBILE');
   const [newMobileNumber, setNewMobileNumber] = useState('');
   const [mobileOtpCode, setMobileOtpCode] = useState('');
   const [mobileOtpSent, setMobileOtpSent] = useState(false);
@@ -1346,12 +1349,32 @@ export default function EditMyProfilePage() {
     saveFieldValue(textInputData.fieldKey, cleanVal);
   };
 
-  // Open Mobile Change Sheet with OTP
-  const openChangeMobileSheet = () => {
+  // Open Contact Change Sheet (Primary Mobile OR WhatsApp) with OTP + Global Uniqueness Check
+  const openChangeMobileSheet = (type: 'MOBILE' | 'WHATSAPP' = 'MOBILE') => {
+    setContactChangeType(type);
     setNewMobileNumber('');
     setMobileOtpCode('');
     setMobileOtpSent(false);
     setActiveSheet('changeMobile');
+  };
+
+  const handleUseOwnMobileForWhatsApp = async () => {
+    const ownClean = String(formData.MobileNumber || '').replace(/\D/g, '').slice(-10);
+    if (ownClean.length !== 10) {
+      toast.error("Registered mobile number not available.", { id: 'nq-toast' });
+      return;
+    }
+    const token = getAuthToken();
+    setVerifyingMobileOtp(true);
+    const res = await verifyContactChangeApi(ownClean, '', 'WHATSAPP', token);
+    setVerifyingMobileOtp(false);
+    if (res.success === 1 || res.Success === 1 || res.success === true) {
+      setFormData((prev: any) => ({ ...prev, WhatsAppNumber: ownClean }));
+      closeSheet();
+      toast.success("WhatsApp number synced with your verified mobile!", { id: 'nq-toast' });
+    } else {
+      toast.error(res.message || res.Message || "Unable to update WhatsApp number.", { id: 'nq-toast' });
+    }
   };
 
   const handleSendMobileOtp = async () => {
@@ -1360,54 +1383,70 @@ export default function EditMyProfilePage() {
       toast.error("Please enter a valid 10-digit mobile number.", { id: 'nq-toast' });
       return;
     }
-    if (cleanNum === String(formData.MobileNumber || '').replace(/\D/g, '')) {
-      toast.error("New number cannot be the same as your current registered number.", { id: 'nq-toast' });
+    const currentFieldVal = contactChangeType === 'MOBILE' ? formData.MobileNumber : formData.WhatsAppNumber;
+    if (cleanNum === String(currentFieldVal || '').replace(/\D/g, '').slice(-10)) {
+      toast.error(`New number cannot be the same as your current ${contactChangeType === 'MOBILE' ? 'registered mobile' : 'WhatsApp'} number.`, { id: 'nq-toast' });
       return;
     }
 
+    const token = getAuthToken();
     setSendingMobileOtp(true);
-    const res = await sendOtpApi(cleanNum, "null", "ChangeMobile");
+    const res = await sendContactChangeOtpApi(cleanNum, contactChangeType, token);
     setSendingMobileOtp(false);
 
-    if (res.success || res.Success === 1) {
+    if (res.success === 1 || res.Success === 1 || res.success === true) {
+      if (res.sameAsPrimary || res.SameAsPrimary) {
+        await handleUseOwnMobileForWhatsApp();
+        return;
+      }
       setMobileOtpSent(true);
-      toast.success(`Verification code sent to +91 ${cleanNum}`, { id: 'nq-toast' });
+      toast.success(res.message || res.Message || `Verification OTP sent to +91 ${cleanNum}`, { id: 'nq-toast' });
     } else {
-      toast.error(res.message || res.Message || "Failed to send OTP to new number.", { id: 'nq-toast' });
+      toast.error(res.message || res.Message || "This number cannot be used. Please try another.", { id: 'nq-toast' });
     }
   };
 
   const handleVerifyAndUpdateMobile = async () => {
     const cleanNum = newMobileNumber.replace(/\D/g, '');
-    if (!mobileOtpCode || mobileOtpCode.trim().length < 4) {
-      toast.error("Please enter the 6-digit verification code.", { id: 'nq-toast' });
+    if (!mobileOtpCode || mobileOtpCode.trim().length !== 6) {
+      toast.error("Please enter the 6-digit verification OTP.", { id: 'nq-toast' });
       return;
     }
 
     const token = getAuthToken();
     setVerifyingMobileOtp(true);
-    const res = await changeMobileApi(cleanNum, mobileOtpCode.trim(), token);
+    const res = await verifyContactChangeApi(cleanNum, mobileOtpCode.trim(), contactChangeType, token);
     setVerifyingMobileOtp(false);
 
     if (res.success === 1 || res.Success === 1 || res.success === true) {
-      setFormData((prev: any) => ({ ...prev, MobileNumber: cleanNum }));
-      if (typeof window !== "undefined") {
-        ['user_details', 'user_session', 'cached_profile_details'].forEach(k => {
-          const stored = localStorage.getItem(k);
-          if (stored) {
-            try {
-              const parsed = JSON.parse(stored);
-              parsed.mobileNumber = cleanNum;
-              parsed.MobileNumber = cleanNum;
-              localStorage.setItem(k, JSON.stringify(parsed));
-            } catch {}
-          }
-        });
+      const updatedNum = res.newNumber || res.NewNumber || cleanNum;
+      if (contactChangeType === 'MOBILE') {
+        setFormData((prev: any) => ({ ...prev, MobileNumber: updatedNum }));
+        if (typeof window !== "undefined") {
+          ['user_details', 'user_session', 'cached_profile_details'].forEach(k => {
+            const stored = localStorage.getItem(k);
+            if (stored) {
+              try {
+                const parsed = JSON.parse(stored);
+                parsed.mobileNumber = updatedNum;
+                parsed.MobileNumber = updatedNum;
+                localStorage.setItem(k, JSON.stringify(parsed));
+              } catch {}
+            }
+          });
+        }
+      } else {
+        setFormData((prev: any) => ({ ...prev, WhatsAppNumber: updatedNum }));
       }
       closeSheet();
-      toast.success("Mobile number updated successfully!", { id: 'nq-toast' });
+      toast.success(
+        res.message || res.Message || (contactChangeType === 'MOBILE'
+          ? "Primary mobile number verified & updated!"
+          : "WhatsApp number verified & updated!"),
+        { id: 'nq-toast' }
+      );
     } else {
-      toast.error(res.message || res.Message || "Invalid OTP code. Please try again.", { id: 'nq-toast' });
+      toast.error(res.message || res.Message || "Invalid or expired OTP. Please try again.", { id: 'nq-toast' });
     }
   };
 
@@ -2437,16 +2476,19 @@ export default function EditMyProfilePage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
-            {/* 1. Name (Editable with text sheet) */}
-            <div 
-              onClick={() => openTextInputSheet("Your Name", "Enter full legal name", "FullName", formData.FullName, "Full Name", 60)}
-              className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
+            {/* 1. Name (Locked — Verified legal name cannot be edited after profile completion) */}
+            <div
+              onClick={() => toast.info('Verified detail — contact support to update', { id: 'nq-toast' })}
+              className="p-3.5 sm:p-4 flex items-center justify-between bg-[#F8FAFC] border-l-[3px] border-l-slate-300 cursor-pointer select-none"
             >
               <div>
-                <span className="text-[13px] font-bold text-slate-900 block">Name</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FullName || "User"}</span>
+                <span className="text-[11px] font-bold text-slate-400 block">Full Name</span>
+                <span className="text-[13.5px] text-slate-600 font-semibold mt-0.5 block">{formData.FullName || "User"}</span>
               </div>
-              <ChevronRight size={16} className="text-slate-400" />
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFF3F8] border border-slate-200 text-slate-500 text-[10px] font-bold">
+                <Lock size={11} className="text-slate-400" />
+                <span>Locked</span>
+              </div>
             </div>
 
             {/* 2. Profile Created For (Locked — Style 1 Soft Slate + Locked Pill) */}
@@ -3022,16 +3064,17 @@ export default function EditMyProfilePage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
-            <div 
-              className="p-3.5 sm:p-4 flex items-center justify-between bg-slate-50/30 cursor-default select-none"
+            <div
+              onClick={() => openChangeMobileSheet('MOBILE')}
+              className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
             >
               <div>
                 <span className="text-[13px] font-bold text-slate-900 block">Phone Number</span>
                 <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MobileNumber || "Not Provided"}</span>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
-                <Info size={12} className="text-slate-400" />
-                <span>You can not edit this</span>
+              <div className="flex items-center gap-1.5 text-[#d91b5c] text-[11px] font-bold">
+                <span>OTP Verify</span>
+                <ChevronRight size={16} className="text-slate-400" />
               </div>
             </div>
 
@@ -3049,14 +3092,17 @@ export default function EditMyProfilePage() {
             </div>
 
             <div 
-              onClick={() => openTextInputSheet("WhatsApp Number", "Enter WhatsApp number for quick matchmaking contact", "WhatsAppNumber", formData.WhatsAppNumber, "e.g. +91 9876543210", 20, false, "tel")}
+              onClick={() => openChangeMobileSheet('WHATSAPP')}
               className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
             >
               <div>
                 <span className="text-[13px] font-bold text-slate-900 block">WhatsApp Number</span>
-                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.WhatsAppNumber || "Add WhatsApp Number"}</span>
+                <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.WhatsAppNumber || "Verify & Add WhatsApp Number"}</span>
               </div>
-              <ChevronRight size={16} className="text-slate-400" />
+              <div className="flex items-center gap-1.5 text-[#d91b5c] text-[11px] font-bold">
+                <span>OTP Verify</span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </div>
             </div>
           </div>
         </section>
@@ -4533,13 +4579,31 @@ export default function EditMyProfilePage() {
                     <button type="button" onClick={closeSheet} className="p-1 text-slate-700 hover:bg-slate-100 rounded-full cursor-pointer">
                       <X size={18} />
                     </button>
-                    <h3 className="text-base font-black text-slate-900">Change Mobile Number</h3>
+                    <h3 className="text-base font-black text-slate-900">
+                      {contactChangeType === 'MOBILE' ? 'Change Primary Mobile Number' : 'Verify & Update WhatsApp Number'}
+                    </h3>
                   </div>
                 </div>
 
+                {contactChangeType === 'WHATSAPP' && formData.MobileNumber && (
+                  <button
+                    type="button"
+                    onClick={handleUseOwnMobileForWhatsApp}
+                    disabled={verifyingMobileOtp}
+                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition-all cursor-pointer"
+                  >
+                    Use My Registered Mobile ({formData.MobileNumber}) — No OTP Needed
+                  </button>
+                )}
+
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">New 10-Digit Mobile Number</label>
+                    <label className="text-xs font-bold text-slate-700">
+                      {contactChangeType === 'MOBILE' ? 'New 10-Digit Mobile Number' : 'New 10-Digit WhatsApp Number'}
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      Number must not be linked to any other Nikah Qubool account. OTP will be sent to verify ownership.
+                    </p>
                     <div className="flex items-center gap-2">
                       <input
                         type="tel"

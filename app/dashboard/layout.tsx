@@ -85,8 +85,28 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       }
     };
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+
+    // ⚡ Instant Live VIP Unlock: When SubscriptionActivated arrives via SignalR, refresh active view automatically
+    const handleSubUpdated = () => {
+      const tk = getAuthToken();
+      if (tk) {
+        fetchActiveSubscriptionApi(tk)
+          .then((res: any) => {
+            if (res) syncSubscriptionToStorage(res);
+          })
+          .catch(() => {})
+          .finally(() => router.refresh());
+      } else {
+        router.refresh();
+      }
+    };
+    window.addEventListener('subscription_updated', handleSubUpdated);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('subscription_updated', handleSubUpdated);
+    };
+  }, [router]);
 
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);

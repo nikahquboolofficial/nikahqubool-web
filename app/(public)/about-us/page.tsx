@@ -61,7 +61,7 @@ export default function AboutUsPage() {
       url: 'https://nikahqubool.in',
       sameAs: ['https://www.linkedin.com/company/nikahqubool'],
       logo: 'https://nikahqubool.in/nikah-qubool-logo.png',
-      telephone: '+91-86790-77002',
+      telephone: '+91-87555-50343',
       email: 'support@nikahqubool.in',
       founder: [
         {
@@ -489,7 +489,7 @@ export default function AboutUsPage() {
               </p>
               <p className="pt-1 flex items-center gap-2 text-white font-semibold">
                 <PhoneCall size={14} className="text-rose-400 shrink-0" />
-                <span>Member Helpline &amp; WhatsApp: +91 86790 77002</span>
+                <span>Member Helpline &amp; WhatsApp: +91 87555 50343</span>
               </p>
               <p className="text-[11px] text-slate-400 pl-5">Support Hours: Monday – Saturday, 10:00 AM – 7:00 PM IST</p>
               <p className="flex items-center gap-2 text-rose-300 font-semibold">

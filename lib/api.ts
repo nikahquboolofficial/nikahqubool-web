@@ -534,21 +534,52 @@ export const verifyOtpApi = async (payload: any) => {
   }
 };
 
-// 📱 Authenticated: Change Mobile Number With Verified OTP
-export const changeMobileApi = async (newMobileNumber: string, otpCode: string, token: string | null) => {
+// 📱 Authenticated: Send OTP for Primary Mobile or WhatsApp Change (DB duplicate + cooldown checked BEFORE OTP!)
+export const sendContactChangeOtpApi = async (
+  newNumber: string,
+  type: 'MOBILE' | 'WHATSAPP',
+  token: string | null
+) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/User/change-mobile`, {
+    const res = await fetch(`${API_BASE_URL}/User/send-contact-change-otp`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { "Authorization": `Bearer ${token}` } : {})
       },
-      body: JSON.stringify({ newMobileNumber, otpCode }),
+      body: JSON.stringify({ newNumber, type }),
     });
     return await res.json();
   } catch (e) {
-    return { success: 0, message: 'Connection error while updating mobile number.' };
+    return { success: 0, message: 'Connection error while sending verification OTP.' };
   }
+};
+
+// 📱 Authenticated: Verify OTP & Atomically Update Primary Mobile or WhatsApp Number
+export const verifyContactChangeApi = async (
+  newNumber: string,
+  otpCode: string,
+  type: 'MOBILE' | 'WHATSAPP',
+  token: string | null
+) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/User/verify-contact-change`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "Authorization": `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ newNumber, otpCode, type }),
+    });
+    return await res.json();
+  } catch (e) {
+    return { success: 0, message: 'Connection error while updating number.' };
+  }
+};
+
+// 📱 Authenticated: Change Mobile Number With Verified OTP (legacy wrapper)
+export const changeMobileApi = async (newMobileNumber: string, otpCode: string, token: string | null) => {
+  return verifyContactChangeApi(newMobileNumber, otpCode, 'MOBILE', token);
 };
 
 // 🔍 Check Email Availability (Public or with UserId)

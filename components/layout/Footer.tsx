@@ -37,7 +37,7 @@ export default function Footer() {
             <div className="p-4 rounded-2xl bg-white/95 border border-rose-200/90 shadow-xs space-y-2 text-xs">
               <div className="flex items-center gap-2 text-slate-800 font-bold">
                 <Phone size={14} className="text-[#d91b5c]" />
-                <span>Helpline: +91 86790 77002</span>
+                <span>Helpline: +91 87555 50343</span>
               </div>
               <div className="flex items-center gap-2 text-slate-600 font-medium">
                 <Mail size={14} className="text-[#d91b5c]" />

@@ -160,12 +160,12 @@ export default function RootLayout({
             worksFor: { '@id': 'https://nikahqubool.in/#organization' },
           },
         ],
-        telephone: '+91-86790-77002',
+        telephone: '+91-87555-50343',
         email: 'support@nikahqubool.in',
         contactPoint: [
           {
             '@type': 'ContactPoint',
-            telephone: '+91-86790-77002',
+            telephone: '+91-87555-50343',
             email: 'support@nikahqubool.in',
             contactType: 'customer support',
             areaServed: 'IN',
@@ -173,7 +173,7 @@ export default function RootLayout({
           },
           {
             '@type': 'ContactPoint',
-            telephone: '+91-86790-77002',
+            telephone: '+91-87555-50343',
             email: 'info@nikahqubool.in',
             contactType: 'general inquiries',
             areaServed: 'IN',
@@ -196,7 +196,7 @@ export default function RootLayout({
         name: 'Nikah Qubool Muslim Matrimony – Bareilly',
         url: 'https://nikahqubool.in/matrimony/bareilly-muslim-matrimony',
         image: 'https://nikahqubool.in/nikah-qubool-logo.png',
-        telephone: '+91-86790-77002',
+        telephone: '+91-87555-50343',
         email: 'info@nikahqubool.in',
         priceRange: 'Free – ₹₹',
         address: {

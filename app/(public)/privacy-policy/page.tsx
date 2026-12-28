@@ -187,7 +187,7 @@ export default function PrivacyPolicyPage() {
               <p><strong>CIN:</strong> U96091UP2026PTC255730</p>
               <p><strong>Registered Office:</strong> SA-15, Deen Dayal Puram, Bareilly, Uttar Pradesh – 243001, India</p>
               <p className="flex items-center gap-1.5"><Mail size={14} className="text-[#d91b5c]" /> <strong>Email:</strong> support@nikahqubool.in / info@nikahqubool.in (Subject: &ldquo;Privacy / Grievance / Erasure Request&rdquo;)</p>
-              <p className="flex items-center gap-1.5"><PhoneCall size={14} className="text-[#d91b5c]" /> <strong>Helpline:</strong> +91 86790 77002 (Mon – Sat, 10:00 AM – 7:00 PM IST)</p>
+              <p className="flex items-center gap-1.5"><PhoneCall size={14} className="text-[#d91b5c]" /> <strong>Helpline:</strong> +91 87555 50343 (Mon – Sat, 10:00 AM – 7:00 PM IST)</p>
               <p className="text-slate-500 text-xs pt-1"><strong>Statutory Timelines:</strong> All grievances are acknowledged within <strong>24 hours</strong> and resolved within <strong>15 days</strong>. Complaints involving impersonation or morphed/non-consensual imagery are actioned on priority within <strong>24 hours</strong> of verification.</p>
             </div>
           </section>
