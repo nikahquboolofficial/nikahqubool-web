@@ -86,13 +86,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('storage', handleStorageChange);
 
-    // ⚡ Instant Live VIP Unlock: When SubscriptionActivated arrives via SignalR, refresh active view automatically
+    // ⚡ Instant Live VIP Unlock: Listen ONLY to the dedicated SignalR event (never 'subscription_updated' which syncSubscriptionToStorage itself dispatches!)
     const handleSubUpdated = () => {
       const tk = getAuthToken();
       if (tk) {
-        fetchActiveSubscriptionApi(tk)
+        fetchActiveSubscriptionApi(tk, true)
           .then((res: any) => {
-            if (res) syncSubscriptionToStorage(res);
+            if (res && res.success) syncSubscriptionToStorage(res.data ?? null);
           })
           .catch(() => {})
           .finally(() => router.refresh());
@@ -100,11 +100,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         router.refresh();
       }
     };
-    window.addEventListener('subscription_updated', handleSubUpdated);
+    window.addEventListener('nq_signalr_subscription_activated', handleSubUpdated);
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('subscription_updated', handleSubUpdated);
+      window.removeEventListener('nq_signalr_subscription_activated', handleSubUpdated);
     };
   }, [router]);
 

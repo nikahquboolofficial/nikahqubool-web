@@ -268,7 +268,7 @@ export function SignalRProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem("is_paid_member", "1");
           localStorage.removeItem("cached_profile_details");
           localStorage.removeItem("cached_dashboard_data");
-          window.dispatchEvent(new CustomEvent("subscription_updated", { detail: payload || { isPaid: true } }));
+          window.dispatchEvent(new CustomEvent("nq_signalr_subscription_activated", { detail: payload || { isPaid: true } }));
         } catch {}
       }
     });
