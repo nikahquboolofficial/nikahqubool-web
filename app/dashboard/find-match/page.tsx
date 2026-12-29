@@ -113,7 +113,7 @@ const VIP_LOCKED_MODAL_TABS = new Set<string>([
 
 const STORAGE_KEY = "nikah_find_match_saved_filters_v4";
 
-// 🌟 REUSABLE PREMIUM DUAL-THUMB RANGE SLIDER (Single Track with Left & Right Thumbs)
+// 🌟 REUSABLE PREMIUM DUAL-THUMB RANGE SLIDER — DESIGN 2 (Floating Live Value Bubbles)
 interface DualRangeSliderProps {
   min: number;
   max: number;
@@ -121,7 +121,25 @@ interface DualRangeSliderProps {
   minVal: number;
   maxVal: number;
   minGap?: number;
+  formatValue?: (val: number) => string;
+  showBubbles?: boolean;
   onChange: (min: number, max: number) => void;
+}
+
+function formatCompactIncomeBubble(raw: string | undefined): string {
+  if (!raw) return 'Any';
+  const s = raw.trim();
+  if (/no\s*income|not\s*working/i.test(s)) return '₹0';
+  if (/open\s*to\s*all|any/i.test(s)) return 'Any';
+  const cleaned = s
+    .replace(/^Rs\.?\s*/i, '₹')
+    .replace(/^INR\s*/i, '₹')
+    .replace(/\s*Lakhs?\b/gi, 'L')
+    .replace(/\s*Crores?\b/gi, 'Cr')
+    .replace(/Under\s*/i, '<')
+    .replace(/Above\s*/i, '>')
+    .replace(/\s*-\s*/g, '-');
+  return cleaned.length > 11 ? `${cleaned.slice(0, 10)}…` : cleaned;
 }
 
 function DualRangeSlider({
@@ -131,106 +149,153 @@ function DualRangeSlider({
   minVal,
   maxVal,
   minGap = 1,
+  formatValue,
+  showBubbles = true,
   onChange,
 }: DualRangeSliderProps) {
-  const minPercent = Math.max(0, Math.min(100, ((minVal - min) / (max - min)) * 100));
-  const maxPercent = Math.max(0, Math.min(100, ((maxVal - min) / (max - min)) * 100));
+  const span = max - min || 1;
+  const minPercent = Math.max(0, Math.min(100, ((minVal - min) / span) * 100));
+  const maxPercent = Math.max(0, Math.min(100, ((maxVal - min) / span) * 100));
+
+  const minLabel = formatValue ? formatValue(minVal) : String(minVal);
+  const maxLabel = formatValue ? formatValue(maxVal) : String(maxVal);
+
+  // Separate bubble positions gently when thumbs are close so pills never overlap
+  let leftBubblePct = minPercent;
+  let rightBubblePct = maxPercent;
+  const minPctGap = 20;
+  if (rightBubblePct - leftBubblePct < minPctGap) {
+    const mid = (leftBubblePct + rightBubblePct) / 2;
+    leftBubblePct = Math.max(6, Math.min(100 - minPctGap - 6, mid - minPctGap / 2));
+    rightBubblePct = Math.min(94, leftBubblePct + minPctGap);
+  } else {
+    leftBubblePct = Math.max(6, Math.min(94, leftBubblePct));
+    rightBubblePct = Math.max(6, Math.min(94, rightBubblePct));
+  }
 
   return (
-    <div className="relative w-full h-7 flex items-center select-none touch-none">
-      {/* Background Track */}
-      <div className="absolute inset-x-0 h-1.5 bg-slate-200/90 rounded-full" />
+    <div className={`relative w-full select-none touch-none ${showBubbles ? 'pt-8 pb-1' : 'py-1'}`}>
+      {showBubbles && (
+        <>
+          {/* Left Floating Live Bubble */}
+          <div
+            className="pointer-events-none absolute top-0 -translate-x-1/2 flex flex-col items-center transition-[left] duration-75 z-30"
+            style={{ left: `calc(${leftBubblePct}% + ${11 - leftBubblePct * 0.22}px)` }}
+          >
+            <span className="px-2 py-0.5 rounded-lg bg-[#0F172A] text-white text-[10.5px] font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_10px_rgba(15,23,42,0.24)]">
+              {minLabel}
+            </span>
+            <span className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[4.5px] border-t-[#0F172A]" />
+          </div>
 
-      {/* Active Range Highlight Bar */}
-      <div
-        className="absolute h-1.5 bg-gradient-to-r from-[#E21E5B] to-[#C2185B] rounded-full pointer-events-none transition-[left,width] duration-75"
-        style={{
-          left: `${minPercent}%`,
-          width: `${Math.max(0, maxPercent - minPercent)}%`,
-        }}
-      />
+          {/* Right Floating Live Bubble */}
+          <div
+            className="pointer-events-none absolute top-0 -translate-x-1/2 flex flex-col items-center transition-[left] duration-75 z-30"
+            style={{ left: `calc(${rightBubblePct}% + ${11 - rightBubblePct * 0.22}px)` }}
+          >
+            <span className="px-2 py-0.5 rounded-lg bg-[#0F172A] text-white text-[10.5px] font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_10px_rgba(15,23,42,0.24)]">
+              {maxLabel}
+            </span>
+            <span className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[4.5px] border-t-[#0F172A]" />
+          </div>
+        </>
+      )}
 
-      {/* Left Thumb (Min) */}
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={minVal}
-        onChange={(e) => {
-          const val = Math.min(Number(e.target.value), maxVal - minGap);
-          onChange(val, maxVal);
-        }}
-        className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
-          [&::-webkit-slider-runnable-track]:appearance-none
-          [&::-moz-range-track]:appearance-none
-          [&::-webkit-slider-thumb]:pointer-events-auto
-          [&::-webkit-slider-thumb]:appearance-none
-          [&::-webkit-slider-thumb]:w-5
-          [&::-webkit-slider-thumb]:h-5
-          [&::-webkit-slider-thumb]:rounded-full
-          [&::-webkit-slider-thumb]:bg-[#E21E5B]
-          [&::-webkit-slider-thumb]:border-2
-          [&::-webkit-slider-thumb]:border-white
-          [&::-webkit-slider-thumb]:shadow-md
-          [&::-webkit-slider-thumb]:hover:scale-110
-          [&::-webkit-slider-thumb]:active:scale-125
-          [&::-webkit-slider-thumb]:transition-transform
-          [&::-moz-range-thumb]:pointer-events-auto
-          [&::-moz-range-thumb]:appearance-none
-          [&::-moz-range-thumb]:w-5
-          [&::-moz-range-thumb]:h-5
-          [&::-moz-range-thumb]:rounded-full
-          [&::-moz-range-thumb]:bg-[#E21E5B]
-          [&::-moz-range-thumb]:border-2
-          [&::-moz-range-thumb]:border-white
-          [&::-moz-range-thumb]:shadow-md
-          [&::-moz-range-thumb]:hover:scale-110
-          [&::-moz-range-thumb]:active:scale-125
-          [&::-moz-range-thumb]:transition-transform"
-        style={{ zIndex: minVal > max - (max - min) * 0.15 ? 25 : 20 }}
-      />
+      <div className="relative w-full h-7 flex items-center">
+        {/* Background Track */}
+        <div className="absolute inset-x-0 h-1.5 bg-[#E2E8F0] rounded-full" />
 
-      {/* Right Thumb (Max) */}
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={maxVal}
-        onChange={(e) => {
-          const val = Math.max(Number(e.target.value), minVal + minGap);
-          onChange(minVal, val);
-        }}
-        className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
-          [&::-webkit-slider-runnable-track]:appearance-none
-          [&::-moz-range-track]:appearance-none
-          [&::-webkit-slider-thumb]:pointer-events-auto
-          [&::-webkit-slider-thumb]:appearance-none
-          [&::-webkit-slider-thumb]:w-5
-          [&::-webkit-slider-thumb]:h-5
-          [&::-webkit-slider-thumb]:rounded-full
-          [&::-webkit-slider-thumb]:bg-[#E21E5B]
-          [&::-webkit-slider-thumb]:border-2
-          [&::-webkit-slider-thumb]:border-white
-          [&::-webkit-slider-thumb]:shadow-md
-          [&::-webkit-slider-thumb]:hover:scale-110
-          [&::-webkit-slider-thumb]:active:scale-125
-          [&::-webkit-slider-thumb]:transition-transform
-          [&::-moz-range-thumb]:pointer-events-auto
-          [&::-moz-range-thumb]:appearance-none
-          [&::-moz-range-thumb]:w-5
-          [&::-moz-range-thumb]:h-5
-          [&::-moz-range-thumb]:rounded-full
-          [&::-moz-range-thumb]:bg-[#E21E5B]
-          [&::-moz-range-thumb]:border-2
-          [&::-moz-range-thumb]:border-white
-          [&::-moz-range-thumb]:shadow-md
-          [&::-moz-range-thumb]:hover:scale-110
-          [&::-moz-range-thumb]:active:scale-125
-          [&::-moz-range-thumb]:transition-transform"
-        style={{ zIndex: 21 }}
-      />
+        {/* Active Range Highlight Bar */}
+        <div
+          className="absolute h-1.5 bg-gradient-to-r from-[#F43F5E] to-[#E21E5B] rounded-full pointer-events-none transition-[left,width] duration-75"
+          style={{
+            left: `${minPercent}%`,
+            width: `${Math.max(0, maxPercent - minPercent)}%`,
+          }}
+        />
+
+        {/* Left Thumb (Min) */}
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={minVal}
+          onChange={(e) => {
+            const val = Math.min(Number(e.target.value), maxVal - minGap);
+            onChange(val, maxVal);
+          }}
+          className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
+            [&::-webkit-slider-runnable-track]:appearance-none
+            [&::-moz-range-track]:appearance-none
+            [&::-webkit-slider-thumb]:pointer-events-auto
+            [&::-webkit-slider-thumb]:appearance-none
+            [&::-webkit-slider-thumb]:w-[22px]
+            [&::-webkit-slider-thumb]:h-[22px]
+            [&::-webkit-slider-thumb]:rounded-full
+            [&::-webkit-slider-thumb]:bg-[#E21E5B]
+            [&::-webkit-slider-thumb]:border-[3px]
+            [&::-webkit-slider-thumb]:border-white
+            [&::-webkit-slider-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)]
+            [&::-webkit-slider-thumb]:hover:scale-110
+            [&::-webkit-slider-thumb]:active:scale-115
+            [&::-webkit-slider-thumb]:transition-transform
+            [&::-moz-range-thumb]:pointer-events-auto
+            [&::-moz-range-thumb]:appearance-none
+            [&::-moz-range-thumb]:w-[22px]
+            [&::-moz-range-thumb]:h-[22px]
+            [&::-moz-range-thumb]:rounded-full
+            [&::-moz-range-thumb]:bg-[#E21E5B]
+            [&::-moz-range-thumb]:border-[3px]
+            [&::-moz-range-thumb]:border-white
+            [&::-moz-range-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)]
+            [&::-moz-range-thumb]:hover:scale-110
+            [&::-moz-range-thumb]:active:scale-115
+            [&::-moz-range-thumb]:transition-transform"
+          style={{ zIndex: minVal > max - (max - min) * 0.15 ? 25 : 20 }}
+        />
+
+        {/* Right Thumb (Max) */}
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={maxVal}
+          onChange={(e) => {
+            const val = Math.max(Number(e.target.value), minVal + minGap);
+            onChange(minVal, val);
+          }}
+          className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
+            [&::-webkit-slider-runnable-track]:appearance-none
+            [&::-moz-range-track]:appearance-none
+            [&::-webkit-slider-thumb]:pointer-events-auto
+            [&::-webkit-slider-thumb]:appearance-none
+            [&::-webkit-slider-thumb]:w-[22px]
+            [&::-webkit-slider-thumb]:h-[22px]
+            [&::-webkit-slider-thumb]:rounded-full
+            [&::-webkit-slider-thumb]:bg-[#E21E5B]
+            [&::-webkit-slider-thumb]:border-[3px]
+            [&::-webkit-slider-thumb]:border-white
+            [&::-webkit-slider-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)]
+            [&::-webkit-slider-thumb]:hover:scale-110
+            [&::-webkit-slider-thumb]:active:scale-115
+            [&::-webkit-slider-thumb]:transition-transform
+            [&::-moz-range-thumb]:pointer-events-auto
+            [&::-moz-range-thumb]:appearance-none
+            [&::-moz-range-thumb]:w-[22px]
+            [&::-moz-range-thumb]:h-[22px]
+            [&::-moz-range-thumb]:rounded-full
+            [&::-moz-range-thumb]:bg-[#E21E5B]
+            [&::-moz-range-thumb]:border-[3px]
+            [&::-moz-range-thumb]:border-white
+            [&::-moz-range-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)]
+            [&::-moz-range-thumb]:hover:scale-110
+            [&::-moz-range-thumb]:active:scale-115
+            [&::-moz-range-thumb]:transition-transform"
+          style={{ zIndex: 21 }}
+        />
+      </div>
     </div>
   );
 }
@@ -1102,6 +1167,7 @@ export default function FindMatchPage() {
                 minVal={Math.max(filters.ageMin, targetMinAge)}
                 maxVal={filters.ageMax}
                 minGap={1}
+                formatValue={(v) => `${v} yrs`}
                 onChange={(min, max) => setFilters(prev => ({ ...prev, ageMin: min, ageMax: max }))}
               />
             </div>
@@ -1150,6 +1216,8 @@ export default function FindMatchPage() {
                   minVal={filters.heightMin}
                   maxVal={filters.heightMax}
                   minGap={0.0833}
+                  showBubbles={isUserPaid}
+                  formatValue={(v) => formatHeightFeet(v)}
                   onChange={(min, max) => {
                     if (!isUserPaid) return;
                     setFilters(prev => ({ ...prev, heightMin: min, heightMax: max }));
@@ -1422,6 +1490,8 @@ export default function FindMatchPage() {
                   minVal={filters.incomeIndexMin}
                   maxVal={filters.incomeIndexMax}
                   minGap={0}
+                  showBubbles={isUserPaid}
+                  formatValue={(v) => formatCompactIncomeBubble(incomeSteps[Math.round(v)])}
                   onChange={(min, max) => {
                     if (!isUserPaid) return;
                     setFilters(prev => ({ ...prev, incomeIndexMin: min, incomeIndexMax: max }));
@@ -1551,6 +1621,7 @@ export default function FindMatchPage() {
                       max={70}
                       minVal={filters.ageMin}
                       maxVal={filters.ageMax}
+                      formatValue={(v) => `${v} yrs`}
                       onChange={(min, max) => setFilters((prev) => ({ ...prev, ageMin: min, ageMax: max }))}
                     />
                   </div>
@@ -2084,6 +2155,7 @@ export default function FindMatchPage() {
                               minVal={Math.max(filters.ageMin, targetMinAge)}
                               maxVal={filters.ageMax}
                               minGap={1}
+                              formatValue={(v) => `${v} yrs`}
                               onChange={(min, max) => setFilters(p => ({ ...p, ageMin: min, ageMax: max }))}
                             />
                           </div>
@@ -2106,6 +2178,7 @@ export default function FindMatchPage() {
                               minVal={filters.heightMin}
                               maxVal={filters.heightMax}
                               minGap={0.0833}
+                              formatValue={(v) => formatHeightFeet(v)}
                               onChange={(min, max) => setFilters(p => ({ ...p, heightMin: min, heightMax: max }))}
                             />
                           </div>
@@ -2128,6 +2201,7 @@ export default function FindMatchPage() {
                               minVal={filters.incomeIndexMin}
                               maxVal={filters.incomeIndexMax}
                               minGap={0}
+                              formatValue={(v) => formatCompactIncomeBubble(incomeSteps[Math.round(v)])}
                               onChange={(min, max) => setFilters(p => ({ ...p, incomeIndexMin: min, incomeIndexMax: max }))}
                             />
                           </div>

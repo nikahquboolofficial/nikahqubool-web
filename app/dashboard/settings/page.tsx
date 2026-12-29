@@ -147,6 +147,7 @@ interface DualRangeSliderProps {
   minVal: number;
   maxVal: number;
   minGap?: number;
+  formatValue?: (val: number) => string;
   onChange: (min: number, max: number) => void;
 }
 
@@ -157,42 +158,83 @@ function DualRangeSlider({
   minVal,
   maxVal,
   minGap = 1,
+  formatValue,
   onChange,
 }: DualRangeSliderProps) {
-  const minPercent = Math.max(0, Math.min(100, ((minVal - min) / (max - min)) * 100));
-  const maxPercent = Math.max(0, Math.min(100, ((maxVal - min) / (max - min)) * 100));
+  const span = max - min || 1;
+  const minPercent = Math.max(0, Math.min(100, ((minVal - min) / span) * 100));
+  const maxPercent = Math.max(0, Math.min(100, ((maxVal - min) / span) * 100));
+
+  const minLabel = formatValue ? formatValue(minVal) : String(minVal);
+  const maxLabel = formatValue ? formatValue(maxVal) : String(maxVal);
+
+  let leftBubblePct = minPercent;
+  let rightBubblePct = maxPercent;
+  const minPctGap = 20;
+  if (rightBubblePct - leftBubblePct < minPctGap) {
+    const mid = (leftBubblePct + rightBubblePct) / 2;
+    leftBubblePct = Math.max(6, Math.min(100 - minPctGap - 6, mid - minPctGap / 2));
+    rightBubblePct = Math.min(94, leftBubblePct + minPctGap);
+  } else {
+    leftBubblePct = Math.max(6, Math.min(94, leftBubblePct));
+    rightBubblePct = Math.max(6, Math.min(94, rightBubblePct));
+  }
 
   return (
-    <div className="relative w-full h-7 flex items-center select-none touch-none">
-      <div className="absolute inset-x-0 h-1.5 bg-slate-200/90 rounded-full" />
+    <div className="relative w-full pt-8 pb-1 select-none touch-none">
+      {/* Left Floating Live Bubble */}
       <div
-        className="absolute h-1.5 bg-gradient-to-r from-[#E21E5B] to-[#C2185B] rounded-full pointer-events-none transition-[left,width] duration-75"
-        style={{ left: `${minPercent}%`, width: `${Math.max(0, maxPercent - minPercent)}%` }}
-      />
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={minVal}
-        onChange={(e) => onChange(Math.min(Number(e.target.value), maxVal - minGap), maxVal)}
-        className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
-          [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#E21E5B] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md
-          [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#E21E5B] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md"
-        style={{ zIndex: minVal > max - (max - min) * 0.15 ? 25 : 20 }}
-      />
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={maxVal}
-        onChange={(e) => onChange(minVal, Math.max(Number(e.target.value), minVal + minGap))}
-        className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
-          [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#E21E5B] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md
-          [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#E21E5B] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md"
-        style={{ zIndex: 22 }}
-      />
+        className="pointer-events-none absolute top-0 -translate-x-1/2 flex flex-col items-center transition-[left] duration-75 z-30"
+        style={{ left: `calc(${leftBubblePct}% + ${11 - leftBubblePct * 0.22}px)` }}
+      >
+        <span className="px-2 py-0.5 rounded-lg bg-[#0F172A] text-white text-[10.5px] font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_10px_rgba(15,23,42,0.24)]">
+          {minLabel}
+        </span>
+        <span className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[4.5px] border-t-[#0F172A]" />
+      </div>
+
+      {/* Right Floating Live Bubble */}
+      <div
+        className="pointer-events-none absolute top-0 -translate-x-1/2 flex flex-col items-center transition-[left] duration-75 z-30"
+        style={{ left: `calc(${rightBubblePct}% + ${11 - rightBubblePct * 0.22}px)` }}
+      >
+        <span className="px-2 py-0.5 rounded-lg bg-[#0F172A] text-white text-[10.5px] font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_10px_rgba(15,23,42,0.24)]">
+          {maxLabel}
+        </span>
+        <span className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[4.5px] border-t-[#0F172A]" />
+      </div>
+
+      <div className="relative w-full h-7 flex items-center">
+        <div className="absolute inset-x-0 h-1.5 bg-[#E2E8F0] rounded-full" />
+        <div
+          className="absolute h-1.5 bg-gradient-to-r from-[#F43F5E] to-[#E21E5B] rounded-full pointer-events-none transition-[left,width] duration-75"
+          style={{ left: `${minPercent}%`, width: `${Math.max(0, maxPercent - minPercent)}%` }}
+        />
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={minVal}
+          onChange={(e) => onChange(Math.min(Number(e.target.value), maxVal - minGap), maxVal)}
+          className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
+            [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-[22px] [&::-webkit-slider-thumb]:h-[22px] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#E21E5B] [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)] [&::-webkit-slider-thumb]:hover:scale-110 [&::-webkit-slider-thumb]:transition-transform
+            [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-[22px] [&::-moz-range-thumb]:h-[22px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#E21E5B] [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)] [&::-moz-range-thumb]:hover:scale-110 [&::-moz-range-thumb]:transition-transform"
+          style={{ zIndex: minVal > max - (max - min) * 0.15 ? 25 : 20 }}
+        />
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={maxVal}
+          onChange={(e) => onChange(minVal, Math.max(Number(e.target.value), minVal + minGap))}
+          className="absolute inset-x-0 w-full h-1.5 appearance-none bg-transparent pointer-events-none cursor-pointer
+            [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-[22px] [&::-webkit-slider-thumb]:h-[22px] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#E21E5B] [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)] [&::-webkit-slider-thumb]:hover:scale-110 [&::-webkit-slider-thumb]:transition-transform
+            [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-[22px] [&::-moz-range-thumb]:h-[22px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#E21E5B] [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-[0_3px_10px_rgba(226,30,91,0.42)] [&::-moz-range-thumb]:hover:scale-110 [&::-moz-range-thumb]:transition-transform"
+          style={{ zIndex: 22 }}
+        />
+      </div>
     </div>
   );
 }
@@ -1220,6 +1262,7 @@ function SettingsContent() {
                 minVal={minA}
                 maxVal={maxA}
                 minGap={1}
+                formatValue={(v) => `${v} yrs`}
                 onChange={(minVal, maxVal) =>
                   setPrefData((prev: any) => ({ ...prev, minAge: minVal, maxAge: maxVal }))
                 }
@@ -1245,6 +1288,7 @@ function SettingsContent() {
                 minVal={minH}
                 maxVal={maxH}
                 minGap={0.1}
+                formatValue={(v) => `${v.toFixed(1)} ft`}
                 onChange={(minVal, maxVal) =>
                   setPrefData((prev: any) => ({
                     ...prev,
