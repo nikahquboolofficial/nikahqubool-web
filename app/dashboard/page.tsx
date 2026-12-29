@@ -515,33 +515,33 @@ export default function VIPCleanDashboardPage() {
       return p;
     };
 
-    // ⚡ 0ms Optimistic UI update immediately on first click
-    if (isRemoveCard) {
-      if (status === 'ACCEPTED') {
-        showActionFeedback('Proposal Accepted!', 'accept');
-      } else if (status === 'DECLINED') {
-        showActionFeedback('Proposal Declined', 'neutral');
-      } else if (isUndoInterest) {
-        showActionFeedback('Proposal Removed', 'undo');
+    // ⚡ For INTEREST (PENDING), validate with server FIRST so 24h cooldown / 20-limit never fires a fake heart animation or rollback!
+    const isSendInterest = isInterest && status === 'PENDING';
+    if (!isSendInterest) {
+      if (isRemoveCard) {
+        if (status === 'ACCEPTED') {
+          showActionFeedback('Proposal Accepted!', 'accept');
+        } else if (status === 'DECLINED') {
+          showActionFeedback('Proposal Declined', 'neutral');
+        } else if (isUndoInterest) {
+          showActionFeedback('Proposal Removed', 'undo');
+        }
+        setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
+      } else {
+        if (isPhotoReq) {
+          showActionFeedback(status === 'ACCEPTED' ? 'Photo Request Accepted!' : 'Photo Request Declined', status === 'ACCEPTED' ? 'accept' : 'neutral');
+        } else if (isUndoInterest) {
+          saveInterestSentState(targetId, 'WITHDRAWN');
+          showActionFeedback('Proposal Removed', 'undo');
+        }
+        setProfiles((prevProfiles) => prevProfiles.map(patchItem));
       }
-      setProfiles((prevProfiles) => prevProfiles.filter((p) => Number(p.userId || p.UserId || 0) !== targetId));
-    } else {
-      if (isPhotoReq) {
-        showActionFeedback(status === 'ACCEPTED' ? 'Photo Request Accepted!' : 'Photo Request Declined', status === 'ACCEPTED' ? 'accept' : 'neutral');
-      } else if (isUndoInterest) {
-        saveInterestSentState(targetId, 'WITHDRAWN');
-        showActionFeedback('Proposal Removed', 'undo');
-      } else if (isInterest) {
-        saveInterestSentState(targetId, 'SENT');
-        showActionFeedback('Proposal Sent!', 'heart');
-      }
-      setProfiles((prevProfiles) => prevProfiles.map(patchItem));
     }
 
     try {
       const response = await handleInteractionApiCall(receiverUserId, type, status, token);
       if (response && response.isUnauthorized) {
-        setProfiles(prevProfilesSnapshot);
+        if (!isSendInterest) setProfiles(prevProfilesSnapshot);
         toast.dismiss();
         toast.error("Session expired.", { id: 'nq-toast' });
         router.push('/');
@@ -551,17 +551,21 @@ export default function VIPCleanDashboardPage() {
       if (!response || !response.success) {
         // Only roll back if this is still the user's latest click for this card
         if ((shortlistInFlightRef as any).genMap?.[genKey] === nextGen) {
-          setProfiles(prevProfilesSnapshot);
-          if (isUndoInterest) {
-            saveInterestSentState(targetId, 'SENT');
-          } else if (isInterest) {
-            saveInterestSentState(targetId, 'WITHDRAWN');
+          if (!isSendInterest) {
+            setProfiles(prevProfilesSnapshot);
+            if (isUndoInterest) saveInterestSentState(targetId, 'SENT');
           }
           if (!response?.isLimitReached && response?.message && !String(response.message).toLowerCase().includes('already sent')) {
             toast.error(response.message, { id: 'nq-toast' });
           }
         }
         return;
+      }
+
+      if (isSendInterest) {
+        saveInterestSentState(targetId, 'SENT');
+        showActionFeedback('Proposal Sent!', 'heart');
+        setProfiles((prevProfiles) => prevProfiles.map(patchItem));
       }
 
       // Sync global & session caches cleanly

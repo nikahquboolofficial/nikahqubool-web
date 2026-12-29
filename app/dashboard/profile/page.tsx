@@ -598,20 +598,16 @@ export default function ProfileDetailPage() {
         InterestStatus: 'Withdrawn'
       }));
     } else if (type === 'INTEREST') {
-      saveInterestSentState(targetId, status === 'ACCEPTED' ? 'ACCEPTED' : status === 'DECLINED' ? 'DECLINED' : 'SENT');
       if (status === 'ACCEPTED') {
+        saveInterestSentState(targetId, 'ACCEPTED');
         showActionFeedback('Proposal Accepted!', 'accept');
+        setProfileData((prev: any) => ({ ...prev, isInterestSent: false, isInterestReceived: false, interestStatus: 'Accepted' }));
       } else if (status === 'DECLINED') {
+        saveInterestSentState(targetId, 'DECLINED');
         showActionFeedback('Proposal Declined', 'neutral');
-      } else {
-        showActionFeedback('Proposal Sent!', 'heart');
+        setProfileData((prev: any) => ({ ...prev, isInterestSent: false, isInterestReceived: false, interestStatus: 'Declined' }));
       }
-      setProfileData((prev: any) => ({
-        ...prev,
-        isInterestSent: status !== 'ACCEPTED' && status !== 'DECLINED',
-        isInterestReceived: false,
-        interestStatus: status === 'ACCEPTED' ? 'Accepted' : status === 'DECLINED' ? 'Declined' : 'SentPending'
-      }));
+      // For status === 'PENDING', validate with server FIRST before animating or flipping button!
     } else if (type === 'SHORTLIST') {
       const nextShort = (status === 'SHORTLISTED' || status === 'ACTIVE');
       saveShortlistState(targetId, nextShort);
@@ -624,10 +620,20 @@ export default function ProfileDetailPage() {
     }
 
     const res = await handleInteractionApiCall(profileData.userId, type, status, token);
-    if (!res?.success && prevProfileSnapshot) {
-      // Revert gracefully on failure (e.g., 20-interest limit reached)
-      setProfileData(prevProfileSnapshot);
+    if (res?.success) {
+      if (type === 'INTEREST' && status === 'PENDING') {
+        saveInterestSentState(targetId, 'SENT');
+        showActionFeedback('Proposal Sent!', 'heart');
+        setProfileData((prev: any) => ({ ...prev, isInterestSent: true, isInterestReceived: false, interestStatus: 'SentPending' }));
+      }
+    } else {
+      if (prevProfileSnapshot && !(type === 'INTEREST' && status === 'PENDING')) {
+        setProfileData(prevProfileSnapshot);
+      }
       if (type === 'PHOTO_REQUEST') setLocalPhotoReqSent(false);
+      if (!res?.isLimitReached && res?.message) {
+        toast.error(res.message, { id: 'nq-toast' });
+      }
     }
     loadProfileDetails(false);
   };

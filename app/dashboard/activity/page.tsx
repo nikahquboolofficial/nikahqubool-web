@@ -622,9 +622,8 @@ function ActivityContent() {
       }
     }
 
-    if (type === 'INTEREST' && status === 'PENDING') {
-      showActionFeedback('Proposal Sent!', 'heart');
-    } else if (type === 'INTEREST' && status === 'ACCEPTED') {
+    const isSendInterest = type === 'INTEREST' && status === 'PENDING';
+    if (type === 'INTEREST' && status === 'ACCEPTED') {
       showActionFeedback('Proposal Accepted!', 'accept');
     } else if (type === 'INTEREST' && status === 'DECLINED') {
       showActionFeedback('Proposal Declined', 'neutral');
@@ -732,20 +731,7 @@ function ActivityContent() {
         );
       }
     } else if (type === 'INTEREST' && status === 'PENDING') {
-      saveInterestSentState(receiverId, 'SENT');
-      if (activeSubTab === 'withdrawn') {
-        setTimeout(() => {
-          setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
-        }, 220);
-      } else {
-        setProfiles((prev) =>
-          prev.map((p) =>
-            Number(p.userId || p.UserId) === receiverId
-              ? { ...p, isInterestSent: true, IsInterestSent: true, hasSentInterest: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
-              : p
-          )
-        );
-      }
+      // Wait for server response before firing heart/updating card (respects 24h cancel cooldown & 20-limit)
     } else if (type === 'SHORTLIST') {
       setProfiles((prev) => {
         if (activeSubTab === 'shortlisted-by-me' && status === 'NONE') {
@@ -766,11 +752,30 @@ function ActivityContent() {
     try {
       const res = await handleInteractionApiCall(receiverId, type, status, token);
       if (res && res.success) {
+        if (isSendInterest) {
+          saveInterestSentState(receiverId, 'SENT');
+          showActionFeedback('Proposal Sent!', 'heart');
+          if (activeSubTab === 'withdrawn') {
+            setTimeout(() => {
+              setProfiles((prev) => prev.filter((p) => Number(p.userId || p.UserId) !== receiverId));
+            }, 220);
+          } else {
+            setProfiles((prev) =>
+              prev.map((p) =>
+                Number(p.userId || p.UserId) === receiverId
+                  ? { ...p, isInterestSent: true, IsInterestSent: true, hasSentInterest: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
+                  : p
+              )
+            );
+          }
+        }
         clearAllActivityCache();
         refreshTabCounts();
       } else {
-        setProfiles(prevSnapshot);
-        toast.error(res?.message || "Could not complete action.", { id: 'nq-toast' });
+        if (!isSendInterest) setProfiles(prevSnapshot);
+        if (!res?.isLimitReached) {
+          toast.error(res?.message || "Could not complete action.", { id: 'nq-toast' });
+        }
       }
     } catch {
       setProfiles(prevSnapshot);

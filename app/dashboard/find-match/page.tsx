@@ -800,13 +800,7 @@ export default function FindMatchPage() {
           : p
       ));
     } else if (type === 'INTEREST') {
-      saveInterestSentState(receiverId, 'SENT');
-      showActionFeedback('Proposal Sent!', 'heart');
-      setProfiles(prev => prev.map(p =>
-        Number(p.userId || p.UserId) === receiverId
-          ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
-          : p
-      ));
+      // Wait for server response before animating/marking sent (respects 24h cancel cooldown & daily limit!)
     } else if (type === 'PHOTO_REQUEST') {
       showActionFeedback(actionStat === 'ACCEPTED' ? 'Photo Request Accepted!' : 'Photo Request Declined', actionStat === 'ACCEPTED' ? 'accept' : 'neutral');
       setProfiles(prev => prev.map(p =>
@@ -827,15 +821,25 @@ export default function FindMatchPage() {
 
     try {
       const res = await handleInteractionApiCall(receiverId, type, actionStat, token);
-      if ((!res || !res.success) && actionGenRef.current[receiverId] === myGen) {
-        setProfiles(prevSnapshot);
+      if (res && res.success) {
+        if (type === 'INTEREST' && actionStat === 'PENDING') {
+          saveInterestSentState(receiverId, 'SENT');
+          showActionFeedback('Proposal Sent!', 'heart');
+          setProfiles(prev => prev.map(p =>
+            Number(p.userId || p.UserId) === receiverId
+              ? { ...p, hasSentInterest: true, isInterestSent: true, IsInterestSent: true, interestStatus: 'SentPending', InterestStatus: 'SentPending' }
+              : p
+          ));
+        }
+      } else if (actionGenRef.current[receiverId] === myGen) {
+        if (!(type === 'INTEREST' && actionStat === 'PENDING')) setProfiles(prevSnapshot);
         if (!res?.isLimitReached && res?.message && !String(res.message).toLowerCase().includes('already sent')) {
           toast.error(res.message, { id: 'nq-toast' });
         }
       }
     } catch {
       if (actionGenRef.current[receiverId] === myGen) {
-        setProfiles(prevSnapshot);
+        if (!(type === 'INTEREST' && actionStat === 'PENDING')) setProfiles(prevSnapshot);
         toast.error("Failed to complete action. Please try again.", { id: 'nq-toast' });
       }
     }
