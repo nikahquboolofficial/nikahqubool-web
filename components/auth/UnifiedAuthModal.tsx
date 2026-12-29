@@ -83,8 +83,23 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
         .catch(() => {});
     }
 
+    const firstInput = otpRefs.current[0];
+    const onNativeInput = (ev: Event) => {
+      const target = ev.target as HTMLInputElement | null;
+      const digits = String(target?.value || '').replace(/\D/g, '');
+      if (digits.length >= 6) {
+        const six = digits.slice(0, 6);
+        setOtp(six.split(''));
+        setError('');
+        setApiMessage('');
+        handleVerifyOtp(six);
+      }
+    };
+    firstInput?.addEventListener('input', onNativeInput);
+
     return () => {
       clearTimeout(t);
+      firstInput?.removeEventListener('input', onNativeInput);
       if (ac) ac.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -469,8 +484,15 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                   </p>
                 </div>
 
-                {/* 6-DIGIT OTP BOXES (Flutter OtpVerificationScreen Match) */}
-                <div className="space-y-4">
+                {/* 6-DIGIT OTP BOXES (Real Visible Inputs + Full 6-Digit Android Autofill Support) */}
+                <form
+                  autoComplete="on"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleVerifyOtp();
+                  }}
+                  className="space-y-4"
+                >
                   <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
                     {otp.map((digit, idx) => (
                       <input
@@ -478,12 +500,18 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                         ref={(el) => { otpRefs.current[idx] = el; }}
                         type="tel"
                         inputMode="numeric"
+                        pattern="[0-9]*"
+                        name={idx === 0 ? 'one-time-code' : `otp-${idx}`}
                         autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                        maxLength={1}
+                        autoFocus={idx === 0}
+                        maxLength={idx === 0 ? 6 : 1}
                         value={digit}
+                        onFocus={(e) => e.target.select()}
                         onChange={(e) => handleOtpChange(e.target.value, idx)}
+                        onInput={(e) => handleOtpChange((e.target as HTMLInputElement).value, idx)}
                         onKeyDown={(e) => handleOtpKeyDown(e, idx)}
                         onPaste={handleOtpPaste}
+                        aria-label={`OTP digit ${idx + 1}`}
                         className={`w-full h-[52px] sm:h-[56px] text-center text-[22px] font-black rounded-[14px] transition-all duration-150 outline-none caret-[#d91b5c] ${
                           error || apiMessage
                             ? 'border-[1.4px] border-[#FB7185] bg-[#FFF1F2]/50 text-[#d91b5c]'
@@ -529,7 +557,7 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                       </button>
                     )}
                   </div>
-                </div>
+                </form>
 
                 {/* 🎯 CONTINUE BUTTON FOR OTP */}
                 <div className="pt-2">
