@@ -21,6 +21,7 @@ import {
   PhotoRejectedModal,
   LiveOvalSelfieScannerModal,
 } from '@/components/profile/PhotoVerificationModals';
+import DobWheelPicker from '@/components/profile/DobWheelPicker';
 import {
   clientValidateSingleFace,
   compareFaceDescriptors,
@@ -230,15 +231,11 @@ export default function CompleteProfilePage() {
     photoPrivacy: 'All Members'
   });
 
-  // Modern DOB Picker Sub-states (Matching Mobile App UX)
-  const [dobSelected, setDobSelected] = useState<boolean>(false);
+  // Modern DOB Picker Sub-states (Design 2 Inline Rose Hairline Wheel — 100% App Parity)
+  const [dobSelected, setDobSelected] = useState<boolean>(true);
   const [dobDay, setDobDay] = useState<string>('01');
   const [dobMonth, setDobMonth] = useState<string>('01');
   const [dobYear, setDobYear] = useState<string>('2000');
-  const [dobPickerOpen, setDobPickerOpen] = useState<boolean>(false);
-  const [tempDobDay, setTempDobDay] = useState<string>('01');
-  const [tempDobMonth, setTempDobMonth] = useState<string>('01');
-  const [tempDobYear, setTempDobYear] = useState<string>('2000');
 
   // ============================================================
   // Gender-based year list: Male -> max 21 yrs old, Female -> max 18 yrs old
@@ -254,15 +251,12 @@ export default function CompleteProfilePage() {
 
   // When gender changes, check if currently selected year is now too young → reset DOB
   useEffect(() => {
-    if (!dobSelected) return;
     const minAge = formData.gender === 'male' ? MIN_MALE_AGE : MIN_FEMALE_AGE;
     const today = new Date();
     const maxYear = today.getFullYear() - minAge;
     if (Number(dobYear) > maxYear) {
-      // The selected DOB makes person underage for the new gender → reset
       const newYear = String(maxYear);
       setDobYear(newYear);
-      setTempDobYear(newYear);
       setFormData(prev => ({ ...prev, dob: `${newYear}-${dobMonth}-${dobDay}` }));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,20 +264,17 @@ export default function CompleteProfilePage() {
 
   // Days count dynamically based on selected Month & Year
   const daysInMonth = React.useMemo(() => {
-    const yr = Number(tempDobYear) || Number(dobYear) || 2000;
-    const mo = Number(tempDobMonth) || Number(dobMonth) || 1;
+    const yr = Number(dobYear) || 2000;
+    const mo = Number(dobMonth) || 1;
     return new Date(yr, mo, 0).getDate();
-  }, [tempDobYear, tempDobMonth, dobYear, dobMonth]);
+  }, [dobYear, dobMonth]);
 
   // Adjust day if selected day exceeds month's total days
   useEffect(() => {
-    if (Number(tempDobDay) > daysInMonth) {
-      setTempDobDay(String(daysInMonth).padStart(2, '0'));
-    }
     if (Number(dobDay) > daysInMonth) {
       setDobDay(String(daysInMonth).padStart(2, '0'));
     }
-  }, [daysInMonth, tempDobDay, dobDay]);
+  }, [daysInMonth, dobDay]);
 
   // Compute live Age from selected DOB
   const calculatedAge = React.useMemo(() => {
@@ -1400,7 +1391,7 @@ export default function CompleteProfilePage() {
             )}
 
             {/* =========================================================
-                SLIDE 6: DATE OF BIRTH (EXACT APP & SCREENSHOT DESIGN)
+                SLIDE 6: DATE OF BIRTH — DESIGN 2 INLINE ROSE HAIRLINE WHEEL
                 ========================================================= */}
             {step === 6 && (
               <div className="space-y-5">
@@ -1409,47 +1400,31 @@ export default function CompleteProfilePage() {
                     When is your birthday?
                   </h2>
                   <p className="text-xs text-slate-500 font-medium">
-                    Your age helps us find the right matches
+                    Scroll to place your birth date in the center
                   </p>
                 </div>
 
-                {/* 1. Tap to select birthday Card */}
-                <div
-                  onClick={() => {
-                    setTempDobDay(dobDay || '01');
-                    setTempDobMonth(dobMonth || '01');
-                    setTempDobYear(dobYear || '2000');
-                    setDobPickerOpen(true);
+                {/* 1. Inline Design 2 Pure White Rose Hairline Wheel (No Popup!) */}
+                <DobWheelPicker
+                  day={dobDay}
+                  month={dobMonth}
+                  year={dobYear}
+                  years={dobYears}
+                  onChange={({ day, month, year }) => {
+                    setDobDay(day);
+                    setDobMonth(month);
+                    setDobYear(year);
+                    setDobSelected(true);
+                    setFormData(prev => ({
+                      ...prev,
+                      dob: `${year}-${month}-${day}`,
+                    }));
                   }}
-                  className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex items-center justify-between cursor-pointer hover:border-[#ff3366]/40 transition-all active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-[#ff3366] shrink-0">
-                      <Calendar size={22} className="stroke-[2.2]" />
-                    </div>
-                    <div>
-                      {dobDay && dobMonth && dobYear ? (
-                        <>
-                          <h4 className="text-sm sm:text-base font-bold text-slate-900">
-                            {Number(dobDay)} {MONTHS.find(m => m.id === dobMonth)?.name} {dobYear}
-                          </h4>
-                          {calculatedAge !== null && (
-                            <p className="text-xs text-slate-500 font-medium">Age: {calculatedAge} years</p>
-                          )}
-                        </>
-                      ) : (
-                        <h4 className="text-sm font-semibold text-slate-400">
-                          Tap to select your birthday
-                        </h4>
-                      )}
-                    </div>
-                  </div>
-                  <ChevronRight size={20} className="text-slate-400" />
-                </div>
+                />
 
                 {/* 2. Minimum Age Info Box */}
                 <div className="bg-rose-50/70 border border-rose-100 rounded-2xl p-3.5 flex items-center gap-2.5">
-                  <div className="w-5 h-5 rounded-full bg-[#ff3366] text-white flex items-center justify-center shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[#E21E5B] text-white flex items-center justify-center shrink-0">
                     <span className="text-xs font-black">!</span>
                   </div>
                   <span className="text-xs font-semibold text-slate-700">
@@ -1458,7 +1433,7 @@ export default function CompleteProfilePage() {
                 </div>
 
                 {/* 3. Continue Button */}
-                <div className="pt-8">
+                <div className="pt-2">
                   <button
                     type="button"
                     onClick={nextStep}
@@ -1468,146 +1443,6 @@ export default function CompleteProfilePage() {
                     <ChevronRight size={18} />
                   </button>
                 </div>
-
-                {/* 🌟 DATE PICKER BOTTOM SHEET MODAL (MATCHING SCREENSHOT 2) */}
-                <AnimatePresence>
-                  {dobPickerOpen && (
-                    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-                      {/* Backdrop */}
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => setDobPickerOpen(false)}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-                      />
-
-                      {/* Sheet Content */}
-                      <motion.div
-                        initial={{ y: '100%' }}
-                        animate={{ y: 0 }}
-                        exit={{ y: '100%' }}
-                        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                        className="relative z-10 w-full max-w-md bg-white rounded-t-[32px] sm:rounded-3xl p-5 shadow-2xl space-y-4"
-                      >
-                        {/* Header */}
-                        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                          <h3 className="text-base font-black text-slate-900">
-                            Select Date of Birth
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => setDobPickerOpen(false)}
-                            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-all cursor-pointer"
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
-
-                        {/* Three Picker Columns (Day, Month, Year) */}
-                        <div className="grid grid-cols-3 gap-2 text-center py-2">
-                          {/* Day Column */}
-                          <div className="space-y-1">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                              Day
-                            </span>
-                            <div className="h-52 overflow-y-auto no-scrollbar space-y-1 py-1">
-                              {Array.from({ length: daysInMonth }, (_, i) => {
-                                const valStr = String(i + 1).padStart(2, '0');
-                                const isCurrent = tempDobDay === valStr;
-                                return (
-                                  <button
-                                    key={valStr}
-                                    type="button"
-                                    onClick={() => setTempDobDay(valStr)}
-                                    className={`w-full py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                                      isCurrent
-                                        ? 'bg-[#ff3366] text-white shadow-md shadow-rose-500/25'
-                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                                    }`}
-                                  >
-                                    {i + 1}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* Month Column */}
-                          <div className="space-y-1">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                              Month
-                            </span>
-                            <div className="h-52 overflow-y-auto no-scrollbar space-y-1 py-1">
-                              {MONTHS.map((m) => {
-                                const isCurrent = tempDobMonth === m.id;
-                                return (
-                                  <button
-                                    key={m.id}
-                                    type="button"
-                                    onClick={() => setTempDobMonth(m.id)}
-                                    className={`w-full py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer truncate ${
-                                      isCurrent
-                                        ? 'bg-[#ff3366] text-white shadow-md shadow-rose-500/25'
-                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                                    }`}
-                                  >
-                                    {m.name}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* Year Column */}
-                          <div className="space-y-1">
-                            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                              Year
-                            </span>
-                            <div className="h-52 overflow-y-auto no-scrollbar space-y-1 py-1">
-                              {dobYears.map((yr) => {
-                                const isCurrent = tempDobYear === yr;
-                                return (
-                                  <button
-                                    key={yr}
-                                    type="button"
-                                    onClick={() => setTempDobYear(yr)}
-                                    className={`w-full py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                                      isCurrent
-                                        ? 'bg-[#ff3366] text-white shadow-md shadow-rose-500/25'
-                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                                    }`}
-                                  >
-                                    {yr}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Confirm Button */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDobDay(tempDobDay);
-                            setDobMonth(tempDobMonth);
-                            setDobYear(tempDobYear);
-                            setDobSelected(true);
-                              setFormData(prev => ({
-                                ...prev,
-                                dob: `${tempDobYear}-${tempDobMonth}-${tempDobDay}`
-                              }));
-                            setDobPickerOpen(false);
-                          }}
-                          className="w-full py-3.5 bg-gradient-to-r from-[#ff3366] to-[#e21e5b] text-white font-bold text-sm uppercase tracking-wider rounded-full shadow-lg shadow-rose-500/25 active:scale-[0.98] transition-all cursor-pointer"
-                        >
-                          CONFIRM
-                        </button>
-                      </motion.div>
-                    </div>
-                  )}
-                </AnimatePresence>
               </div>
             )}
 
