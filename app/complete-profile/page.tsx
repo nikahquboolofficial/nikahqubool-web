@@ -244,9 +244,9 @@ export default function CompleteProfilePage() {
   const dobYears = React.useMemo(() => {
     const today = new Date();
     const minAge = formData.gender === 'male' ? MIN_MALE_AGE : MIN_FEMALE_AGE;
-    const maxYear = today.getFullYear() - minAge; // oldest allowed birth year for YOUNGEST eligible
-    // Show from maxYear (most recent eligible) down to 1950
-    return Array.from({ length: maxYear - 1950 + 1 }, (_, i) => String(maxYear - i));
+    const maxYear = today.getFullYear() - minAge; // youngest legally eligible
+    const minYear = today.getFullYear() - 90;     // max age 90 for both male & female
+    return Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
   }, [formData.gender]);
 
   // When gender changes, check if currently selected year is now too young → reset DOB

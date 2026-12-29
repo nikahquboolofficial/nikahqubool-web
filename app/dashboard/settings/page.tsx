@@ -1258,7 +1258,7 @@ function SettingsContent() {
               </div>
               <DualRangeSlider
                 min={18}
-                max={70}
+                max={90}
                 minVal={minA}
                 maxVal={maxA}
                 minGap={1}

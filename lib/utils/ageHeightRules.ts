@@ -2,12 +2,12 @@
 // Central utility for age & height rules (mirrors Flutter logic)
 export const MIN_MALE_AGE = 21;
 export const MIN_FEMALE_AGE = 18;
+export const MAX_AGE = 90;
 
 // Filter‑specific limits (viewer searches opposite gender)
 export const filterMinAge = (viewerGender: 'male' | 'female'): number =>
   viewerGender === 'male' ? 18 : 21;
-export const filterMaxAge = (viewerGender: 'male' | 'female'): number =>
-  viewerGender === 'male' ? 70 : 80;
+export const filterMaxAge = (_viewerGender: 'male' | 'female'): number => MAX_AGE;
 
 // Exact standardized Height labels (Below 4ft 6in → Above 6ft 2in, zero duplicates)
 export const generateHeightLabels = (): string[] => [

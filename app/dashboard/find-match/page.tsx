@@ -72,7 +72,7 @@ const DEFAULT_INCOME_OPTIONS = [
 // Default Filters Model ("Open to All" when untouched!)
 const createDefaultFilters = (minAge: number = 18, maxIncomeIdx: number = DEFAULT_INCOME_OPTIONS.length - 1) => ({
   ageMin: minAge,
-  ageMax: 70,
+  ageMax: 90,
   heightMin: 4.0,  // Full open range (only sent to API when narrowed by VIP user)
   heightMax: 7.0,
   maritalStatus: [] as string[],
@@ -647,7 +647,7 @@ export default function FindMatchPage() {
     const payload = {
       searchText: "",
       ageMin: Math.max(f.ageMin || targetMinAge, targetMinAge),
-      ageMax: f.ageMax || 70,
+      ageMax: f.ageMax || 90,
       heightMin: heightNarrowed ? Number(f.heightMin.toFixed(2)) : null,
       heightMax: heightNarrowed ? Number(f.heightMax.toFixed(2)) : null,
       maritalStatus: f.maritalStatus.length > 0 ? f.maritalStatus : null,
@@ -755,7 +755,7 @@ export default function FindMatchPage() {
   // Active Filter Counter (Accurate badge for Filters button & Clear All visibility)
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (filters.ageMin > targetMinAge || filters.ageMax < 70) count++;
+    if (filters.ageMin > targetMinAge || filters.ageMax < 90) count++;
     if (filters.maritalStatus.length > 0) count++;
     if (filters.sect.length > 0) count++;
     if (filters.countries.length > 0) count++;
@@ -1162,7 +1162,7 @@ export default function FindMatchPage() {
               </div>
               <DualRangeSlider
                 min={targetMinAge}
-                max={70}
+                max={90}
                 step={1}
                 minVal={Math.max(filters.ageMin, targetMinAge)}
                 maxVal={filters.ageMax}
@@ -1618,7 +1618,7 @@ export default function FindMatchPage() {
                     </div>
                     <DualRangeSlider
                       min={targetMinAge}
-                      max={70}
+                      max={90}
                       minVal={filters.ageMin}
                       maxVal={filters.ageMax}
                       formatValue={(v) => `${v} yrs`}
@@ -2150,7 +2150,7 @@ export default function FindMatchPage() {
                           <div className="pt-2">
                             <DualRangeSlider
                               min={targetMinAge}
-                              max={70}
+                              max={90}
                               step={1}
                               minVal={Math.max(filters.ageMin, targetMinAge)}
                               maxVal={filters.ageMax}
