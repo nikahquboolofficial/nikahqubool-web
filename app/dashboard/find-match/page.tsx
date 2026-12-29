@@ -21,6 +21,7 @@ import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 import { applyPersistedInteractions, saveShortlistState, saveInterestSentState } from '@/lib/interactionStore';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import SubscriptionModal from '@/components/dashboard/SubscriptionModal';
+import { ProfileStatusIcons, checkIsVerified, checkIsPremium, checkIsBoosted } from '@/components/common/ProfileBadges';
 import { useSignalR } from '@/context/SignalRContext';
 
 // --- Height Conversion Utilities ---
@@ -1666,8 +1667,9 @@ export default function FindMatchPage() {
                 const uId = Number(user.userId || user.UserId);
                 const name = user.fullName || user.FullName || 'Member';
                 const age = user.age || user.Age || 24;
-                const isPremium = Boolean(user.isPremium || user.IsPremium);
-                const isVerified = Boolean(user.isVerified || user.IsVerified);
+                const isPremium = checkIsPremium(user);
+                const isVerified = checkIsVerified(user);
+                const isBoosted = checkIsBoosted(user);
                 const isOnline = resolvePresence(uId, Boolean(user.isOnline || user.IsOnline)).isOnline;
                 const location = `${user.cityName || user.CityName || 'India'}${user.stateName || user.StateName ? `, ${user.stateName || user.StateName}` : ''}`;
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` / ${user.caste || user.Caste}` : ''}`;
@@ -1698,7 +1700,7 @@ export default function FindMatchPage() {
                 return (
                   <div
                     key={uId || idx}
-                    className="relative aspect-[4/5] rounded-3xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.15)] bg-slate-900 border border-slate-200/70 group"
+                    className={`relative aspect-[4/5] rounded-3xl overflow-hidden bg-slate-900 group ${isBoosted ? 'border-2 border-amber-400 shadow-[0_12px_34px_rgba(245,158,11,0.34)]' : 'border border-slate-200/70 shadow-[0_10px_30px_rgba(0,0,0,0.15)]'}`}
                   >
                     <img
                       src={photoUrl}
@@ -1718,9 +1720,9 @@ export default function FindMatchPage() {
 
                     <div className="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between z-10 pointer-events-none">
                       <div className="flex items-center gap-1.5">
-                        {isVerified && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm backdrop-blur-xs">
-                            <CheckCircle2 size={11} className="stroke-[3]" /> Verified
+                        {isBoosted && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 text-[10px] font-black tracking-wide flex items-center gap-1 shadow-md">
+                            <Sparkles size={10} className="fill-slate-950" /> BOOSTED
                           </span>
                         )}
                         {isOnline && (
@@ -1731,11 +1733,6 @@ export default function FindMatchPage() {
                       </div>
 
                       <div className="flex flex-col items-end gap-1.5">
-                        {isPremium && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-sm">
-                            <Crown size={11} className="fill-slate-950" /> VIP
-                          </span>
-                        )}
                         {isPendingReceived && (
                           <span className="px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md border border-white/20">
                             <Heart size={10} className="fill-[#FF4D79] text-[#FF4D79]" /> Sent interest too
@@ -1751,7 +1748,7 @@ export default function FindMatchPage() {
                       >
                         <div className="flex items-center justify-center gap-1.5 text-lg sm:text-xl font-black tracking-tight drop-shadow-xs">
                           <span>{name}, {age}</span>
-                          {isPremium && <Crown size={15} className="fill-amber-400 text-amber-400" />}
+                          <ProfileStatusIcons profile={user} isVerified={isVerified} isPremium={isPremium} isBoosted={isBoosted} size={19} />
                         </div>
                         <div className="text-xs text-white/90 font-medium drop-shadow-xs">
                           {location} &bull; {community}

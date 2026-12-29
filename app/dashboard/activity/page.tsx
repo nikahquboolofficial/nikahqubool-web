@@ -11,6 +11,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'sonner';
 import { fetchDashboardApi, fetchNotificationCountsApi, handleInteractionApiCall } from '@/lib/api';
+import { ProfileStatusIcons, checkIsVerified, checkIsPremium, checkIsBoosted } from '@/components/common/ProfileBadges';
 import {
   applyPersistedInteractions,
   saveShortlistState,
@@ -1216,7 +1217,9 @@ function ActivityContent() {
                 const uId = Number(user.userId || user.UserId);
                 const name = user.fullName || user.FullName || 'Member';
                 const age = user.age || user.Age || 24;
-                const isPremium = Boolean(user.isPremium || user.IsPremium);
+                const isPremium = checkIsPremium(user);
+                const isVerified = checkIsVerified(user);
+                const isBoosted = checkIsBoosted(user);
                 const isOnline = resolvePresence(uId, Boolean(user.isOnline || user.IsOnline)).isOnline;
                 const location = `${user.cityName || user.CityName || 'India'}${user.stateName || user.StateName ? `, ${user.stateName || user.StateName}` : ''}`;
                 const community = `${user.sect || user.Sect || 'Muslim'}${user.caste || user.Caste ? ` • ${user.caste || user.Caste}` : ''}`;
@@ -1386,10 +1389,12 @@ function ActivityContent() {
                         </AnimatePresence>
                       </div>
 
-                      {/* Top-Left Corner Gold Crown Tag (VIP only) & Top-Right Cross-Activity Frosted Chips */}
-                      {!isVisitorVipLocked && isPremium && (
-                        <div className="absolute top-0 left-0 z-10 pointer-events-none w-8 h-8 rounded-br-xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-sm">
-                          <Crown size={15} className="fill-white text-white" />
+                      {/* Top-Left Boosted Pill (when Boosted) & Top-Right Cross-Activity Frosted Chips */}
+                      {!isVisitorVipLocked && isBoosted && (
+                        <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                          <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 text-[10px] font-black tracking-wide flex items-center gap-1 shadow-md">
+                            <Sparkles size={10} className="fill-slate-950" /> BOOSTED
+                          </span>
                         </div>
                       )}
                       {crossBadges.length > 0 && (
@@ -1442,8 +1447,9 @@ function ActivityContent() {
                           onClick={() => openProfileView(user)}
                           className="text-white text-center cursor-pointer space-y-1"
                         >
-                          <div className="flex items-center justify-center gap-2 text-lg sm:text-xl font-black tracking-tight drop-shadow-xs min-w-0">
+                          <div className="flex items-center justify-center gap-1.5 text-lg sm:text-xl font-black tracking-tight drop-shadow-xs min-w-0">
                             <span className="truncate">{name}, {age}</span>
+                            <ProfileStatusIcons profile={user} isVerified={isVerified} isPremium={isPremium} isBoosted={isBoosted} size={19} />
                             {isOnline && (
                               <span
                                 title="Online now"
