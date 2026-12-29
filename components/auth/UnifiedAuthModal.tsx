@@ -63,44 +63,12 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
     }
   }, [isOpen, initialMobile]);
 
-  // Focus first OTP box + WebOTP SMS auto-capture on step 2
+  // Focus first OTP box on step 2 (clean manual entry, no Allow popup)
   useEffect(() => {
     if (!isOpen || step !== 2) return;
     const t = setTimeout(() => otpRefs.current[0]?.focus(), 200);
-
-    let ac: AbortController | null = null;
-    if (typeof window !== 'undefined' && 'OTPCredential' in window && typeof (navigator as any)?.credentials?.get === 'function') {
-      ac = new AbortController();
-      (navigator.credentials as any)
-        .get({ otp: { transport: ['sms'] }, signal: ac.signal })
-        .then((cred: any) => {
-          const digits = String(cred?.code || '').replace(/\D/g, '').slice(0, 6);
-          if (digits.length === 6) {
-            setOtp(digits.split(''));
-            handleVerifyOtp(digits);
-          }
-        })
-        .catch(() => {});
-    }
-
-    const firstInput = otpRefs.current[0];
-    const onNativeInput = (ev: Event) => {
-      const target = ev.target as HTMLInputElement | null;
-      const digits = String(target?.value || '').replace(/\D/g, '');
-      if (digits.length >= 6) {
-        const six = digits.slice(0, 6);
-        setOtp(six.split(''));
-        setError('');
-        setApiMessage('');
-        handleVerifyOtp(six);
-      }
-    };
-    firstInput?.addEventListener('input', onNativeInput);
-
     return () => {
       clearTimeout(t);
-      firstInput?.removeEventListener('input', onNativeInput);
-      if (ac) ac.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, step]);
@@ -484,9 +452,9 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                   </p>
                 </div>
 
-                {/* 6-DIGIT OTP BOXES (Real Visible Inputs + Full 6-Digit Android Autofill Support) */}
+                {/* 6-DIGIT OTP BOXES (Clean Manual Entry, No Allow Popup) */}
                 <form
-                  autoComplete="on"
+                  autoComplete="off"
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleVerifyOtp();
@@ -501,10 +469,10 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                         type="tel"
                         inputMode="numeric"
                         pattern="[0-9]*"
-                        name={idx === 0 ? 'one-time-code' : `otp-${idx}`}
-                        autoComplete="one-time-code"
+                        name={`nq-digit-${idx}`}
+                        autoComplete="off"
                         autoFocus={idx === 0}
-                        maxLength={6}
+                        maxLength={1}
                         value={digit}
                         onFocus={(e) => e.target.select()}
                         onChange={(e) => handleOtpChange(e.target.value, idx)}
