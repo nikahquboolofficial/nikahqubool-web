@@ -187,7 +187,7 @@ export default function ProfileCard({
           fetchPriority="high"
           onLoad={() => setIsImgLoaded(true)}
           className={`relative z-[1] w-full h-full object-cover object-top transition-transform duration-300 ${
-            isPhotoHidden ? 'blur-[14px] scale-105 select-none pointer-events-none' : 'group-hover:scale-[1.03]'
+            isPhotoHidden ? (String(photo).includes('/api/Photo/blurred') ? 'blur-[1.5px] scale-[1.03] select-none pointer-events-none' : 'blur-[10px] scale-105 select-none pointer-events-none') : 'group-hover:scale-[1.03]'
           }`}
           onError={(e) => {
             const fallback = getFallbackPhoto(profile?.gender, profile?.userId || 1);

@@ -1158,7 +1158,7 @@ function ActivityContent() {
                         <img
                           src={photo}
                           alt={name}
-                          className={`w-full h-full object-cover object-top transition-transform ${topHidden ? 'blur-[10px] scale-125' : 'group-hover:scale-[1.04]'}`}
+                          className={`w-full h-full object-cover object-top transition-transform ${topHidden ? (String(photo).includes('/api/Photo/blurred') ? 'blur-[1.5px] scale-[1.03]' : 'blur-[10px] scale-105') : 'group-hover:scale-[1.04]'}`}
                           onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(topUser.gender || topUser.Gender, uId); }}
                         />
                       </div>
@@ -1343,9 +1343,9 @@ function ActivityContent() {
                         onClick={() => isVisitorVipLocked ? setShowSubscriptionModal(true) : openProfileView(user)}
                         className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${
                           isVisitorVipLocked
-                            ? 'blur-[18px] scale-115 select-none'
+                            ? (String(photoUrl).includes('/api/Photo/blurred') ? 'blur-[1.5px] scale-[1.03] select-none' : 'blur-[10px] scale-105 select-none')
                             : isPhotoHidden
-                              ? 'blur-[14px] scale-105 select-none'
+                              ? (String(photoUrl).includes('/api/Photo/blurred') ? 'blur-[1.5px] scale-[1.03] select-none' : 'blur-[10px] scale-105 select-none')
                               : 'group-hover:scale-[1.03]'
                         }`}
                         onError={(e) => { (e.target as HTMLImageElement).src = getFallbackPhoto(user.gender); }}

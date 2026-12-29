@@ -754,11 +754,7 @@ export default function MembershipPage() {
                 type="button"
                 onClick={handlePurchase}
                 disabled={purchasing || (finalPrice <= 0 && hasUsedFreePlan)}
-                className={`w-full py-3.5 px-5 ${
-                  finalPrice <= 0 && !hasUsedFreePlan
-                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-[#E21E5B] hover:bg-[#c8184f]'
-                } text-white font-extrabold text-[14.5px] rounded-xl shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
+                className="w-full py-3.5 px-5 bg-[#E21E5B] hover:bg-[#c8184f] text-white font-extrabold text-[14.5px] rounded-xl shadow-md shadow-rose-900/15 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {purchasing ? (
                   <>

@@ -2658,16 +2658,18 @@ export default function EditMyProfilePage() {
               <ChevronRight size={16} className="text-slate-400" />
             </div>
 
-            <div 
-              onClick={() => openTextInputSheet("College / University", "Enter your college or university name", "CollegeName", formData.CollegeName, "e.g. Aligarh Muslim University", 100)}
-              className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
-            >
-              <div>
-                <span className="text-[13px] font-bold text-slate-900 block">College Name</span>
-                <span className="text-xs mt-0.5 block">{renderLabel(formData.CollegeName, "Add College Name")}</span>
+            {Boolean(formData.CollegeName) && (
+              <div 
+                onClick={() => openTextInputSheet("College / University", "Enter your college or university name", "CollegeName", formData.CollegeName, "e.g. Aligarh Muslim University", 100)}
+                className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
+              >
+                <div>
+                  <span className="text-[13px] font-bold text-slate-900 block">College Name</span>
+                  <span className="text-xs mt-0.5 block">{renderLabel(formData.CollegeName, "Add College Name")}</span>
+                </div>
+                <ChevronRight size={16} className="text-slate-400" />
               </div>
-              <ChevronRight size={16} className="text-slate-400" />
-            </div>
+            )}
 
             <div 
               onClick={() => openOptionSheet('Employed In', 'EmployedIn', formData.EmployedIn, sectorOpts)}

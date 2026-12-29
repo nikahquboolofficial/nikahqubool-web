@@ -666,26 +666,8 @@ export default function FindMatchPage() {
     } catch {}
   }, []);
 
-  // Desktop Split Workspace: auto-open live results alongside sticky sidebar on laptop/desktop
-  const desktopAutoLoadedRef = useRef(false);
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 1024 && !desktopAutoLoadedRef.current) {
-      desktopAutoLoadedRef.current = true;
-      setViewMode('results');
-      let initialFilters = createDefaultFilters(targetMinAge);
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === 'object') {
-            initialFilters = { ...initialFilters, ...parsed };
-          }
-        }
-      } catch {}
-      const hasCached = Boolean(sessionStorage.getItem('cached_find_match_results'));
-      loadMatches(1, false, initialFilters, hasCached);
-    }
-  }, [loadMatches, targetMinAge]);
+  // Do NOT auto-load matches on mount — show clean filter form until user applies filters & clicks Search Matches
+  // (Cached results only restore if user navigated back from a profile detail card they opened from Find Match.)
 
   // Complete Filter Reset Helper (Clears State + localStorage + Cities + Reloads Open All if in results view)
   const handleClearAllFilters = useCallback((reloadResults: boolean = false) => {
@@ -1706,7 +1688,7 @@ export default function FindMatchPage() {
                       src={photoUrl}
                       alt={name}
                       onClick={() => openProfileDetail(user)}
-                      className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${isPhotoHidden ? 'blur-[14px] scale-105' : 'group-hover:scale-[1.03]'}`}
+                      className={`w-full h-full object-cover object-top cursor-pointer transition-transform duration-500 ${isPhotoHidden ? (String(photoUrl).includes('/api/Photo/blurred') ? 'blur-[1.5px] scale-[1.03]' : 'blur-[10px] scale-105') : 'group-hover:scale-[1.03]'}`}
                       onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FEMALE_AVATAR; }}
                     />
 

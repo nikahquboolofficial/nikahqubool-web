@@ -519,7 +519,7 @@ function LoginContent() {
                         pattern="[0-9]*"
                         autoComplete={idx === 0 ? 'one-time-code' : 'off'}
                         autoFocus={idx === 0}
-                        maxLength={1}
+                        maxLength={idx === 0 ? 6 : 1}
                         value={digit}
                         onFocus={(e) => e.target.select()}
                         onChange={(e) => handleOtpChange(e.target.value, idx)}

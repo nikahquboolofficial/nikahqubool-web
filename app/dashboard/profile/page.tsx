@@ -1371,7 +1371,7 @@ export default function ProfileDetailPage() {
                 <img 
                   src={currentPhotoSrc}
                   alt={fullName}
-                  className={`w-full h-full object-cover object-top ${isPhotoHidden ? 'blur-[22px] scale-115 select-none pointer-events-none' : ''}`}
+                  className={`w-full h-full object-cover object-top ${isPhotoHidden ? (String(currentPhotoSrc).includes('/api/Photo/blurred') ? 'blur-[1.5px] scale-[1.03] select-none pointer-events-none' : 'blur-[10px] scale-105 select-none pointer-events-none') : ''}`}
                 />
 
                 {/* DESKTOP GALLERY COUNT BADGE + DIRECT MULTI-IMAGE ARROWS */}
