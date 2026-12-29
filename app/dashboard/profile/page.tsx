@@ -1445,19 +1445,8 @@ export default function ProfileDetailPage() {
                         <span>Photo request declined</span>
                       </div>
                     ) : isPhotoReqSent ? (
-                      <div className="flex items-center gap-2">
-                        <div className="px-5 py-2.5 bg-slate-900/85 backdrop-blur-md text-white font-semibold text-xs sm:text-sm rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.28)] select-none">
-                          Photo request sent
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(e) => handleInteraction(e, 'PHOTO_REQUEST', 'WITHDRAWN')}
-                          disabled={actionLoading}
-                          className="px-4 py-2.5 bg-white/95 hover:bg-rose-50 text-slate-800 hover:text-[#E21E5B] font-bold text-xs rounded-full shadow-md transition-all cursor-pointer flex items-center gap-1 active:scale-95"
-                        >
-                          <RotateCcw size={13} />
-                          <span>Cancel</span>
-                        </button>
+                      <div className="px-5 py-2.5 bg-slate-900/85 backdrop-blur-md text-white font-semibold text-xs sm:text-sm rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.28)] select-none">
+                        Photo request sent
                       </div>
                     ) : (
                       <button
@@ -1742,7 +1731,22 @@ export default function ProfileDetailPage() {
                   </div>
                   <div className="min-w-0">
                     <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
-                      {[profileData.currentCityName || profileData.CurrentCityName || profileData.cityName, profileData.currentStateName || profileData.CurrentStateName || profileData.stateName, "India"].filter(Boolean).join(", ")}
+                      {[profileData.currentCityName || profileData.CurrentCityName || profileData.cityName, profileData.currentStateName || profileData.CurrentStateName || profileData.stateName, profileData.currentCountryName || profileData.CurrentCountryName || profileData.countryName || profileData.CountryName].filter(Boolean).join(", ")}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Date of Birth (Shown only when unlocked by server for Paid VIP / Own Profile) */}
+              {(profileData.dateOfBirth || profileData.DateOfBirth) && (
+                <div className="flex items-center gap-3.5">
+                  <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                    <Calendar size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[11.5px] text-slate-400 font-medium block">Date of Birth</span>
+                    <span className="text-[13.5px] font-medium text-slate-700 block font-sans">
+                      {new Date(profileData.dateOfBirth || profileData.DateOfBirth).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </span>
                   </div>
                 </div>
@@ -2040,6 +2044,11 @@ export default function ProfileDetailPage() {
                           {profileData.employmentSectorName || profileData.EmploymentSectorName || profileData.employmentSector}
                         </span>
                       )}
+                      {(profileData.occupationDetails || profileData.OccupationDetails) && (
+                        <span className="text-xs text-slate-600 font-medium block mt-0.5">
+                          {profileData.occupationDetails || profileData.OccupationDetails}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}
@@ -2080,10 +2089,40 @@ export default function ProfileDetailPage() {
                   <div className="min-w-0 pt-0.5">
                     <span className="text-[11.5px] text-slate-400 font-medium block">Family Lives In</span>
                     <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                      {[profileData.currentCityName || profileData.CurrentCityName || profileData.cityName, profileData.currentStateName || profileData.CurrentStateName || profileData.stateName, "India"].filter(Boolean).join(", ")}
+                      {[profileData.currentCityName || profileData.CurrentCityName || profileData.cityName, profileData.currentStateName || profileData.CurrentStateName || profileData.stateName, profileData.currentCountryName || profileData.CurrentCountryName || profileData.countryName || profileData.CountryName].filter(Boolean).join(", ")}
                     </span>
                   </div>
                 </div>
+
+                {/* Father's Name (VIP / Own Profile only — masked by server for Free users) */}
+                {(profileData.fatherName || profileData.FatherName) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <User size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Father&apos;s Name</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {profileData.fatherName || profileData.FatherName}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mother's Name (VIP / Own Profile only — masked by server for Free users) */}
+                {(profileData.motherName || profileData.MotherName) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <User size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Mother&apos;s Name</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {profileData.motherName || profileData.MotherName}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Native Place */}
                 {(profileData.nativeCityName || profileData.NativeCityName) && (

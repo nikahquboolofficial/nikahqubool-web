@@ -802,9 +802,14 @@ export default function ChatWindow({
           });
         }
       } else {
-        // Mark failed rather than completely vanishing
+        const errMsg = String(res?.message || "Failed to send message.");
+        const isVipBlocked = Boolean((res as any)?.requiresSubscription || (res as any)?.statusCode === 403 || errMsg.toLowerCase().includes('upgrade') || errMsg.toLowerCase().includes('vip'));
+
+        // Remove phantom bubble completely on VIP/403 block; mark error on network/other failures
         setMessages(prev => {
-          const updated = prev.map(m => m.uniqueKey === tempId ? { ...m, isPending: false, isError: true } : m);
+          const updated = isVipBlocked
+            ? prev.filter(m => m.uniqueKey !== tempId)
+            : prev.map(m => m.uniqueKey === tempId ? { ...m, isPending: false, isError: true } : m);
           globalChatHistoryCache[String(receiverId)] = updated.slice(-100);
           if (typeof window !== "undefined") {
             try {
@@ -826,8 +831,7 @@ export default function ChatWindow({
             }
           } catch (e) {}
         }
-        const errMsg = String(res?.message || "Failed to send message.");
-        if ((res as any)?.requiresSubscription || (res as any)?.statusCode === 403 || errMsg.toLowerCase().includes('upgrade') || errMsg.toLowerCase().includes('vip')) {
+        if (isVipBlocked) {
           setCallDialog({
             mode: 'UPGRADE',
             callType: 'VIDEO',

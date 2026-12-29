@@ -1490,18 +1490,12 @@ function ActivityContent() {
                           </div>
                         )}
 
-                        {/* 📷 CANCEL OUTGOING PHOTO REQUEST (In Photo Access -> Requests Out tab) */}
+                        {/* 📷 OUTGOING PHOTO REQUEST STATUS (No Cancel button — clean status badge only) */}
                         {activeMainTab === 'gallery' && activeSubTab === 'gallery-requests' && (
                           <div className="flex justify-center">
-                            <button
-                              type="button"
-                              disabled={actionInProgress[uId]}
-                              onClick={() => handleInteraction(uId, 'PHOTO_REQUEST', 'WITHDRAWN')}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-slate-900 text-rose-200 border border-rose-300/60 text-[11px] font-bold backdrop-blur-md cursor-pointer transition active:scale-95"
-                            >
-                              <RotateCcw size={12} />
-                              <span>Cancel Photo Request</span>
-                            </button>
+                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/75 text-white/90 border border-white/20 text-[11px] font-bold backdrop-blur-md select-none">
+                              <span>Photo Request Sent</span>
+                            </span>
                           </div>
                         )}
 
