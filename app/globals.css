@@ -99,66 +99,7 @@ body {
   }
 }
 .nq-page-enter {
-  animation: nqPageFade 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* ✨ SILKY 60FPS GPU-ONLY MOTION PRIMITIVES (Zero Layout Reflow / Zero Lag) */
-@keyframes nqCascadeIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-.nq-cascade {
-  animation: nqCascadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
-}
-
-@keyframes nqSheetRise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 32px, 0) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-.nq-sheet-enter {
-  animation: nqSheetRise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
-}
-
-@keyframes nqHeartHalo {
-  0% {
-    opacity: 0.8;
-    transform: scale(0.9);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-}
-.nq-press {
-  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.nq-press:active {
-  transform: scale(0.96);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nq-page-enter,
-  .nq-cascade,
-  .nq-sheet-enter {
-    animation: none !important;
-  }
-  .nq-press {
-    transition: none !important;
-  }
+  animation: nqPageFade 140ms ease-out;
 }
 
 /* 🛡️ LAYER 2 PRIVACY: Block text selection, long-press save, and image dragging */
