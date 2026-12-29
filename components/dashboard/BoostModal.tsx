@@ -181,104 +181,105 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
               <X size={16} />
             </button>
 
-            {/* ANIMATED PULSING ROSE-CRIMSON ROCKET CORE */}
-            <div className="relative w-[72px] h-[72px] mx-auto mb-3 flex items-center justify-center">
-              <span className="absolute inset-0 rounded-full border-2 border-[#E21E5B]/30 animate-ping" />
-              <motion.div
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-                className="relative z-10 w-[56px] h-[56px] rounded-full bg-gradient-to-br from-[#FF4D84] via-[#E21E5B] to-[#BE1248] border-2 border-white shadow-[0_10px_24px_rgba(226,30,91,0.40)] flex items-center justify-center text-white"
-              >
-                <Rocket size={26} className="fill-white/20" />
-              </motion.div>
-            </div>
-
-            {/* HEADLINE & SUBTITLE */}
-            <div className="space-y-1 mb-4">
-              <h3 className="text-[19px] sm:text-[21px] font-extrabold text-slate-900 tracking-tight">
-                Add Boost &amp; Get 10x Matches
-              </h3>
-              <p className="text-[12.5px] text-slate-500 font-medium max-w-xs mx-auto leading-relaxed">
-                Stay featured at the top of Best Matches and multiply your proposals &amp; profile visits.
-              </p>
+            {/* DESIGN 1 HEADER: Clean Left-Aligned Icon + Title */}
+            <div className="flex items-center gap-3 text-left pr-8 mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FFF1F5] to-[#FFE4E6] border border-[#FECDD3] flex items-center justify-center text-[#E21E5B] shrink-0">
+                <Rocket size={22} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-[17px] sm:text-[18px] font-black text-slate-900 tracking-tight leading-snug">
+                  Boost Your Profile
+                </h3>
+                <p className="text-[11.5px] text-slate-500 font-medium leading-snug mt-0.5">
+                  Appear at the top of Best Matches &amp; get up to 10x more views.
+                </p>
+              </div>
             </div>
 
             {/* ACTIVE STATUS NOTIFICATION IF ALREADY BOOSTED */}
             {boostStatus?.isBoosted && (
-              <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-left space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                    <span className="font-bold text-emerald-900">Current Boost Active!</span>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[10.5px] flex items-center gap-1">
-                    <Clock size={11} /> {formatRemainingTime(boostStatus.remainingMinutes)}
-                  </span>
+              <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-left flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-extrabold text-emerald-900 text-[12px]">⚡ Boost Active</div>
+                  {boostStatus.expiresAt && (
+                    <p className="text-[10.5px] text-emerald-700 font-semibold mt-0.5 truncate">
+                      Valid till {new Date(boostStatus.expiresAt).toLocaleString('en-IN', { timeZone: IST_TIME_ZONE, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} IST
+                    </p>
+                  )}
                 </div>
-                {boostStatus.expiresAt && (
-                  <p className="text-[11px] text-emerald-700 font-medium">
-                    Valid till: {new Date(boostStatus.expiresAt).toLocaleString('en-IN', { timeZone: IST_TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}
-                  </p>
-                )}
+                <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-black text-[10.5px] shrink-0 flex items-center gap-1">
+                  <Clock size={11} /> {formatRemainingTime(boostStatus.remainingMinutes)}
+                </span>
               </div>
             )}
 
-            {/* 3-COLUMN LUXURY SELECTABLE BOOST CARDS */}
-            <div className="grid grid-cols-3 gap-2.5 my-4 pt-1">
+            {/* DESIGN 1: CLEAN HORIZONTAL RADIO BOOST CARDS */}
+            <div className="space-y-2.5 my-4 text-left">
               {plans.map((plan, idx) => {
                 const isSelected = selectedPlanId === plan.id;
                 const boostNumMatch = String(plan.title || '').match(/\d+/);
-                const boostNum = boostNumMatch ? boostNumMatch[0] : String(idx + 1);
-                const boostWord = Number(boostNum) === 1 ? 'Boost' : 'Boosts';
+                const boostNum = Number(boostNumMatch ? boostNumMatch[0] : idx + 1);
+                const boostLabel = `${boostNum} ${boostNum === 1 ? 'Boost' : 'Boosts'}`;
+                const perBoost = Math.round(Number(plan.cost || 0) / Math.max(1, boostNum));
+                const tagText = plan.badge || (idx === 1 ? 'Popular' : idx === 2 ? 'Best Value' : '');
                 return (
                   <motion.div
                     key={plan.id}
-                    whileTap={{ scale: 0.96 }}
+                    whileTap={{ scale: 0.985 }}
                     onClick={() => setSelectedPlanId(plan.id)}
-                    className={`relative rounded-[20px] px-2 pt-4 pb-3 border transition-all cursor-pointer flex flex-col items-center justify-between gap-1 ${
+                    className={`rounded-2xl px-3.5 py-3 border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'border-2 border-[#E21E5B] bg-gradient-to-b from-[#FFF1F5] to-white -translate-y-1 shadow-[0_10px_24px_rgba(226,30,91,0.18)]'
-                        : 'border-slate-200/90 hover:border-rose-200 bg-white shadow-2xs'
+                        ? 'border-[#E21E5B] bg-[#FFF1F5] shadow-[0_4px_14px_rgba(226,30,91,0.12)]'
+                        : 'border-slate-200/90 hover:border-rose-200 bg-white'
                     }`}
                   >
-                    {plan.badge && (
-                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#E21E5B] to-[#9D174D] text-white text-[8px] font-black uppercase tracking-wider whitespace-nowrap shadow-xs">
-                        {plan.badge}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          isSelected ? 'border-[#E21E5B]' : 'border-slate-300'
+                        }`}
+                      >
+                        {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-[#E21E5B]" />}
                       </span>
-                    )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[14px] font-extrabold text-slate-900 leading-tight">{boostLabel}</span>
+                          {tagText && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide ${
+                                idx === 2
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : 'bg-[#E21E5B] text-white'
+                              }`}
+                            >
+                              {tagText}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-500 block mt-0.5">
+                          {plan.hours} Hours Spotlight
+                        </span>
+                      </div>
+                    </div>
 
-                    <span className={`text-[21px] font-black leading-none ${isSelected ? 'text-[#E21E5B]' : 'text-slate-900'}`}>
-                      {boostNum}
-                    </span>
-                    <span className="text-[11px] font-extrabold text-slate-700 leading-tight">
-                      {boostWord}
-                    </span>
-                    <span className="text-[10px] font-semibold text-slate-400">
-                      {plan.hours} Hours
-                    </span>
-
-                    <span className={`mt-1.5 px-2.5 py-0.5 rounded-full text-[13.5px] font-black transition-colors ${
-                      isSelected ? 'bg-[#E21E5B] text-white' : 'bg-slate-100 text-slate-900'
-                    }`}>
-                      ₹{plan.cost}
-                    </span>
-                    {plan.subtext && (
-                      <span className="text-[9.5px] font-medium text-slate-400 truncate max-w-full">
-                        {plan.subtext}
-                      </span>
-                    )}
+                    <div className="text-right shrink-0">
+                      <div className="text-[16px] font-black text-slate-900 leading-tight">₹{plan.cost}</div>
+                      <div className="text-[10.5px] font-semibold text-slate-500 mt-0.5">
+                        ₹{perBoost} / boost
+                      </div>
+                    </div>
                   </motion.div>
                 );
               })}
             </div>
 
             {/* BOTTOM FULL-WIDTH ROSE-CRIMSON CTA */}
-            <div className="pt-2 space-y-2">
+            <div className="pt-1 space-y-2">
               <button
                 type="button"
                 onClick={handleBuyNow}
                 disabled={loading}
-                className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-[#F43F5E] via-[#E21E5B] to-[#BE1248] hover:brightness-105 text-white font-extrabold text-[14.5px] shadow-[0_10px_24px_rgba(226,30,91,0.36)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#F43F5E] via-[#E21E5B] to-[#BE1248] hover:brightness-105 text-white font-extrabold text-[14.5px] shadow-[0_8px_20px_rgba(226,30,91,0.32)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
               >
                 {loading ? (
                   <>
@@ -288,7 +289,7 @@ export default function BoostModal({ isOpen, onClose, onBoostSuccess }: BoostMod
                 ) : (
                   <>
                     <Rocket size={16} />
-                    <span>Buy {selectedPlan.title?.replace(/^Add\s+/i, '') || 'Boost'} — ₹{selectedPlan.cost}</span>
+                    <span>Boost Now &bull; ₹{selectedPlan.cost}</span>
                   </>
                 )}
               </button>
