@@ -853,7 +853,7 @@ export default function VIPCleanDashboardPage() {
                     Aapne aaj ke <strong className="text-slate-900">{feedQuota.dailyBatchSize} free rishte</strong> dekh liye hain. Agle{' '}
                     <strong className="text-slate-900">{feedQuota.dailyBatchSize} bilkul naye rishte</strong>{' '}
                     ({formatUnlockTimeLabel(feedQuota.unlockAtMs)}) unlock honge — ya abhi VIP ban kar{' '}
-                    <span className="text-[#E21E5B] font-bold">Unlimited Profiles</span> dekhein!
+                    <span className="text-[#E21E5B] font-bold">Unlimited Profiles</span> anytime!
                   </p>
                 </div>
 

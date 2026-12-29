@@ -1513,8 +1513,8 @@ export default function ChatWindow({
             <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {[
                 "Assalam-o-Alaikum! 😊",
-                "Aapki profile bahut pasand aayi 🌸",
-                "Kya hum aage baat kar sakte hain? 🤲",
+                "Assalamu Alaikum! I really appreciated your profile.",
+                "Would you like to connect and get to know each other better?",
                 "Family ke baare me jaanna chahenge?"
               ].map((starter) => (
                 <button
