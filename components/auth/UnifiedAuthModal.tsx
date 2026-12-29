@@ -502,13 +502,12 @@ export default function UnifiedAuthModal({ isOpen, onClose, initialMobile = '' }
                         inputMode="numeric"
                         pattern="[0-9]*"
                         name={idx === 0 ? 'one-time-code' : `otp-${idx}`}
-                        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                        autoComplete="one-time-code"
                         autoFocus={idx === 0}
-                        maxLength={idx === 0 ? 6 : 1}
+                        maxLength={6}
                         value={digit}
                         onFocus={(e) => e.target.select()}
                         onChange={(e) => handleOtpChange(e.target.value, idx)}
-                        onInput={(e) => handleOtpChange((e.target as HTMLInputElement).value, idx)}
                         onKeyDown={(e) => handleOtpKeyDown(e, idx)}
                         onPaste={handleOtpPaste}
                         aria-label={`OTP digit ${idx + 1}`}
