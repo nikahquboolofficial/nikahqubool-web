@@ -67,9 +67,23 @@ export default function DashboardBottomNav({
     }
   };
 
+  const activeSlotIndex = isHome ? 0 : isActivity ? 1 : isSearch ? 2 : isChat ? 3 : isProfile ? 4 : -1;
+
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[999] px-3 pb-[max(env(safe-area-inset-bottom,0px),10px)] pt-1 pointer-events-none lg:hidden touch-manipulation select-none">
-      <div className="pointer-events-auto grid grid-cols-5 items-center h-[60px] px-1.5 rounded-[30px] bg-white/95 backdrop-blur-xl border border-rose-100 shadow-[0_10px_28px_rgba(226,30,91,0.14),0_2px_10px_rgba(15,23,42,0.06)]">
+      <div className="relative pointer-events-auto grid grid-cols-5 items-center h-[60px] px-1.5 rounded-[30px] bg-white/95 backdrop-blur-xl border border-rose-100 shadow-[0_10px_28px_rgba(226,30,91,0.14),0_2px_10px_rgba(15,23,42,0.06)]">
+
+        {/* ✨ LIQUID SLIDING ROSE PILL INDICATOR (60fps GPU translate3d) */}
+        {activeSlotIndex >= 0 && activeSlotIndex !== 2 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-[22px] bg-[#FFF1F5] border border-rose-100/80 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+            style={{
+              width: 'calc((100% - 12px) / 5)',
+              transform: `translate3d(${activeSlotIndex * 100}%, 0, 0)`,
+            }}
+          />
+        )}
 
         {/* 1. HOME */}
         <Link
@@ -79,7 +93,7 @@ export default function DashboardBottomNav({
             setActiveTabOverride('home');
             recordBrowseLocation('/dashboard');
           }}
-          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 flex flex-col items-center justify-center py-1 cursor-pointer ${
+          className={`relative z-10 touch-manipulation select-none active:scale-90 transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] flex flex-col items-center justify-center py-1 cursor-pointer ${
             isHome ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
@@ -98,7 +112,7 @@ export default function DashboardBottomNav({
             setActiveTabOverride('activity');
             recordBrowseLocation('/dashboard/activity');
           }}
-          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 relative flex flex-col items-center justify-center py-1 cursor-pointer ${
+          className={`relative z-10 touch-manipulation select-none active:scale-90 transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] flex flex-col items-center justify-center py-1 cursor-pointer ${
             isActivity ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
@@ -142,7 +156,7 @@ export default function DashboardBottomNav({
             setActiveTabOverride('chat');
             recordBrowseLocation('/dashboard/messages');
           }}
-          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 relative flex flex-col items-center justify-center py-1 cursor-pointer ${
+          className={`relative z-10 touch-manipulation select-none active:scale-90 transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] flex flex-col items-center justify-center py-1 cursor-pointer ${
             isChat ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
@@ -168,7 +182,7 @@ export default function DashboardBottomNav({
             setActiveTabOverride('profile');
             recordBrowseLocation('/dashboard/my-profile');
           }}
-          className={`touch-manipulation select-none active:scale-90 transition-transform duration-100 flex flex-col items-center justify-center py-1 cursor-pointer ${
+          className={`relative z-10 touch-manipulation select-none active:scale-90 transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] flex flex-col items-center justify-center py-1 cursor-pointer ${
             isProfile ? 'text-[#e21e5b]' : 'text-[#534344]/80 hover:text-[#e21e5b]'
           }`}
         >
