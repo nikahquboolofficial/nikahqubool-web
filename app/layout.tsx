@@ -4,6 +4,7 @@ import "./globals.css";
 import ChunkRecoveryGuard from "@/components/ChunkRecoveryGuard";
 import IosToastHost from "@/components/IosDynamicToast";
 import NetworkStatusBanner from "@/components/NetworkStatusBanner";
+import OpenInAppBanner from "@/components/layout/OpenInAppBanner";
 import PrivacyGuard from "@/components/PrivacyGuard";
 import SystemShutdownGate from "@/components/SystemShutdownGate";
 import TopProgressBar from "@/components/TopProgressBar";
@@ -249,6 +250,7 @@ export default function RootLayout({
         <ChunkRecoveryGuard />
         <IosToastHost />
         <TopProgressBar />
+        <OpenInAppBanner />
         <NetworkStatusBanner />
         {children}
       </body>
