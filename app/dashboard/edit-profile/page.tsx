@@ -725,18 +725,16 @@ export default function EditMyProfilePage() {
   }, [formData.NamazHabit, formData.QuranReading, formData.RozaHabit, formData.ZakatHabit, formData.HajjUmrah]);
 
   const isLifestyleCompleted = useMemo(() => {
-    return completedSections.includes('lifestyle') || 
-           Boolean(formData.DietType && formData.SmokeHabit && formData.DrinkHabit && formData.Sports && formData.LanguagesKnown && formData.Hobbies && formData.Music);
-  }, [completedSections, formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
+    return Boolean(formData.DietType && formData.SmokeHabit && formData.DrinkHabit && formData.Sports && formData.LanguagesKnown && formData.Hobbies && formData.Music);
+  }, [formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
 
   const hasAnyLifestyleField = useMemo(() => {
     return Boolean(formData.DietType || formData.SmokeHabit || formData.DrinkHabit || formData.Sports || formData.LanguagesKnown || formData.Hobbies || formData.Music);
   }, [formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
 
   const isOtherCompleted = useMemo(() => {
-    return completedSections.includes('other') || 
-           Boolean(formData.CollegeName && formData.Disability && formData.PartnerExpectations);
-  }, [completedSections, formData.CollegeName, formData.Disability, formData.PartnerExpectations]);
+    return Boolean(formData.CollegeName && formData.Disability && formData.PartnerExpectations);
+  }, [formData.CollegeName, formData.Disability, formData.PartnerExpectations]);
 
   const hasAnyOtherField = useMemo(() => {
     return Boolean(formData.CollegeName || (formData.Disability && formData.Disability !== 'None') || formData.PartnerExpectations);
