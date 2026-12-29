@@ -404,7 +404,6 @@ export default function MyProfilePage() {
               type="button"
               onClick={() => {
                 handleCopyMemberId(memberId);
-                showWebToast(`Member ID ${memberId} copied`);
               }}
               className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-full text-xs font-bold text-slate-700 active:scale-95 transition-all cursor-pointer shadow-2xs"
               title="Click to copy Member ID"
