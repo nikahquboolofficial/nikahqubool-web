@@ -1,7 +1,5 @@
 "use client";
 
-import RosePulseLoader from '@/components/common/RosePulseLoader';
-
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
@@ -1698,11 +1696,11 @@ export default function FindMatchPage() {
 
                 {/* 🌟 PROFILES CARD FEED */}
                 {loading ? (
-                  <RosePulseLoader
-                    title="Finding matching profiles…"
-                    subtitle="Filtering verified matches for you"
-                    minHeightClass="min-h-[380px]"
-                  />
+                  <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-5 pt-2 lg:pt-0">
+                    {[1, 2, 3, 4, 5, 6].map((i) => (
+                      <div key={i} className="aspect-[4/5] rounded-3xl shimmer-luxury shadow-sm border border-slate-100" />
+                    ))}
+                  </div>
                 ) : profiles.length === 0 ? (
                   <div className="bg-white rounded-3xl p-8 border border-slate-200/80 text-center space-y-3 mt-4 lg:mt-0 shadow-xs">
                     <div className="w-14 h-14 rounded-full bg-rose-50 text-[#E21E5B] flex items-center justify-center mx-auto">

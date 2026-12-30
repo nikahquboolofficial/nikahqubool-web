@@ -36,6 +36,7 @@ import {
 import { getAuthToken, syncUserProfilePhoto } from '@/lib/auth';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { clientValidateSingleFace } from '@/lib/faceDetectionClient';
+import RosePulseLoader from '@/components/common/RosePulseLoader';
 import ProfileAvatarLoader from '@/components/ProfileAvatarLoader';
 import { resolveMasterText } from '@/lib/masterResolver';
 import { ALLOWED_COUNTRIES } from '@/lib/countriesData';
@@ -2144,10 +2145,11 @@ export default function EditMyProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <ProfileAvatarLoader 
-          message="Loading your profile details..." 
-          subMessage="Fetching verified matrimonial data"
+      <div className="fixed inset-0 z-[9999] bg-white flex items-center justify-center">
+        <RosePulseLoader
+          title="Loading your profile details…"
+          subtitle="Fetching verified matrimonial data"
+          minHeightClass="min-h-screen"
         />
       </div>
     );

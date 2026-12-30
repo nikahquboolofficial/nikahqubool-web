@@ -1,7 +1,5 @@
 "use client";
 
-import RosePulseLoader from '@/components/common/RosePulseLoader';
-
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { confirmWithdrawInterest, showActionFeedback } from '@/components/ConfirmActionSheet';
@@ -1183,11 +1181,20 @@ function ActivityContent() {
 
         {/* FULL-PHOTO DARK-GRADIENT CARD FEED */}
         {loading ? (
-          <RosePulseLoader
-            title="Loading activity profiles…"
-            subtitle="Just a moment"
-            minHeightClass="min-h-[380px]"
-          />
+          <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-6 pt-1">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="space-y-2.5">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-slate-200 animate-pulse" />
+                    <div className="h-3.5 w-44 bg-slate-200 rounded animate-pulse" />
+                  </div>
+                  <div className="h-3 w-12 bg-slate-100 rounded animate-pulse" />
+                </div>
+                <div className="aspect-[4/5] rounded-3xl shimmer-luxury shadow-sm border border-slate-100" />
+              </div>
+            ))}
+          </div>
         ) : profiles.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}

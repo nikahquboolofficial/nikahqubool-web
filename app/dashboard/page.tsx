@@ -105,7 +105,14 @@ export default function VIPCleanDashboardPage() {
   const [page, setPage] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isInitialBoot, setIsInitialBoot] = useState<boolean>(true);
   const [fetchingMore, setFetchingMore] = useState(false);
+
+  useEffect(() => {
+    if (!loading && isInitialBoot) {
+      setIsInitialBoot(false);
+    }
+  }, [loading, isInitialBoot]);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [actionState, setActionState] = useState<{ [key: number]: boolean }>({});
   const [actionTypeState, setActionTypeState] = useState<{ [key: number]: string | null }>({});
@@ -827,12 +834,20 @@ export default function VIPCleanDashboardPage() {
         )}
 
         {/* PROFILES GRID */}
-        {loading ? (
-          <RosePulseLoader
-            title={activeTab === 'online' ? 'Finding online members…' : 'Finding your best matches…'}
-            subtitle="Curating verified profiles for you"
-            minHeightClass="min-h-[420px]"
-          />
+        {loading && isInitialBoot ? (
+          <div className="fixed inset-0 z-[9999] bg-white flex items-center justify-center">
+            <RosePulseLoader
+              title="Finding your best matches…"
+              subtitle="Curating verified profiles for you"
+              minHeightClass="min-h-screen"
+            />
+          </div>
+        ) : loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <ProfileCardSkeleton key={idx} />
+            ))}
+          </div>
         ) : displayedProfiles.length === 0 ? (
           <div className="py-16 px-4 text-center max-w-md mx-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 text-[#d91b5c] flex items-center justify-center mx-auto shadow-xs">
