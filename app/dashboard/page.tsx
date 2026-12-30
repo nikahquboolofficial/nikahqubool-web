@@ -809,30 +809,6 @@ export default function VIPCleanDashboardPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-[110px] md:pt-[116px] space-y-4">
-        {/* ☑️ DESIGN 1 UNVERIFIED TRUST NUDGE BANNER (Auto-hides once user earns Blue Tick) */}
-        {!isCurrentUserVerified && (
-          <div className="rounded-2xl bg-gradient-to-r from-[#FFF1F2] to-[#FFE4E6] border border-[#FECDD3] px-3.5 py-2.5 flex items-center gap-3 shadow-[0_2px_10px_rgba(217,27,92,0.06)]">
-            <div className="w-9 h-9 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BadgeCheck size={19} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-extrabold text-slate-900 leading-tight">
-                Get Verified Blue Tick
-              </p>
-              <p className="text-[11.5px] text-slate-600 leading-tight mt-0.5 truncate">
-                Verified profiles get 3× more responses
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push('/dashboard/verification')}
-              className="px-3.5 py-2 rounded-xl bg-[#d91b5c] hover:bg-[#be1650] text-white text-[12px] font-extrabold whitespace-nowrap shadow-xs cursor-pointer transition-all"
-            >
-              Verify
-            </button>
-          </div>
-        )}
-
         {/* PROFILES GRID */}
         {loading && isInitialBoot ? (
           <div className="fixed inset-0 z-[9999] bg-white flex items-center justify-center">
