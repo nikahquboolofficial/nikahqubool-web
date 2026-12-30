@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmLogout } from '@/components/ConfirmActionSheet';
+
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import {
   Bell, ChevronLeft, Check, Save, PauseCircle, Trash2, Power, Loader2,
@@ -1698,7 +1700,10 @@ function SettingsContent() {
 
                     <button
                       type="button"
-                      onClick={handleLogout}
+                      onClick={async () => {
+                        const ok = await confirmLogout();
+                        if (ok) handleLogout();
+                      }}
                       className="w-full px-3.5 py-3.5 flex items-center justify-between gap-3 hover:bg-rose-50/40 transition-colors cursor-pointer group text-left"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">

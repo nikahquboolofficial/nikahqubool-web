@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import { getOptimizedImageUrl, DEFAULT_FEMALE_AVATAR } from '@/lib/imageUtils';
 import { clearAuthCookies, getStoredUserPhoto } from '@/lib/auth';
+import { confirmLogout } from '@/components/ConfirmActionSheet';
 import { getClientSubscriptionStatus } from '@/lib/subscriptionUtils';
 
 interface DesktopAccountShellProps {
@@ -118,7 +119,9 @@ function DesktopAccountShellInner({
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const ok = await confirmLogout();
+    if (!ok) return;
     clearAuthCookies();
     if (typeof window !== 'undefined') {
       window.location.href = '/';

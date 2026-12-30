@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HeartOff, LogOut, AlertTriangle, X, Heart, Bookmark, RotateCcw, Check } from 'lucide-react';
+import { HeartOff, LogOut, AlertTriangle, X, Heart, Bookmark, RotateCcw, Check, User, CheckCircle2 } from 'lucide-react';
+import { getOptimizedImageUrl } from '@/lib/imageUtils';
 
 export type ActionFeedbackKind = 'heart' | 'sparkle' | 'undo' | 'accept' | 'neutral';
 
@@ -185,6 +186,91 @@ export default function ConfirmActionSheetHost() {
 
   const { title, subtitle, confirmLabel = 'Confirm', cancelLabel = 'Cancel', icon = 'warning' } = req.opts;
   const IconComp = icon === 'logout' ? LogOut : icon === 'withdraw' ? HeartOff : AlertTriangle;
+
+  // Logout 2 — Centered Profile Avatar + Quick Login Badge (Middle of Screen, 100% Parity with Flutter)
+  if (icon === 'logout') {
+    let firstName = 'your account';
+    let photoUrl = '';
+    if (typeof window !== 'undefined') {
+      try {
+        const rawDetails = localStorage.getItem('user_details');
+        const parsed = rawDetails ? JSON.parse(rawDetails) : null;
+        const fullName = String(
+          parsed?.fullName || parsed?.FullName || localStorage.getItem('full_name') || ''
+        ).trim();
+        if (fullName) firstName = fullName.split(/\s+/)[0];
+        const rawPhoto = String(
+          localStorage.getItem('profile_photo') ||
+            parsed?.mainPhotoUrl ||
+            parsed?.MainPhotoUrl ||
+            parsed?.photoUrl ||
+            parsed?.PhotoUrl ||
+            ''
+        ).trim();
+        if (rawPhoto && rawPhoto.toLowerCase() !== 'null') {
+          photoUrl = getOptimizedImageUrl(rawPhoto);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    return (
+      <>
+        {feedbackOverlay}
+        <AnimatePresence>
+          <div
+            onClick={() => closeWith(false)}
+            className="fixed inset-0 z-[10050] flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-5"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ type: 'spring', damping: 24, stiffness: 360 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-[330px] rounded-[24px] px-6 pt-6 pb-5 shadow-2xl border border-slate-100 text-center"
+            >
+              <div className="w-[60px] h-[60px] mx-auto mb-3.5 rounded-full overflow-hidden border-[3px] border-white bg-gradient-to-br from-[#D91B5C] to-[#FB7185] shadow-[0_8px_20px_rgba(217,27,92,0.28)] flex items-center justify-center">
+                {photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photoUrl} alt={firstName} className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-7 h-7 text-white" strokeWidth={2.2} />
+                )}
+              </div>
+
+              <h3 className="text-[17.5px] font-extrabold text-slate-900 tracking-tight">
+                Sign out of {firstName}?
+              </h3>
+
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11.5px] font-bold">
+                <CheckCircle2 size={14} className="shrink-0" />
+                <span>Your profile &amp; chats stay safe</span>
+              </div>
+
+              <div className="mt-5 flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => closeWith(false)}
+                  className="flex-1 h-11 rounded-[13px] border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[13.5px] font-extrabold transition-colors cursor-pointer"
+                >
+                  Stay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeWith(true)}
+                  className="flex-1 h-11 rounded-[13px] bg-[#E11D48] hover:bg-[#BE123C] text-white text-[13.5px] font-extrabold shadow-sm transition-colors cursor-pointer"
+                >
+                  Sign Out
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        </AnimatePresence>
+      </>
+    );
+  }
 
   return (
     <>

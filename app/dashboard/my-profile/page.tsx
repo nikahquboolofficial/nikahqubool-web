@@ -22,6 +22,7 @@ import { getOptimizedImageUrl, getFallbackPhoto, DEFAULT_FEMALE_AVATAR } from '@
 import { getAuthToken, getStoredUserPhoto, clearAuthCookies } from '@/lib/auth';
 import DesktopAccountShell from '@/components/layout/dashboard/DesktopAccountShell';
 import { showWebToast } from '@/components/IosDynamicToast';
+import { confirmLogout } from '@/components/ConfirmActionSheet';
 import { ProfileStatusIcons } from '@/components/common/ProfileBadges';
 
 // 🧮 100% REAL PROFILE COMPLETION CALCULATION
@@ -274,7 +275,9 @@ export default function MyProfilePage() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const ok = await confirmLogout();
+    if (!ok) return;
     clearAuthCookies();
     if (typeof window !== "undefined") {
       window.location.href = '/';
