@@ -786,10 +786,9 @@ export default function CompleteProfilePage() {
   const [failedPhotoSlot, setFailedPhotoSlot] = useState<{ index: number; message: string } | null>(null);
 
   // Final Profile Submit:
-  // 1. Selfie is ALWAYS captured once during Complete Profile (whether 0 or 1..4 photos uploaded).
-  // 2. Selfie is saved immediately even if a photo mismatches, so user never has to retake selfie.
-  // 3. On subsequent Submit (after replacing/removing photos), every remaining photo is matched against saved Master Vector;
-  //    if all photos are removed (0 left), profile submits cleanly without photos!
+  // Selfie is NO LONGER mandatory during Complete Profile (zero onboarding drop-off!).
+  // Photos (0..4) remain optional with solo human face validation; user enters Dashboard as Unverified
+  // and can verify anytime inside Dashboard / My Profile via Live Selfie (auto Blue Tick) or Govt ID (Admin).
   const handleFinalSubmit = async () => {
     if (loading || validatingSlotIndex !== null || selfieVerifying) return;
     const token = getAuthToken();
@@ -800,60 +799,8 @@ export default function CompleteProfilePage() {
 
     setPrivacySheetOpen(false);
     setGuidelinesOpen(false);
-
-    // Instant 0ms processing feedback on button click
-    setLoading(true);
-    setSubmitStatus("Preparing verification...");
-
-    // Check if this account already has a saved Master Selfie
-    let isVerified = selfieVerified;
-    if (!isVerified) {
-      const { getFaceStatusApi } = await import("@/lib/api");
-      isVerified = await getFaceStatusApi(token);
-      if (isVerified) setSelfieVerified(true);
-    }
-
-    // First-time user: ALWAYS open clean white Live Blink Selfie screen (even with 0 photos!)
-    if (!isVerified) {
-      setLoading(false);
-      setSubmitStatus("");
-      setSelfieScannerOpen(true);
-      return;
-    }
-
-    // Selfie already saved! If 0 photos remain, submit cleanly without photos.
-    const selectedPhotos = photoSlots.filter((p): p is { file: File; previewUrl: string; dataUrl: string } => p !== null);
-    if (selectedPhotos.length === 0) {
-      await executeFinalProfileSave();
-      return;
-    }
-
-    // Selfie already saved + 1..4 photos present: verify every photo against saved Master Vector
-    setSelfieVerifying(true);
-    setSubmitStatus("Verifying photos against your saved selfie...");
-    try {
-      const { validatePhotoAgainstMasterApi } = await import("@/lib/api");
-      for (let i = 0; i < selectedPhotos.length; i++) {
-        const res = await validatePhotoAgainstMasterApi(selectedPhotos[i].file, token);
-        if (!res.success) {
-          setSelfieVerifying(false);
-          setLoading(false);
-          setSubmitStatus("");
-          const msg = res.message || `Photo #${i + 1} doesn't match your verified selfie. Please replace or remove it.`;
-          setFailedPhotoSlot({ index: i, message: msg });
-          toast.error(msg, { id: 'nq-toast' });
-          return;
-        }
-      }
-      setFailedPhotoSlot(null);
-      setSelfieVerifying(false);
-      await executeFinalProfileSave();
-    } catch {
-      setSelfieVerifying(false);
-      setLoading(false);
-      setSubmitStatus("");
-      toast.error("Could not verify photos. Please try again.", { id: 'nq-toast' });
-    }
+    setFailedPhotoSlot(null);
+    await executeFinalProfileSave();
   };
 
   const handleSelfieCapturedForCompleteProfile = async (selfieDataUrl: string) => {
