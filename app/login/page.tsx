@@ -486,49 +486,44 @@ function LoginContent() {
                   </p>
                 </div>
 
-                {/* Single Real Visible OTP Input (opacity: 1, one-time-code) — 100% Android "Allow" Autofill Compatible */}
+                {/* 6 Smooth Clean OTP Boxes — Auto-focus box 1, instant advance, smooth backspace, no Allow popup */}
                 <form
-                  autoComplete="on"
+                  autoComplete="off"
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleVerifyOtp();
                   }}
                   className="space-y-4"
                 >
-                  <div className="relative">
-                    <input
-                      ref={(el) => {
-                        otpRefs.current[0] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      name="otp"
-                      autoComplete="one-time-code"
-                      autoFocus
-                      maxLength={6}
-                      placeholder="• • • • • •"
-                      value={otp.join('')}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
-                        const next = Array.from({ length: 6 }, (_, i) => clean[i] || '');
-                        setOtp(next);
-                        setError('');
-                        setApiMessage('');
-                        if (clean.length === 6) {
-                          handleVerifyOtp(clean);
-                        }
-                      }}
-                      onPaste={handleOtpPaste}
-                      aria-label="Enter 6-digit OTP"
-                      className={`w-full h-[58px] px-4 text-center text-[24px] font-black tracking-[0.55em] pl-[calc(1rem+0.55em)] rounded-[14px] transition-all duration-150 outline-none caret-[#d91b5c] placeholder:tracking-[0.35em] placeholder:text-slate-300 ${
-                        error || apiMessage
-                          ? 'border-[1.6px] border-[#FB7185] bg-[#FFF1F2]/50 text-[#d91b5c]'
-                          : otp.join('').length === 6
-                          ? 'border-[1.8px] border-[#d91b5c] bg-[#FFF1F2]/60 text-[#d91b5c]'
-                          : 'border-[1.5px] border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] focus:border-[2px] focus:border-[#d91b5c] focus:bg-white focus:shadow-[0_2px_12px_rgba(217,27,92,0.16)] focus:ring-[2px] focus:ring-[#d91b5c]/15'
-                      }`}
-                    />
+                  <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
+                    {otp.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => {
+                          otpRefs.current[idx] = el;
+                        }}
+                        type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        name={`nq-otp-box-${idx}`}
+                        autoComplete="off"
+                        autoFocus={idx === 0}
+                        maxLength={6}
+                        value={digit}
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => handleOtpChange(e.target.value, idx)}
+                        onKeyDown={(e) => handleOtpKeyDown(e, idx)}
+                        onPaste={handleOtpPaste}
+                        aria-label={`OTP digit ${idx + 1}`}
+                        className={`w-full h-[54px] sm:h-[58px] text-center text-[22px] font-black rounded-[13px] transition-all duration-150 outline-none caret-[#d91b5c] ${
+                          error || apiMessage
+                            ? 'border-[1.6px] border-[#FB7185] bg-[#FFF1F2]/50 text-[#d91b5c]'
+                            : digit
+                            ? 'border-[1.8px] border-[#d91b5c] bg-[#FFF1F2]/60 text-[#d91b5c]'
+                            : 'border-[1.5px] border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] focus:border-[2px] focus:border-[#d91b5c] focus:bg-white focus:shadow-[0_2px_12px_rgba(217,27,92,0.16)] focus:ring-[2px] focus:ring-[#d91b5c]/15'
+                        }`}
+                      />
+                    ))}
                   </div>
 
                   {/* Polished Inline Verifying Loader Pill */}
