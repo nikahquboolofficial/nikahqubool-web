@@ -232,6 +232,18 @@ export default function RootLayout({
       className="h-full antialiased font-sans"
     >
       <head>
+        {/* Google Tag Manager (GTM-56HJ6B5M) */}
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-56HJ6B5M"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap" rel="stylesheet" />
@@ -244,6 +256,14 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-56HJ6B5M"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
         <SystemShutdownGate />
         <PrivacyGuard />
         <ChunkRecoveryGuard />
