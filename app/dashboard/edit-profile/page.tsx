@@ -2771,23 +2771,6 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
-              {(formData.TotalBrothers !== undefined && formData.TotalBrothers !== null) && (
-                <div 
-                  onClick={openCountersSheet}
-                  className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
-                >
-                  <div>
-                    <span className="text-[13px] font-bold text-slate-900 block">Brother</span>
-                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">
-                      {Number(formData.TotalBrothers) > 0 
-                        ? `${formData.TotalBrothers} Brother (${formData.MarriedBrothers || 0} Married)` 
-                        : '0 Brother'}
-                    </span>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-400" />
-                </div>
-              )}
-
               {Boolean(formData.FatherName) && (
                 <div onClick={() => openTextInputSheet("Father's Name", "Enter father's full name", 'FatherName', formData.FatherName, "e.g. Mohd. Tariq Khan", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
                   <div>
@@ -2828,17 +2811,34 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
+              {(formData.TotalBrothers !== undefined && formData.TotalBrothers !== null) && (
+                <div
+                  onClick={openCountersSheet}
+                  className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
+                >
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Brother</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">
+                      {Number(formData.TotalBrothers) > 0
+                        ? `${formData.TotalBrothers}, (${formData.MarriedBrothers || 0} Married)`
+                        : '0'}
+                    </span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
               {(formData.TotalSisters !== undefined && formData.TotalSisters !== null) && (
-                <div 
+                <div
                   onClick={openCountersSheet}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
                 >
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Sister</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">
-                      {Number(formData.TotalSisters) > 0 
-                        ? `${formData.TotalSisters} Sister (${formData.MarriedSisters || 0} Married)` 
-                        : '0 Sister'}
+                      {Number(formData.TotalSisters) > 0
+                        ? `${formData.TotalSisters}, (${formData.MarriedSisters || 0} Married)`
+                        : '0'}
                     </span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
@@ -4276,72 +4276,77 @@ export default function EditMyProfilePage() {
               </motion.div>
             )}
 
-            {/* 🌟 GENERIC OPTION RADIO SHEET */}
+            {/* 🌟 GENERIC OPTION RADIO SHEET (Exact Reference Design) */}
             {activeSheet === 'option' && (
               <motion.div
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 300 }}
-                className="relative z-10 w-full max-w-lg bg-white rounded-t-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col space-y-4"
+                className="relative z-10 w-full max-w-lg flex flex-col items-center"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={closeSheet} className="p-1 text-slate-700 hover:bg-slate-100 rounded-full cursor-pointer">
-                      <X size={18} />
-                    </button>
-                    <h3 className="text-base font-black text-slate-900">{sheetTitle}</h3>
-                  </div>
-                </div>
-
-                {sheetOptions.length > 5 && (
-                  <div className="relative">
-                    <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
-                    <input 
-                      type="text"
-                      placeholder="Search option..."
-                      value={sheetSearch}
-                      onChange={(e) => setSheetSearch(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
-                    />
-                  </div>
-                )}
-
-                <div className="flex-1 overflow-y-auto space-y-1 divide-y divide-slate-100 pr-1">
-                  {filteredSheetOptions.map((opt) => {
-                    const isSelected = String(opt.id) === String(selectedSheetValue) || opt.value === selectedSheetValue;
-                    return (
-                      <div
-                        key={String(opt.id || opt.value)}
-                        onClick={() => setSelectedSheetValue(opt.id)}
-                        className="py-3 px-2 flex items-center justify-between cursor-pointer hover:bg-slate-50 rounded-xl"
-                      >
-                        <div className="space-y-0.5">
-                          <span className={`text-xs block ${isSelected ? 'font-black text-[#d91b5c]' : 'font-semibold text-slate-800'}`}>
-                            {opt.value}
-                          </span>
-                          {opt.desc && (
-                            <span className="text-[11px] text-slate-400 block">{opt.desc}</span>
-                          )}
-                        </div>
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          isSelected ? 'border-[#d91b5c]' : 'border-slate-300'
-                        }`}>
-                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-[#d91b5c]" />}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
                 <button
                   type="button"
-                  onClick={handleSaveOption}
-                  disabled={Boolean(savingField) || !selectedSheetValue}
-                  className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#d91b5c]"
+                  onClick={closeSheet}
+                  aria-label="Close"
+                  className="mb-3 w-10 h-10 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white border border-white/25 flex items-center justify-center shadow-lg transition-all cursor-pointer"
                 >
-                  {savingField ? <Loader2 size={18} className="animate-spin" /> : (!selectedSheetValue ? "Select an option" : "Update")}
+                  <X size={20} />
                 </button>
+                <div className="w-full bg-white rounded-t-3xl px-6 pt-6 pb-6 shadow-2xl max-h-[80vh] flex flex-col space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[17px] font-black text-slate-900 tracking-tight">{sheetTitle}</h3>
+                  </div>
+
+                  {sheetOptions.length > 5 && (
+                    <div className="relative">
+                      <Search size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                      <input 
+                        type="text"
+                        placeholder={`Search ${sheetTitle.replace(/^Select\s+/i, '').toLowerCase()}...`}
+                        value={sheetSearch}
+                        onChange={(e) => setSheetSearch(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 border border-slate-200/80 rounded-2xl text-[13px] font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex-1 overflow-y-auto space-y-0.5 pr-1">
+                    {filteredSheetOptions.map((opt) => {
+                      const isSelected = String(opt.id) === String(selectedSheetValue) || opt.value === selectedSheetValue;
+                      return (
+                        <div
+                          key={String(opt.id || opt.value)}
+                          onClick={() => setSelectedSheetValue(opt.id)}
+                          className="py-3.5 px-1 flex items-center justify-between cursor-pointer hover:bg-slate-50 rounded-xl transition-colors"
+                        >
+                          <div className="space-y-0.5 pr-3">
+                            <span className={`text-[14.5px] block ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-800'}`}>
+                              {opt.value}
+                            </span>
+                            {opt.desc && (
+                              <span className="text-[11px] text-slate-400 block">{opt.desc}</span>
+                            )}
+                          </div>
+                          <div className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected ? 'border-[#d91b5c]' : 'border-slate-400/70'
+                          }`}>
+                            {isSelected && <div className="w-[11px] h-[11px] rounded-full bg-[#d91b5c]" />}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveOption}
+                    disabled={Boolean(savingField) || !selectedSheetValue}
+                    className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-bold text-[15px] shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#d91b5c]"
+                  >
+                    {savingField ? <Loader2 size={18} className="animate-spin" /> : (!selectedSheetValue ? "Select an option" : "Update")}
+                  </button>
+                </div>
               </motion.div>
             )}
 
@@ -4613,89 +4618,72 @@ export default function EditMyProfilePage() {
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 300 }}
-                className="relative z-10 w-full max-w-lg bg-white rounded-t-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col space-y-4"
+                className="relative z-10 w-full max-w-lg flex flex-col items-center"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={backToWizardOrClose} className="p-1 text-slate-700 hover:bg-slate-100 rounded-full cursor-pointer">
-                      <X size={18} />
-                    </button>
-                    <div>
-                      <h3 className="text-base font-black text-slate-900">{multiSelectTitle}</h3>
-                      <p className="text-[11px] text-slate-500 font-medium">{multiSelectSubtitle}</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-[#d91b5c] bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
-                    {multiSelectItems.length}/10
-                  </span>
-                </div>
-
-                {multiSelectItems.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 p-2 bg-slate-50 rounded-xl border border-slate-100 max-h-20 overflow-y-auto">
-                    {multiSelectItems.map((item) => (
-                      <span 
-                        key={item}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d91b5c] text-white text-[11px] font-bold shadow-2xs"
-                      >
-                        <span>{item}</span>
-                        <X 
-                          size={12} 
-                          className="cursor-pointer hover:opacity-80" 
-                          onClick={() => toggleMultiSelectItem(item)}
-                        />
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="relative">
-                  <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
-                  <input 
-                    type="text"
-                    placeholder="Search options..."
-                    value={multiSelectSearch}
-                    onChange={(e) => setMultiSelectSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
-                  />
-                </div>
-
-                <div className="flex-1 overflow-y-auto pr-1 divide-y divide-slate-100">
-                  {filteredMultiSelectOptions.map((opt) => {
-                    const isSelected = multiSelectItems.includes(opt.value);
-                    return (
-                      <div
-                        key={String(opt.id || opt.value)}
-                        onClick={() => toggleMultiSelectItem(opt.value)}
-                        className="py-3 px-1.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 rounded-xl transition-colors"
-                      >
-                        <span className={`text-xs ${isSelected ? 'text-[#d91b5c] font-black' : 'text-slate-800 font-medium'}`}>
-                          {opt.value}
-                        </span>
-                        <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
-                          isSelected ? 'border-[#d91b5c] bg-[#d91b5c]' : 'border-slate-300'
-                        }`}>
-                          {isSelected && <Check size={13} className="text-white stroke-[3]" />}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {multiSelectItems.length === 0 && (
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200/70">
-                    <AlertCircle size={15} className="shrink-0 text-amber-600" />
-                    <span>Please select at least 1 option to update.</span>
-                  </div>
-                )}
-
                 <button
                   type="button"
-                  onClick={handleSaveMultiSelect}
-                  disabled={Boolean(savingField) || multiSelectItems.length === 0}
-                  className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#d91b5c]"
+                  onClick={backToWizardOrClose}
+                  aria-label="Close"
+                  className="mb-3 w-10 h-10 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white border border-white/25 flex items-center justify-center shadow-lg transition-all cursor-pointer"
                 >
-                  {savingField ? <Loader2 size={18} className="animate-spin" /> : (multiSelectItems.length === 0 ? "Select at least 1 item" : "Update")}
+                  <X size={20} />
                 </button>
+                <div className="w-full bg-white rounded-t-3xl px-6 pt-6 pb-6 shadow-2xl max-h-[82vh] flex flex-col space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[17px] font-black text-slate-900 tracking-tight">{multiSelectTitle}</h3>
+                    {multiSelectItems.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setMultiSelectItems([])}
+                        className="text-[13px] font-bold text-[#d91b5c] hover:underline cursor-pointer"
+                      >
+                        Clear all
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="relative">
+                    <Search size={16} className="absolute left-3.5 top-3 text-slate-400" />
+                    <input 
+                      type="text"
+                      placeholder={`Search ${multiSelectTitle.replace(/^Select\s+/i, '').toLowerCase()}`}
+                      value={multiSelectSearch}
+                      onChange={(e) => setMultiSelectSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 border border-slate-200/80 rounded-2xl text-[13px] font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20"
+                    />
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto pr-1 space-y-0.5">
+                    {filteredMultiSelectOptions.map((opt) => {
+                      const isSelected = multiSelectItems.includes(opt.value);
+                      return (
+                        <div
+                          key={String(opt.id || opt.value)}
+                          onClick={() => toggleMultiSelectItem(opt.value)}
+                          className="py-3.5 px-1 flex items-center justify-between cursor-pointer hover:bg-slate-50 rounded-xl transition-colors"
+                        >
+                          <span className={`text-[14.5px] ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-800 font-medium'}`}>
+                            {opt.value}
+                          </span>
+                          <div className={`w-[21px] h-[21px] rounded-[5px] border-[1.8px] flex items-center justify-center transition-all shrink-0 ${
+                            isSelected ? 'border-[#d91b5c] bg-[#d91b5c]' : 'border-slate-300 bg-white'
+                          }`}>
+                            {isSelected && <Check size={13} className="text-white stroke-[3]" />}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveMultiSelect}
+                    disabled={Boolean(savingField) || multiSelectItems.length === 0}
+                    className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-bold text-[15px] shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#d91b5c]"
+                  >
+                    {savingField ? <Loader2 size={18} className="animate-spin" /> : (multiSelectItems.length === 0 ? "Select at least 1 item" : "Update")}
+                  </button>
+                </div>
               </motion.div>
             )}
 
