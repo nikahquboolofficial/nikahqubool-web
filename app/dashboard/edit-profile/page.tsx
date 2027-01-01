@@ -222,6 +222,7 @@ export default function EditMyProfilePage() {
     FamilyLocation: '',
     FamilyType: 0,
     FamilyStatus: 0,
+    FamilyValues: '',
     NativeLocation: '',
     NativePlaceCountryId: 0,
     NativeCountryName: '',
@@ -256,6 +257,7 @@ export default function EditMyProfilePage() {
     DietType: '',
     SmokeHabit: '',
     DrinkHabit: '',
+    CookingSkill: '',
     LanguagesKnown: '',
     CanCook: '',
     Sports: '',
@@ -392,10 +394,14 @@ export default function EditMyProfilePage() {
     }
   }, [openedFromWizard, closeSheet]);
 
-  // 🌟 DEDICATED WIZARD SUBSTATES (Screenshot 3, 5, 7, 8)
+  // 🌟 DEDICATED WIZARD SUBSTATES (1-Field Partial Save Parity with Flutter App!)
   const [familyWizardData, setFamilyWizardData] = useState({
     familyType: 0,
     familyStatus: 0,
+    familyValues: '',
+    fatherName: '',
+    motherName: '',
+    familyAbout: '',
     nativeCountryId: 0,
     nativeStateId: 0,
     nativeCityId: 0,
@@ -412,6 +418,7 @@ export default function EditMyProfilePage() {
     namazHabit: '',
     quranReading: '',
     rozaHabit: '',
+    hijabOrBeard: '',
     zakatHabit: '',
     hajjUmrah: '',
   });
@@ -420,6 +427,7 @@ export default function EditMyProfilePage() {
     dietType: '',
     smokeHabit: '',
     drinkHabit: '',
+    cookingSkill: '',
     sports: [] as string[],
     languages: [] as string[],
     hobbies: [] as string[],
@@ -529,11 +537,12 @@ export default function EditMyProfilePage() {
       TotalSisters: p.totalSisters !== undefined && p.totalSisters !== null ? Number(p.totalSisters) : 0,
       MarriedSisters: p.marriedSisters !== undefined && p.marriedSisters !== null ? Number(p.marriedSisters) : 0,
       FamilyAbout: p.familyAbout || '',
+      FamilyValues: String(p.familyValues || '') === '1' ? 'Traditional' : String(p.familyValues || '') === '2' ? 'Moderate' : String(p.familyValues || '') === '3' ? 'Islamic / Deeni' : String(p.familyValues || '') === '4' ? 'Liberal' : (p.familyValuesName || ''),
 
       // Contact Details
       MobileNumber: p.mobileNumber || p.MobileNumber || '',
       Email: p.email || p.Email || '',
-      WhatsAppNumber: p.whatsAppNumber || p.WhatsAppNumber || p.waliContactNumber || p.WaliContactNumber || '',
+      WhatsAppNumber: p.whatsAppNumber || p.WhatsAppNumber || '',
 
       // Religious Details
       NamazHabit: p.namazHabit || p.NamazHabit || '',
@@ -547,6 +556,7 @@ export default function EditMyProfilePage() {
       DietType: p.dietType || '',
       SmokeHabit: p.smokeHabit || '',
       DrinkHabit: p.drinkHabit || p.drinkHabitName || '',
+      CookingSkill: p.cookingSkill || p.cookingSkillName || (p.cookingSkillId ? (masterData.COOKING_SKILLS?.find((o: any) => Number(o.id) === Number(p.cookingSkillId))?.value || '') : ''),
       LanguagesKnown: p.languagesKnown || p.LanguagesKnown || '',
       CanCook: p.canCook === true ? 'Yes' : (p.canCook === false ? 'No' : (p.canCook || '')),
       Sports: p.sports || p.Sports || '',
@@ -696,42 +706,44 @@ export default function EditMyProfilePage() {
   }, [photos, formData.MainPhotoUrl]);
 
   const isFamilyCompleted = useMemo(() => {
-    return completedSections.includes('family') || 
-           Boolean(Number(formData.FamilyType) > 0 && 
-                   Number(formData.FamilyStatus) > 0 && 
-                   (formData.NativeLocation || Number(formData.NativePlaceCityId) > 0) && 
-                   (formData.FatherOccupation && formData.FatherOccupation !== 'None') && 
-                   (formData.MotherOccupation && formData.MotherOccupation !== 'None') && 
-                   formData.TotalBrothers !== undefined && formData.TotalBrothers !== null &&
-                   formData.TotalSisters !== undefined && formData.TotalSisters !== null);
-  }, [completedSections, formData.FamilyType, formData.FamilyStatus, formData.FatherOccupation, formData.MotherOccupation, formData.NativeLocation, formData.NativePlaceCityId, formData.TotalBrothers, formData.TotalSisters]);
+    return Boolean(Number(formData.FamilyType) > 0 &&
+                   Number(formData.FamilyStatus) > 0 &&
+                   Boolean(formData.FatherName) &&
+                   Boolean(formData.MotherName) &&
+                   (formData.NativeLocation || Number(formData.NativePlaceCityId) > 0) &&
+                   (formData.FatherOccupation && formData.FatherOccupation !== 'None') &&
+                   (formData.MotherOccupation && formData.MotherOccupation !== 'None'));
+  }, [formData.FamilyType, formData.FamilyStatus, formData.FatherName, formData.MotherName, formData.FatherOccupation, formData.MotherOccupation, formData.NativeLocation, formData.NativePlaceCityId]);
 
   const hasAnyFamilyField = useMemo(() => {
-    return Boolean(Number(formData.FamilyType) > 0 || 
-                   Number(formData.FamilyStatus) > 0 || 
-                   (formData.NativeLocation || Number(formData.NativePlaceCityId) > 0) || 
-                   (formData.FatherOccupation && formData.FatherOccupation !== 'None') || 
-                   (formData.MotherOccupation && formData.MotherOccupation !== 'None') || 
-                   (formData.TotalBrothers !== undefined && formData.TotalBrothers !== null && formData.TotalBrothers > 0) || 
+    return Boolean(Number(formData.FamilyType) > 0 ||
+                   Number(formData.FamilyStatus) > 0 ||
+                   Boolean(formData.FamilyValues) ||
+                   Boolean(formData.FatherName) ||
+                   Boolean(formData.MotherName) ||
+                   Boolean(formData.FamilyAbout) ||
+                   (formData.NativeLocation || Number(formData.NativePlaceCityId) > 0) ||
+                   (formData.FatherOccupation && formData.FatherOccupation !== 'None') ||
+                   (formData.MotherOccupation && formData.MotherOccupation !== 'None') ||
+                   (formData.TotalBrothers !== undefined && formData.TotalBrothers !== null && formData.TotalBrothers > 0) ||
                    (formData.TotalSisters !== undefined && formData.TotalSisters !== null && formData.TotalSisters > 0));
-  }, [formData.FamilyType, formData.FamilyStatus, formData.FatherOccupation, formData.MotherOccupation, formData.NativeLocation, formData.NativePlaceCityId, formData.TotalBrothers, formData.TotalSisters]);
+  }, [formData.FamilyType, formData.FamilyStatus, formData.FamilyValues, formData.FatherName, formData.MotherName, formData.FamilyAbout, formData.FatherOccupation, formData.MotherOccupation, formData.NativeLocation, formData.NativePlaceCityId, formData.TotalBrothers, formData.TotalSisters]);
 
   const isReligiousCompleted = useMemo(() => {
-    return completedSections.includes('religious') || 
-           Boolean(formData.NamazHabit && formData.QuranReading && formData.RozaHabit && formData.ZakatHabit && formData.HajjUmrah);
-  }, [completedSections, formData.NamazHabit, formData.QuranReading, formData.RozaHabit, formData.ZakatHabit, formData.HajjUmrah]);
+    return Boolean(formData.NamazHabit && formData.QuranReading && formData.RozaHabit && formData.HijabOrBeard && formData.ZakatHabit && formData.HajjUmrah);
+  }, [formData.NamazHabit, formData.QuranReading, formData.RozaHabit, formData.HijabOrBeard, formData.ZakatHabit, formData.HajjUmrah]);
 
   const hasAnyReligiousField = useMemo(() => {
-    return Boolean(formData.NamazHabit || formData.QuranReading || formData.RozaHabit || formData.ZakatHabit || formData.HajjUmrah);
-  }, [formData.NamazHabit, formData.QuranReading, formData.RozaHabit, formData.ZakatHabit, formData.HajjUmrah]);
+    return Boolean(formData.NamazHabit || formData.QuranReading || formData.RozaHabit || formData.HijabOrBeard || formData.ZakatHabit || formData.HajjUmrah);
+  }, [formData.NamazHabit, formData.QuranReading, formData.RozaHabit, formData.HijabOrBeard, formData.ZakatHabit, formData.HajjUmrah]);
 
   const isLifestyleCompleted = useMemo(() => {
-    return Boolean(formData.DietType && formData.SmokeHabit && formData.DrinkHabit && formData.Sports && formData.LanguagesKnown && formData.Hobbies && formData.Music);
-  }, [formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
+    return Boolean(formData.DietType && formData.SmokeHabit && formData.DrinkHabit && formData.CookingSkill && formData.Sports && formData.LanguagesKnown && formData.Hobbies && formData.Music);
+  }, [formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.CookingSkill, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
 
   const hasAnyLifestyleField = useMemo(() => {
-    return Boolean(formData.DietType || formData.SmokeHabit || formData.DrinkHabit || formData.Sports || formData.LanguagesKnown || formData.Hobbies || formData.Music);
-  }, [formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
+    return Boolean(formData.DietType || formData.SmokeHabit || formData.DrinkHabit || formData.CookingSkill || formData.Sports || formData.LanguagesKnown || formData.Hobbies || formData.Music);
+  }, [formData.DietType, formData.SmokeHabit, formData.DrinkHabit, formData.CookingSkill, formData.Sports, formData.LanguagesKnown, formData.Hobbies, formData.Music]);
 
   const isOtherCompleted = useMemo(() => {
     return Boolean(formData.CollegeName && formData.Disability && formData.PartnerExpectations);
@@ -850,6 +862,10 @@ export default function EditMyProfilePage() {
       nativeStateId: formData.NativePlaceStateId || 0,
       nativeCityId: formData.NativePlaceCityId || 0,
       nativeLocation: formData.NativeLocation || '',
+      familyValues: formData.FamilyValues || '',
+      fatherName: formData.FatherName || '',
+      motherName: formData.MotherName || '',
+      familyAbout: formData.FamilyAbout || '',
       fatherOccupation: formData.FatherOccupation || '',
       motherOccupation: formData.MotherOccupation || '',
       totalBrothers: formData.TotalBrothers !== undefined && formData.TotalBrothers !== null ? Number(formData.TotalBrothers) : 0,
@@ -866,6 +882,7 @@ export default function EditMyProfilePage() {
       namazHabit: formData.NamazHabit || '',
       quranReading: formData.QuranReading || '',
       rozaHabit: formData.RozaHabit || '',
+      hijabOrBeard: formData.HijabOrBeard || '',
       zakatHabit: formData.ZakatHabit || '',
       hajjUmrah: formData.HajjUmrah || '',
     });
@@ -878,6 +895,7 @@ export default function EditMyProfilePage() {
       dietType: formData.DietType || '',
       smokeHabit: formData.SmokeHabit || '',
       drinkHabit: formData.DrinkHabit || '',
+      cookingSkill: formData.CookingSkill || '',
       sports: formData.Sports ? formData.Sports.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
       languages: formData.LanguagesKnown ? formData.LanguagesKnown.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
       hobbies: formData.Hobbies ? formData.Hobbies.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
@@ -952,37 +970,20 @@ export default function EditMyProfilePage() {
     }
   };
 
-  // 🌟 SAVE FAMILY WIZARD HANDLER
+  // 🌟 SAVE FAMILY WIZARD HANDLER (1-Field Partial Save — Zero Forced All-Field Blocker!)
   const handleSaveFamilyWizard = async () => {
     const token = getAuthToken();
     if (!token) return;
 
-    if (!familyWizardData.familyType) {
-      toast.error("Please select Family Type.", { id: 'nq-toast' });
-      return;
-    }
-    if (!familyWizardData.familyStatus) {
-      toast.error("Please select Family Status.", { id: 'nq-toast' });
-      return;
-    }
-    if (!familyWizardData.nativeLocation && !familyWizardData.nativeStateId) {
-      toast.error("Please select Native Location.", { id: 'nq-toast' });
-      return;
-    }
-    if (!familyWizardData.fatherOccupation) {
-      toast.error("Please select Father's Occupation.", { id: 'nq-toast' });
-      return;
-    }
-    if (!familyWizardData.motherOccupation) {
-      toast.error("Please select Mother's Occupation.", { id: 'nq-toast' });
-      return;
-    }
-    if (familyWizardData.totalBrothers === undefined || familyWizardData.totalBrothers === null) {
-      toast.error("Please select number of Brothers.", { id: 'nq-toast' });
-      return;
-    }
-    if (familyWizardData.totalSisters === undefined || familyWizardData.totalSisters === null) {
-      toast.error("Please select number of Sisters.", { id: 'nq-toast' });
+    const hasAny = Boolean(
+      familyWizardData.familyType || familyWizardData.familyStatus || familyWizardData.familyValues ||
+      familyWizardData.fatherName.trim() || familyWizardData.motherName.trim() || familyWizardData.familyAbout.trim() ||
+      familyWizardData.fatherOccupation || familyWizardData.motherOccupation ||
+      familyWizardData.nativeLocation || familyWizardData.nativeStateId ||
+      Number(familyWizardData.totalBrothers) > 0 || Number(familyWizardData.totalSisters) > 0
+    );
+    if (!hasAny) {
+      toast.error("Please fill or select at least 1 family detail to save.", { id: 'nq-toast' });
       return;
     }
 
@@ -990,64 +991,58 @@ export default function EditMyProfilePage() {
     try {
       const fd = new FormData();
       fd.append("UserId", String(formData.UserId || 0));
-      fd.append("FamilyType", String(familyWizardData.familyType));
-      fd.append("FamilyStatus", String(familyWizardData.familyStatus));
-      fd.append("FatherOccupation", familyWizardData.fatherOccupation);
-      fd.append("MotherOccupation", familyWizardData.motherOccupation);
-      const fOpt = parentOccupationOpts.find(o => o.value.toLowerCase() === (familyWizardData.fatherOccupation || '').toLowerCase());
-      const mOpt = parentOccupationOpts.find(o => o.value.toLowerCase() === (familyWizardData.motherOccupation || '').toLowerCase());
-      if (fOpt?.id) fd.append("FatherOccupationId", String(fOpt.id));
-      if (mOpt?.id) fd.append("MotherOccupationId", String(mOpt.id));
-      fd.append("TotalBrothers", String(familyWizardData.totalBrothers));
+      if (familyWizardData.familyType) fd.append("FamilyType", String(familyWizardData.familyType));
+      if (familyWizardData.familyStatus) fd.append("FamilyStatus", String(familyWizardData.familyStatus));
+      if (familyWizardData.familyValues) {
+        const fvObj = familyValuesOpts.find(o => o.value.toLowerCase() === familyWizardData.familyValues.toLowerCase());
+        if (fvObj?.id) fd.append("FamilyValues", String(fvObj.id));
+        fd.append("FamilyValuesName", familyWizardData.familyValues);
+      }
+      if (familyWizardData.fatherName.trim()) fd.append("FatherName", familyWizardData.fatherName.trim());
+      if (familyWizardData.motherName.trim()) fd.append("MotherName", familyWizardData.motherName.trim());
+      if (familyWizardData.familyAbout.trim()) fd.append("FamilyAbout", familyWizardData.familyAbout.trim());
+      if (familyWizardData.fatherOccupation) {
+        fd.append("FatherOccupation", familyWizardData.fatherOccupation);
+        const fOpt = parentOccupationOpts.find(o => o.value.toLowerCase() === familyWizardData.fatherOccupation.toLowerCase());
+        if (fOpt?.id) fd.append("FatherOccupationId", String(fOpt.id));
+      }
+      if (familyWizardData.motherOccupation) {
+        fd.append("MotherOccupation", familyWizardData.motherOccupation);
+        const mOpt = parentOccupationOpts.find(o => o.value.toLowerCase() === familyWizardData.motherOccupation.toLowerCase());
+        if (mOpt?.id) fd.append("MotherOccupationId", String(mOpt.id));
+      }
+      fd.append("TotalBrothers", String(familyWizardData.totalBrothers || 0));
       fd.append("MarriedBrothers", String(familyWizardData.marriedBrothers || 0));
-      fd.append("TotalSisters", String(familyWizardData.totalSisters));
+      fd.append("TotalSisters", String(familyWizardData.totalSisters || 0));
       fd.append("MarriedSisters", String(familyWizardData.marriedSisters || 0));
-      if (familyWizardData.nativeCountryId) {
-        fd.append("NativePlaceCountryId", String(familyWizardData.nativeCountryId));
-      }
-      if (familyWizardData.nativeStateId) {
-        fd.append("NativePlaceStateId", String(familyWizardData.nativeStateId));
-      }
-      if (familyWizardData.nativeCityId) {
-        fd.append("NativePlaceCityId", String(familyWizardData.nativeCityId));
-      }
-      if (familyWizardData.nativeLocation) {
-        fd.append("NativeLocation", familyWizardData.nativeLocation);
-      }
-      fd.append("CompletedSection", "family");
+      if (familyWizardData.nativeCountryId) fd.append("NativePlaceCountryId", String(familyWizardData.nativeCountryId));
+      if (familyWizardData.nativeStateId) fd.append("NativePlaceStateId", String(familyWizardData.nativeStateId));
+      if (familyWizardData.nativeCityId) fd.append("NativePlaceCityId", String(familyWizardData.nativeCityId));
+      if (familyWizardData.nativeLocation) fd.append("NativeLocation", familyWizardData.nativeLocation);
 
       const res = await updateProfileApi(fd, token);
       if (res.success || (res as any).Success === 1) {
         setFormData((prev: any) => ({
           ...prev,
-          FamilyType: familyWizardData.familyType,
-          FamilyStatus: familyWizardData.familyStatus,
-          FatherOccupation: familyWizardData.fatherOccupation,
-          FatherOccupationId: fOpt?.id || prev.FatherOccupationId,
-          MotherOccupation: familyWizardData.motherOccupation,
-          MotherOccupationId: mOpt?.id || prev.MotherOccupationId,
+          FamilyType: familyWizardData.familyType || prev.FamilyType,
+          FamilyStatus: familyWizardData.familyStatus || prev.FamilyStatus,
+          FamilyValues: familyWizardData.familyValues || prev.FamilyValues,
+          FatherName: familyWizardData.fatherName.trim() || prev.FatherName,
+          MotherName: familyWizardData.motherName.trim() || prev.MotherName,
+          FamilyAbout: familyWizardData.familyAbout.trim() || prev.FamilyAbout,
+          FatherOccupation: familyWizardData.fatherOccupation || prev.FatherOccupation,
+          MotherOccupation: familyWizardData.motherOccupation || prev.MotherOccupation,
           TotalBrothers: familyWizardData.totalBrothers,
           MarriedBrothers: familyWizardData.marriedBrothers || 0,
           TotalSisters: familyWizardData.totalSisters,
           MarriedSisters: familyWizardData.marriedSisters || 0,
           NativePlaceCountryId: familyWizardData.nativeCountryId || prev.NativePlaceCountryId,
-          NativePlaceStateId: familyWizardData.nativeStateId,
-          NativePlaceCityId: familyWizardData.nativeCityId,
+          NativePlaceStateId: familyWizardData.nativeStateId || prev.NativePlaceStateId,
+          NativePlaceCityId: familyWizardData.nativeCityId || prev.NativePlaceCityId,
           NativeLocation: familyWizardData.nativeLocation || prev.NativeLocation,
         }));
-
-        const nextCompleted = Array.from(new Set([...completedSections, 'family']));
-        setCompletedSections(nextCompleted);
         closeSheet();
-
-        const newScore = Math.min(100, profileCompletionScore + 10);
-        setCelebrationModal({
-          isOpen: true,
-          title: "Family Details",
-          scoreAdded: 10,
-          remainingScore: 100 - newScore,
-          nextSection: !isReligiousCompleted ? 'religious' : (!isLifestyleCompleted ? 'lifestyle' : (!isOtherCompleted ? 'other' : undefined))
-        });
+        toast.success("Family details updated!", { id: 'nq-toast' });
       } else {
         toast.error(res.message || "Failed to save family details", { id: 'nq-toast' });
       }
@@ -1058,29 +1053,17 @@ export default function EditMyProfilePage() {
     }
   };
 
-  // 🌟 SAVE RELIGIOUS WIZARD HANDLER
+  // 🌟 SAVE RELIGIOUS WIZARD HANDLER (1-Field Partial Save + Gender-Smart Hijab/Beard!)
   const handleSaveReligiousWizard = async () => {
     const token = getAuthToken();
     if (!token) return;
 
-    if (!religiousWizardData.namazHabit) {
-      toast.error("Please select Namaz Habit.", { id: 'nq-toast' });
-      return;
-    }
-    if (!religiousWizardData.quranReading) {
-      toast.error("Please select Quran Recitation habit.", { id: 'nq-toast' });
-      return;
-    }
-    if (!religiousWizardData.rozaHabit) {
-      toast.error("Please select Roza (Fasting) habit.", { id: 'nq-toast' });
-      return;
-    }
-    if (!religiousWizardData.zakatHabit) {
-      toast.error("Please select Zakat Habit.", { id: 'nq-toast' });
-      return;
-    }
-    if (!religiousWizardData.hajjUmrah) {
-      toast.error("Please select Hajj or Umrah status.", { id: 'nq-toast' });
+    const hasAny = Boolean(
+      religiousWizardData.namazHabit || religiousWizardData.quranReading || religiousWizardData.rozaHabit ||
+      religiousWizardData.hijabOrBeard || religiousWizardData.zakatHabit || religiousWizardData.hajjUmrah
+    );
+    if (!hasAny) {
+      toast.error("Please select at least 1 religious detail to save.", { id: 'nq-toast' });
       return;
     }
 
@@ -1088,51 +1071,50 @@ export default function EditMyProfilePage() {
     try {
       const fd = new FormData();
       fd.append("UserId", String(formData.UserId || 0));
-      fd.append("NamazHabit", religiousWizardData.namazHabit);
-      const nOpt = namazOpts.find(o => o.value.toLowerCase() === religiousWizardData.namazHabit.toLowerCase());
-      if (nOpt?.id) fd.append("NamazHabitId", String(nOpt.id));
-
-      fd.append("QuranReading", religiousWizardData.quranReading);
-      const qOpt = quranOpts.find(o => o.value.toLowerCase() === religiousWizardData.quranReading.toLowerCase());
-      if (qOpt?.id) fd.append("QuranReadingId", String(qOpt.id));
-
-      fd.append("RozaHabit", religiousWizardData.rozaHabit);
-      const rOpt = rozaOpts.find(o => o.value.toLowerCase() === religiousWizardData.rozaHabit.toLowerCase());
-      if (rOpt?.id) fd.append("RozaHabitId", String(rOpt.id));
-
-      fd.append("ZakatHabit", religiousWizardData.zakatHabit);
-      const zOpt = zakatOpts.find(o => o.value.toLowerCase() === religiousWizardData.zakatHabit.toLowerCase());
-      if (zOpt?.id) fd.append("ZakatHabitId", String(zOpt.id));
-
-      fd.append("HajjUmrah", religiousWizardData.hajjUmrah);
-      const hOpt = hajjOpts.find(o => o.value.toLowerCase() === religiousWizardData.hajjUmrah.toLowerCase());
-      if (hOpt?.id) fd.append("HajjUmrahId", String(hOpt.id));
-
-      fd.append("CompletedSection", "religious");
+      if (religiousWizardData.namazHabit) {
+        fd.append("NamazHabit", religiousWizardData.namazHabit);
+        const nOpt = namazOpts.find(o => o.value.toLowerCase() === religiousWizardData.namazHabit.toLowerCase());
+        if (nOpt?.id) fd.append("NamazHabitId", String(nOpt.id));
+      }
+      if (religiousWizardData.quranReading) {
+        fd.append("QuranReading", religiousWizardData.quranReading);
+        const qOpt = quranOpts.find(o => o.value.toLowerCase() === religiousWizardData.quranReading.toLowerCase());
+        if (qOpt?.id) fd.append("QuranReadingId", String(qOpt.id));
+      }
+      if (religiousWizardData.rozaHabit) {
+        fd.append("RozaHabit", religiousWizardData.rozaHabit);
+        const rOpt = rozaOpts.find(o => o.value.toLowerCase() === religiousWizardData.rozaHabit.toLowerCase());
+        if (rOpt?.id) fd.append("RozaHabitId", String(rOpt.id));
+      }
+      if (religiousWizardData.hijabOrBeard) {
+        fd.append("HijabOrBeard", religiousWizardData.hijabOrBeard);
+        const hbOpt = hijabBeardOpts.find((o: any) => o.value.toLowerCase() === religiousWizardData.hijabOrBeard.toLowerCase());
+        if (hbOpt?.id) fd.append("HijabOrBeardId", String(hbOpt.id));
+      }
+      if (religiousWizardData.zakatHabit) {
+        fd.append("ZakatHabit", religiousWizardData.zakatHabit);
+        const zOpt = zakatOpts.find(o => o.value.toLowerCase() === religiousWizardData.zakatHabit.toLowerCase());
+        if (zOpt?.id) fd.append("ZakatHabitId", String(zOpt.id));
+      }
+      if (religiousWizardData.hajjUmrah) {
+        fd.append("HajjUmrah", religiousWizardData.hajjUmrah);
+        const hOpt = hajjOpts.find(o => o.value.toLowerCase() === religiousWizardData.hajjUmrah.toLowerCase());
+        if (hOpt?.id) fd.append("HajjUmrahId", String(hOpt.id));
+      }
 
       const res = await updateProfileApi(fd, token);
       if (res.success || (res as any).Success === 1) {
         setFormData((prev: any) => ({
           ...prev,
-          NamazHabit: religiousWizardData.namazHabit,
-          QuranReading: religiousWizardData.quranReading,
-          RozaHabit: religiousWizardData.rozaHabit,
-          ZakatHabit: religiousWizardData.zakatHabit,
-          HajjUmrah: religiousWizardData.hajjUmrah,
+          NamazHabit: religiousWizardData.namazHabit || prev.NamazHabit,
+          QuranReading: religiousWizardData.quranReading || prev.QuranReading,
+          RozaHabit: religiousWizardData.rozaHabit || prev.RozaHabit,
+          HijabOrBeard: religiousWizardData.hijabOrBeard || prev.HijabOrBeard,
+          ZakatHabit: religiousWizardData.zakatHabit || prev.ZakatHabit,
+          HajjUmrah: religiousWizardData.hajjUmrah || prev.HajjUmrah,
         }));
-
-        const nextCompleted = Array.from(new Set([...completedSections, 'religious']));
-        setCompletedSections(nextCompleted);
         closeSheet();
-
-        const newScore = Math.min(100, profileCompletionScore + 5);
-        setCelebrationModal({
-          isOpen: true,
-          title: "Religious Details",
-          scoreAdded: 5,
-          remainingScore: 100 - newScore,
-          nextSection: !isLifestyleCompleted ? 'lifestyle' : (!isOtherCompleted ? 'other' : undefined)
-        });
+        toast.success("Religious details updated!", { id: 'nq-toast' });
       } else {
         toast.error(res.message || "Failed to save religious details", { id: 'nq-toast' });
       }
@@ -1143,37 +1125,19 @@ export default function EditMyProfilePage() {
     }
   };
 
-  // 🌟 SAVE LIFESTYLE WIZARD HANDLER
+  // 🌟 SAVE LIFESTYLE WIZARD HANDLER (1-Field Partial Save + Cooking Skills!)
   const handleSaveLifestyleWizard = async () => {
     const token = getAuthToken();
     if (!token) return;
 
-    if (!lifestyleWizardData.dietType) {
-      toast.error("Please select Diet Type.", { id: 'nq-toast' });
-      return;
-    }
-    if (!lifestyleWizardData.smokeHabit) {
-      toast.error("Please select Smoking Habit.", { id: 'nq-toast' });
-      return;
-    }
-    if (!lifestyleWizardData.drinkHabit) {
-      toast.error("Please select Drinking Habit.", { id: 'nq-toast' });
-      return;
-    }
-    if (lifestyleWizardData.sports.length === 0) {
-      toast.error("Please select at least one Sport or Fitness activity.", { id: 'nq-toast' });
-      return;
-    }
-    if (lifestyleWizardData.languages.length === 0) {
-      toast.error("Please select at least one Language.", { id: 'nq-toast' });
-      return;
-    }
-    if (lifestyleWizardData.hobbies.length === 0) {
-      toast.error("Please select at least one Hobby.", { id: 'nq-toast' });
-      return;
-    }
-    if (lifestyleWizardData.music.length === 0) {
-      toast.error("Please select at least one Music preference.", { id: 'nq-toast' });
+    const hasAny = Boolean(
+      lifestyleWizardData.dietType || lifestyleWizardData.smokeHabit || lifestyleWizardData.drinkHabit ||
+      lifestyleWizardData.cookingSkill ||
+      lifestyleWizardData.sports.length > 0 || lifestyleWizardData.languages.length > 0 ||
+      lifestyleWizardData.hobbies.length > 0 || lifestyleWizardData.music.length > 0
+    );
+    if (!hasAny) {
+      toast.error("Please select at least 1 lifestyle detail to save.", { id: 'nq-toast' });
       return;
     }
 
@@ -1181,51 +1145,47 @@ export default function EditMyProfilePage() {
     try {
       const fd = new FormData();
       fd.append("UserId", String(formData.UserId || 0));
-      fd.append("DietType", lifestyleWizardData.dietType);
-      const dtOpt = dietOpts.find(o => o.value.toLowerCase() === lifestyleWizardData.dietType.toLowerCase());
-      if (dtOpt?.id) fd.append("DietTypeId", String(dtOpt.id));
-
-      fd.append("SmokeHabit", lifestyleWizardData.smokeHabit);
-      const smOpt = smokeOpts.find(o => o.value.toLowerCase() === lifestyleWizardData.smokeHabit.toLowerCase());
-      if (smOpt?.id) fd.append("SmokeHabitId", String(smOpt.id));
-
-      fd.append("DrinkHabit", lifestyleWizardData.drinkHabit);
-      const drOpt = drinkOpts.find(o => o.value.toLowerCase() === lifestyleWizardData.drinkHabit.toLowerCase());
-      if (drOpt?.id) fd.append("DrinkHabitId", String(drOpt.id));
-
-      fd.append("Sports", lifestyleWizardData.sports.join(', '));
-      fd.append("LanguagesKnown", lifestyleWizardData.languages.join(', '));
-      fd.append("Hobbies", lifestyleWizardData.hobbies.join(', '));
-      fd.append("Interests", lifestyleWizardData.interests.join(', '));
-      fd.append("Music", lifestyleWizardData.music.join(', '));
-      fd.append("CompletedSection", "lifestyle");
+      if (lifestyleWizardData.dietType) {
+        fd.append("DietType", lifestyleWizardData.dietType);
+        const dtOpt = dietOpts.find(o => o.value.toLowerCase() === lifestyleWizardData.dietType.toLowerCase());
+        if (dtOpt?.id) fd.append("DietTypeId", String(dtOpt.id));
+      }
+      if (lifestyleWizardData.smokeHabit) {
+        fd.append("SmokeHabit", lifestyleWizardData.smokeHabit);
+        const smOpt = smokeOpts.find(o => o.value.toLowerCase() === lifestyleWizardData.smokeHabit.toLowerCase());
+        if (smOpt?.id) fd.append("SmokeHabitId", String(smOpt.id));
+      }
+      if (lifestyleWizardData.drinkHabit) {
+        fd.append("DrinkHabit", lifestyleWizardData.drinkHabit);
+        const drOpt = drinkOpts.find(o => o.value.toLowerCase() === lifestyleWizardData.drinkHabit.toLowerCase());
+        if (drOpt?.id) fd.append("DrinkHabitId", String(drOpt.id));
+      }
+      if (lifestyleWizardData.cookingSkill) {
+        const ckOpt = cookingOpts.find((o: any) => o.value.toLowerCase() === lifestyleWizardData.cookingSkill.toLowerCase());
+        if (ckOpt?.id) fd.append("CookingSkillId", String(ckOpt.id));
+      }
+      if (lifestyleWizardData.sports.length > 0) fd.append("Sports", lifestyleWizardData.sports.join(', '));
+      if (lifestyleWizardData.languages.length > 0) fd.append("LanguagesKnown", lifestyleWizardData.languages.join(', '));
+      if (lifestyleWizardData.hobbies.length > 0) fd.append("Hobbies", lifestyleWizardData.hobbies.join(', '));
+      if (lifestyleWizardData.interests.length > 0) fd.append("Interests", lifestyleWizardData.interests.join(', '));
+      if (lifestyleWizardData.music.length > 0) fd.append("Music", lifestyleWizardData.music.join(', '));
 
       const res = await updateProfileApi(fd, token);
       if (res.success || (res as any).Success === 1) {
         setFormData((prev: any) => ({
           ...prev,
-          DietType: lifestyleWizardData.dietType,
-          SmokeHabit: lifestyleWizardData.smokeHabit,
-          DrinkHabit: lifestyleWizardData.drinkHabit,
-          Sports: lifestyleWizardData.sports.join(', '),
-          LanguagesKnown: lifestyleWizardData.languages.join(', '),
-          Hobbies: lifestyleWizardData.hobbies.join(', '),
-          Interests: lifestyleWizardData.interests.join(', '),
-          Music: lifestyleWizardData.music.join(', '),
+          DietType: lifestyleWizardData.dietType || prev.DietType,
+          SmokeHabit: lifestyleWizardData.smokeHabit || prev.SmokeHabit,
+          DrinkHabit: lifestyleWizardData.drinkHabit || prev.DrinkHabit,
+          CookingSkill: lifestyleWizardData.cookingSkill || prev.CookingSkill,
+          Sports: lifestyleWizardData.sports.length > 0 ? lifestyleWizardData.sports.join(', ') : prev.Sports,
+          LanguagesKnown: lifestyleWizardData.languages.length > 0 ? lifestyleWizardData.languages.join(', ') : prev.LanguagesKnown,
+          Hobbies: lifestyleWizardData.hobbies.length > 0 ? lifestyleWizardData.hobbies.join(', ') : prev.Hobbies,
+          Interests: lifestyleWizardData.interests.length > 0 ? lifestyleWizardData.interests.join(', ') : prev.Interests,
+          Music: lifestyleWizardData.music.length > 0 ? lifestyleWizardData.music.join(', ') : prev.Music,
         }));
-
-        const nextCompleted = Array.from(new Set([...completedSections, 'lifestyle']));
-        setCompletedSections(nextCompleted);
         closeSheet();
-
-        const newScore = Math.min(100, profileCompletionScore + 10);
-        setCelebrationModal({
-          isOpen: true,
-          title: "Lifestyle & Interest",
-          scoreAdded: 10,
-          remainingScore: 100 - newScore,
-          nextSection: !isOtherCompleted ? 'other' : undefined
-        });
+        toast.success("Lifestyle details updated!", { id: 'nq-toast' });
       } else {
         toast.error(res.message || "Failed to save lifestyle details", { id: 'nq-toast' });
       }
@@ -2123,6 +2083,31 @@ export default function EditMyProfilePage() {
         { id: 2, value: 'Occasionally / Socially' },
         { id: 3, value: 'Planning to Quit' }
       ];
+  const cookingOpts = (masterData.COOKING_SKILLS && masterData.COOKING_SKILLS.length > 0)
+    ? masterData.COOKING_SKILLS
+    : [
+        { id: 1, value: 'Expert / Passionate Cook' },
+        { id: 2, value: 'Can Cook Daily / Basic Meals' },
+        { id: 3, value: 'Basic Tea & Snacks Only' },
+        { id: 4, value: 'Cannot Cook / Willing to Learn' }
+      ];
+  const familyValuesOpts = [
+    { id: 1, value: 'Traditional' },
+    { id: 2, value: 'Moderate' },
+    { id: 3, value: 'Islamic / Deeni' },
+    { id: 4, value: 'Liberal' }
+  ];
+  const isFemaleUser = (formData.Gender || '').toLowerCase() === 'female';
+  const hijabBeardLabel = isFemaleUser ? 'Hijab Preference' : 'Beard Style';
+  const hijabBeardOpts = useMemo(() => {
+    const all = masterData.HIJAB_BEARD || [];
+    if (isFemaleUser) {
+      const f = all.filter((o: any) => /hijab|niqab|modest/i.test(o.value || ''));
+      return f.length > 0 ? f : all;
+    }
+    const m = all.filter((o: any) => /beard|stubble|shaven/i.test(o.value || ''));
+    return m.length > 0 ? m : all;
+  }, [masterData.HIJAB_BEARD, isFemaleUser]);
   const disabilityOpts = (masterData.DISABILITIES && masterData.DISABILITIES.length > 0)
     ? masterData.DISABILITIES
     : [
@@ -2799,6 +2784,46 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
+              {Boolean(formData.FatherName) && (
+                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Father&apos;s Name</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FatherName}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
+              {Boolean(formData.MotherName) && (
+                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Mother&apos;s Name</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MotherName}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
+              {Boolean(formData.FamilyValues) && (
+                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Family Values</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FamilyValues}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
+              {Boolean(formData.FamilyAbout) && (
+                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">About Family</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FamilyAbout}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
               {(formData.TotalSisters !== undefined && formData.TotalSisters !== null) && (
                 <div 
                   onClick={openCountersSheet}
@@ -2864,6 +2889,19 @@ export default function EditMyProfilePage() {
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Keep Roza (Fasts)</span>
                     <span className="text-xs mt-0.5 block">{renderLabel(formData.RozaHabit, "Select Roza Status")}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
+              {Boolean(formData.HijabOrBeard) && (
+                <div
+                  onClick={() => openOptionSheet(hijabBeardLabel, 'HijabOrBeard', formData.HijabOrBeard, hijabBeardOpts)}
+                  className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
+                >
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">{hijabBeardLabel}</span>
+                    <span className="text-xs mt-0.5 block">{renderLabel(formData.HijabOrBeard, `Select ${hijabBeardLabel}`)}</span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </div>
@@ -2943,6 +2981,19 @@ export default function EditMyProfilePage() {
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Drinking Habit</span>
                     <span className="text-xs mt-0.5 block">{renderLabel(formData.DrinkHabit, "Select Drink Status")}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
+              {Boolean(formData.CookingSkill) && (
+                <div
+                  onClick={openLifestyleWizard}
+                  className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
+                >
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Cooking Skills</span>
+                    <span className="text-xs mt-0.5 block">{renderLabel(formData.CookingSkill, "Select Cooking Skills")}</span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </div>
@@ -3263,6 +3314,62 @@ export default function EditMyProfilePage() {
                     </button>
                   </div>
 
+                  {/* Father's Name, Mother's Name & Family Values */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-xs font-bold text-slate-900 block mb-1">Father&apos;s Name</label>
+                      <input
+                        type="text"
+                        value={familyWizardData.fatherName}
+                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, fatherName: e.target.value }))}
+                        placeholder="Enter father's full name"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-900 block mb-1">Mother&apos;s Name</label>
+                      <input
+                        type="text"
+                        value={familyWizardData.motherName}
+                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, motherName: e.target.value }))}
+                        placeholder="Enter mother's full name"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-900 block">Family Values</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {familyValuesOpts.map(opt => {
+                        const isSel = familyWizardData.familyValues.toLowerCase() === opt.value.toLowerCase();
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setFamilyWizardData(prev => ({ ...prev, familyValues: isSel ? '' : opt.value }))}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {opt.value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-900 block mb-1">About Family (Optional)</label>
+                    <textarea
+                      rows={2}
+                      value={familyWizardData.familyAbout}
+                      onChange={(e) => setFamilyWizardData(prev => ({ ...prev, familyAbout: e.target.value }))}
+                      placeholder="Write briefly about your family background..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-[#d91b5c] focus:outline-none"
+                    />
+                  </div>
+
                   {/* Father's Occupation Chips */}
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-900 block">What is your father's occupation?</label>
@@ -3495,6 +3602,28 @@ export default function EditMyProfilePage() {
                     </div>
                   </div>
 
+                  {/* Gender-Smart Hijab / Beard */}
+                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                    <label className="text-xs font-bold text-slate-900 block">{hijabBeardLabel}</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {hijabBeardOpts.map((opt: any) => {
+                        const isSel = religiousWizardData.hijabOrBeard.toLowerCase() === opt.value.toLowerCase();
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setReligiousWizardData(prev => ({ ...prev, hijabOrBeard: isSel ? '' : opt.value }))}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {opt.value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Zakat */}
                   <div className="space-y-1.5 border-t border-slate-100 pt-3">
                     <label className="text-xs font-bold text-slate-900 block">When do you give Zakat?</label>
@@ -3625,6 +3754,28 @@ export default function EditMyProfilePage() {
                             key={opt.value}
                             type="button"
                             onClick={() => setLifestyleWizardData(prev => ({ ...prev, drinkHabit: opt.value }))}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {opt.value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 3b. Cooking Skills */}
+                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                    <label className="text-xs font-bold text-slate-900 block">Cooking Skills</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {cookingOpts.map((opt: any) => {
+                        const isSel = lifestyleWizardData.cookingSkill.toLowerCase() === opt.value.toLowerCase();
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setLifestyleWizardData(prev => ({ ...prev, cookingSkill: isSel ? '' : opt.value }))}
                             className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
                               isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                             }`}
