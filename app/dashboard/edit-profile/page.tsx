@@ -3320,9 +3320,10 @@ export default function EditMyProfilePage() {
                       <label className="text-xs font-bold text-slate-900 block mb-1">Father&apos;s Name</label>
                       <input
                         type="text"
+                        maxLength={60}
                         value={familyWizardData.fatherName}
                         onChange={(e) => setFamilyWizardData(prev => ({ ...prev, fatherName: e.target.value }))}
-                        placeholder="Enter father's full name"
+                        placeholder="Enter father's full name (max 60)"
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
                       />
                     </div>
@@ -3330,9 +3331,10 @@ export default function EditMyProfilePage() {
                       <label className="text-xs font-bold text-slate-900 block mb-1">Mother&apos;s Name</label>
                       <input
                         type="text"
+                        maxLength={60}
                         value={familyWizardData.motherName}
                         onChange={(e) => setFamilyWizardData(prev => ({ ...prev, motherName: e.target.value }))}
-                        placeholder="Enter mother's full name"
+                        placeholder="Enter mother's full name (max 60)"
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
                       />
                     </div>
@@ -3360,9 +3362,13 @@ export default function EditMyProfilePage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-900 block mb-1">About Family (Optional)</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-bold text-slate-900 block">About Family (Optional)</label>
+                      <span className="text-[10px] font-bold text-slate-400">{familyWizardData.familyAbout.length}/500</span>
+                    </div>
                     <textarea
                       rows={2}
+                      maxLength={500}
                       value={familyWizardData.familyAbout}
                       onChange={(e) => setFamilyWizardData(prev => ({ ...prev, familyAbout: e.target.value }))}
                       placeholder="Write briefly about your family background..."
@@ -3955,9 +3961,10 @@ export default function EditMyProfilePage() {
                     <label className="text-xs font-bold text-slate-900 block">College / University Name</label>
                     <input
                       type="text"
+                      maxLength={100}
                       value={otherWizardData.collegeName}
                       onChange={(e) => setOtherWizardData(prev => ({ ...prev, collegeName: e.target.value }))}
-                      placeholder="e.g. Aligarh Muslim University, Jamia Millia Islamia..."
+                      placeholder="e.g. Aligarh Muslim University, Jamia Millia Islamia... (max 100)"
                       className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50"
                     />
                   </div>
@@ -3989,14 +3996,14 @@ export default function EditMyProfilePage() {
                     <label className="text-xs font-bold text-slate-900 block">Partner Expectations</label>
                     <textarea
                       rows={3}
-                      maxLength={600}
+                      maxLength={500}
                       value={otherWizardData.partnerExpectations}
-                      onChange={(e) => setOtherWizardData(prev => ({ ...prev, partnerExpectations: e.target.value.slice(0, 600) }))}
+                      onChange={(e) => setOtherWizardData(prev => ({ ...prev, partnerExpectations: e.target.value.slice(0, 500) }))}
                       placeholder="Describe what qualities, deen, values, and education you are looking for in a partner..."
                       className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50 resize-none leading-relaxed"
                     />
                     <div className="flex justify-end">
-                      <span className="text-[10px] font-bold text-slate-400">{otherWizardData.partnerExpectations.length}/600</span>
+                      <span className="text-[10px] font-bold text-slate-400">{otherWizardData.partnerExpectations.length}/500</span>
                     </div>
                   </div>
                 </div>
