@@ -1732,6 +1732,10 @@ export default function EditMyProfilePage() {
       saveFieldValue('SmokeHabit', selectedObj.value);
     } else if (sheetFieldKey === 'DrinkHabit') {
       saveFieldValue('DrinkHabit', selectedObj.value);
+    } else if (sheetFieldKey === 'CookingSkill') {
+      saveFieldValue('CookingSkill', selectedObj.value, { CookingSkillId: selectedObj.id });
+    } else if (sheetFieldKey === 'FamilyValues') {
+      saveFieldValue('FamilyValues', selectedObj.value, { FamilyValues: selectedObj.id, FamilyValuesName: selectedObj.value });
     } else if (sheetFieldKey === 'CanCook') {
       saveFieldValue('CanCook', selectedObj.value === 'Yes');
     } else {
@@ -2785,7 +2789,7 @@ export default function EditMyProfilePage() {
               )}
 
               {Boolean(formData.FatherName) && (
-                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                <div onClick={() => openTextInputSheet("Father's Name", "Enter father's full name", 'FatherName', formData.FatherName, "e.g. Mohd. Tariq Khan", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Father&apos;s Name</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FatherName}</span>
@@ -2795,7 +2799,7 @@ export default function EditMyProfilePage() {
               )}
 
               {Boolean(formData.MotherName) && (
-                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                <div onClick={() => openTextInputSheet("Mother's Name", "Enter mother's full name", 'MotherName', formData.MotherName, "e.g. Farhana Begum", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Mother&apos;s Name</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MotherName}</span>
@@ -2805,7 +2809,7 @@ export default function EditMyProfilePage() {
               )}
 
               {Boolean(formData.FamilyValues) && (
-                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                <div onClick={() => openOptionSheet('Family Values', 'FamilyValues', formData.FamilyValues, familyValuesOpts)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Family Values</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FamilyValues}</span>
@@ -2815,7 +2819,7 @@ export default function EditMyProfilePage() {
               )}
 
               {Boolean(formData.FamilyAbout) && (
-                <div onClick={openFamilyWizard} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                <div onClick={() => openTextInputSheet("About Family", "Write briefly about your family background", 'FamilyAbout', formData.FamilyAbout, "Describe your family...", 500)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">About Family</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FamilyAbout}</span>
@@ -2988,7 +2992,7 @@ export default function EditMyProfilePage() {
 
               {Boolean(formData.CookingSkill) && (
                 <div
-                  onClick={openLifestyleWizard}
+                  onClick={() => openOptionSheet('Cooking Skills', 'CookingSkill', formData.CookingSkill, cookingOpts)}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
                 >
                   <div>
@@ -3314,67 +3318,77 @@ export default function EditMyProfilePage() {
                     </button>
                   </div>
 
-                  {/* Father's Name, Mother's Name & Family Values */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* Father's Name, Mother's Name & Family Values (Only show pending/unfilled fields in Top Card!) */}
+                  {(!formData.FatherName || !formData.MotherName) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {!formData.FatherName && (
+                        <div>
+                          <label className="text-xs font-bold text-slate-900 block mb-1">Father&apos;s Name</label>
+                          <input
+                            type="text"
+                            maxLength={60}
+                            value={familyWizardData.fatherName}
+                            onChange={(e) => setFamilyWizardData(prev => ({ ...prev, fatherName: e.target.value }))}
+                            placeholder="Enter father's full name (max 60)"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                          />
+                        </div>
+                      )}
+                      {!formData.MotherName && (
+                        <div>
+                          <label className="text-xs font-bold text-slate-900 block mb-1">Mother&apos;s Name</label>
+                          <input
+                            type="text"
+                            maxLength={60}
+                            value={familyWizardData.motherName}
+                            onChange={(e) => setFamilyWizardData(prev => ({ ...prev, motherName: e.target.value }))}
+                            placeholder="Enter mother's full name (max 60)"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {!formData.FamilyValues && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-900 block">Family Values</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {familyValuesOpts.map(opt => {
+                          const isSel = familyWizardData.familyValues.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setFamilyWizardData(prev => ({ ...prev, familyValues: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {!formData.FamilyAbout && (
                     <div>
-                      <label className="text-xs font-bold text-slate-900 block mb-1">Father&apos;s Name</label>
-                      <input
-                        type="text"
-                        maxLength={60}
-                        value={familyWizardData.fatherName}
-                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, fatherName: e.target.value }))}
-                        placeholder="Enter father's full name (max 60)"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs font-bold text-slate-900 block">About Family (Optional)</label>
+                        <span className="text-[10px] font-bold text-slate-400">{familyWizardData.familyAbout.length}/500</span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        maxLength={500}
+                        value={familyWizardData.familyAbout}
+                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, familyAbout: e.target.value }))}
+                        placeholder="Write briefly about your family background..."
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-[#d91b5c] focus:outline-none"
                       />
                     </div>
-                    <div>
-                      <label className="text-xs font-bold text-slate-900 block mb-1">Mother&apos;s Name</label>
-                      <input
-                        type="text"
-                        maxLength={60}
-                        value={familyWizardData.motherName}
-                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, motherName: e.target.value }))}
-                        placeholder="Enter mother's full name (max 60)"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-900 block">Family Values</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {familyValuesOpts.map(opt => {
-                        const isSel = familyWizardData.familyValues.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, familyValues: isSel ? '' : opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs font-bold text-slate-900 block">About Family (Optional)</label>
-                      <span className="text-[10px] font-bold text-slate-400">{familyWizardData.familyAbout.length}/500</span>
-                    </div>
-                    <textarea
-                      rows={2}
-                      maxLength={500}
-                      value={familyWizardData.familyAbout}
-                      onChange={(e) => setFamilyWizardData(prev => ({ ...prev, familyAbout: e.target.value }))}
-                      placeholder="Write briefly about your family background..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-[#d91b5c] focus:outline-none"
-                    />
-                  </div>
+                  )}
 
                   {/* Father's Occupation Chips */}
                   <div className="space-y-2">
@@ -3543,114 +3557,124 @@ export default function EditMyProfilePage() {
 
                 <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-slate-900">
                   {/* Namaz Habit */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-900 block">How often do you offer Namaz (Prayers)?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {namazOpts.map(opt => {
-                        const isSel = religiousWizardData.namazHabit.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setReligiousWizardData(prev => ({ ...prev, namazHabit: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {!formData.NamazHabit && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-900 block">How often do you offer Namaz (Prayers)?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {namazOpts.map(opt => {
+                          const isSel = religiousWizardData.namazHabit.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setReligiousWizardData(prev => ({ ...prev, namazHabit: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Quran Reading */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">How often do you recite the Quran?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {quranOpts.map(opt => {
-                        const isSel = religiousWizardData.quranReading.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setReligiousWizardData(prev => ({ ...prev, quranReading: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {!formData.QuranReading && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">How often do you recite the Quran?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {quranOpts.map(opt => {
+                          const isSel = religiousWizardData.quranReading.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setReligiousWizardData(prev => ({ ...prev, quranReading: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Roza */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Do you keep Roza (fasts)?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {rozaOpts.map(opt => {
-                        const isSel = religiousWizardData.rozaHabit.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setReligiousWizardData(prev => ({ ...prev, rozaHabit: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {!formData.RozaHabit && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Do you keep Roza (fasts)?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {rozaOpts.map(opt => {
+                          const isSel = religiousWizardData.rozaHabit.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setReligiousWizardData(prev => ({ ...prev, rozaHabit: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Gender-Smart Hijab / Beard */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">{hijabBeardLabel}</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {hijabBeardOpts.map((opt: any) => {
-                        const isSel = religiousWizardData.hijabOrBeard.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setReligiousWizardData(prev => ({ ...prev, hijabOrBeard: isSel ? '' : opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {!formData.HijabOrBeard && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">{hijabBeardLabel}</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {hijabBeardOpts.map((opt: any) => {
+                          const isSel = religiousWizardData.hijabOrBeard.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setReligiousWizardData(prev => ({ ...prev, hijabOrBeard: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Zakat */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">When do you give Zakat?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {zakatOpts.map(opt => {
-                        const isSel = religiousWizardData.zakatHabit.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setReligiousWizardData(prev => ({ ...prev, zakatHabit: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {!formData.ZakatHabit && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">When do you give Zakat?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {zakatOpts.map(opt => {
+                          const isSel = religiousWizardData.zakatHabit.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setReligiousWizardData(prev => ({ ...prev, zakatHabit: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Hajj / Umrah */}
                   <div className="space-y-1.5 border-t border-slate-100 pt-3">
@@ -3771,27 +3795,29 @@ export default function EditMyProfilePage() {
                     </div>
                   </div>
 
-                  {/* 3b. Cooking Skills */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Cooking Skills</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {cookingOpts.map((opt: any) => {
-                        const isSel = lifestyleWizardData.cookingSkill.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setLifestyleWizardData(prev => ({ ...prev, cookingSkill: isSel ? '' : opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* 3b. Cooking Skills (Only show if not filled yet) */}
+                  {!formData.CookingSkill && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Cooking Skills</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {cookingOpts.map((opt: any) => {
+                          const isSel = lifestyleWizardData.cookingSkill.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setLifestyleWizardData(prev => ({ ...prev, cookingSkill: isSel ? '' : opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* 4. Sports & Fitness */}
                   <div className="space-y-1.5 border-t border-slate-100 pt-3">
