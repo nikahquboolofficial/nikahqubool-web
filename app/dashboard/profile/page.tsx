@@ -2080,7 +2080,41 @@ export default function ProfileDetailPage() {
           )}
 
           {/* 6. 🏡 FAMILY DETAILS */}
-          {(profileData.familyTypeName || profileData.familyType || profileData.fatherOccupation || profileData.motherOccupation || (profileData.totalBrothers !== undefined && profileData.totalBrothers !== null && Number(profileData.totalBrothers) > 0) || (profileData.totalSisters !== undefined && profileData.totalSisters !== null && Number(profileData.totalSisters) > 0) || profileData.familyAbout) && (
+          {(() => {
+            const isFamilyLockedForFree = !isOwnProfile && !Boolean(profileData.isCurrentUserPaid || profileData.IsCurrentUserPaid);
+            const hasFamilySection = Boolean(
+              isFamilyLockedForFree ||
+              profileData.familyTypeName || profileData.familyType ||
+              profileData.fatherName || profileData.FatherName ||
+              profileData.fatherOccupation || profileData.FatherOccupation ||
+              profileData.motherName || profileData.MotherName ||
+              profileData.motherOccupation || profileData.MotherOccupation ||
+              (profileData.totalBrothers !== undefined && profileData.totalBrothers !== null && Number(profileData.totalBrothers) > 0) ||
+              (profileData.totalSisters !== undefined && profileData.totalSisters !== null && Number(profileData.totalSisters) > 0) ||
+              profileData.familyAbout
+            );
+            if (!hasFamilySection) return null;
+            const renderLockedFamilyRow = (label: string, isOcc: boolean = false) => (
+              <div
+                onClick={() => {
+                  setSubscriptionModalSubtitle("Upgrade to VIP to view Father's & Mother's Name and Occupation.");
+                  setShowSubscriptionModal(true);
+                }}
+                className="flex items-start gap-3.5 cursor-pointer group"
+              >
+                <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                  {isOcc ? <Briefcase size={16} /> : <User size={16} />}
+                </div>
+                <div className="min-w-0 pt-0.5">
+                  <span className="text-[11.5px] text-slate-400 font-medium block">{label}</span>
+                  <span className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200/80 text-[11.5px] font-bold text-[#d91b5c] group-hover:bg-rose-100 transition-colors">
+                    <Lock size={11} />
+                    <span>Upgrade to VIP to view</span>
+                  </span>
+                </div>
+              </div>
+            );
+            return (
             <section id="section-family" className="bg-white rounded-3xl p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.03)] border border-slate-200/75 space-y-4 scroll-mt-20">
               <div className="flex items-center gap-2">
                 <span className="w-1 h-4 rounded-full bg-[#E21E5B]" />
@@ -2131,7 +2165,7 @@ export default function ProfileDetailPage() {
                 )}
 
                 {/* 1. Father's Name */}
-                {(profileData.fatherName || profileData.FatherName) && (
+                {(profileData.fatherName || profileData.FatherName) ? (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
                       <User size={16} />
@@ -2143,10 +2177,10 @@ export default function ProfileDetailPage() {
                       </span>
                     </div>
                   </div>
-                )}
+                ) : isFamilyLockedForFree ? renderLockedFamilyRow("Father's Name", false) : null}
 
                 {/* 2. Father's Occupation */}
-                {(profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || profileData.FatherOccupation) && (
+                {(profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || profileData.FatherOccupation) ? (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
                       <Briefcase size={16} />
@@ -2158,10 +2192,10 @@ export default function ProfileDetailPage() {
                       </span>
                     </div>
                   </div>
-                )}
+                ) : isFamilyLockedForFree ? renderLockedFamilyRow("Father's Occupation", true) : null}
 
                 {/* 3. Mother's Name */}
-                {(profileData.motherName || profileData.MotherName) && (
+                {(profileData.motherName || profileData.MotherName) ? (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
                       <User size={16} />
@@ -2173,10 +2207,10 @@ export default function ProfileDetailPage() {
                       </span>
                     </div>
                   </div>
-                )}
+                ) : isFamilyLockedForFree ? renderLockedFamilyRow("Mother's Name", false) : null}
 
                 {/* 4. Mother's Occupation */}
-                {(profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || profileData.MotherOccupation) && (
+                {(profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || profileData.MotherOccupation) ? (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
                       <Briefcase size={16} />
@@ -2188,7 +2222,7 @@ export default function ProfileDetailPage() {
                       </span>
                     </div>
                   </div>
-                )}
+                ) : isFamilyLockedForFree ? renderLockedFamilyRow("Mother's Occupation", true) : null}
 
                 {/* Siblings — ONLY show when user has > 0 brothers or > 0 sisters */}
                 {(Number(profileData.totalBrothers || 0) > 0 || Number(profileData.totalSisters || 0) > 0) && (
@@ -2218,7 +2252,8 @@ export default function ProfileDetailPage() {
                 </div>
               )}
             </section>
-          )}
+            );
+          })()}
 
           {/* 7. 🕌 RELIGIOUS DETAILS — ONLY show if user actually filled at least 1 religious field */}
           {(() => {
