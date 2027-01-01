@@ -3262,61 +3262,67 @@ export default function EditMyProfilePage() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto space-y-5 pr-1 text-slate-900">
-                  {/* Family Type Chips */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-900 block">What is your family type?</label>
-                    <div className="flex flex-wrap gap-2">
-                      {familyTypeOpts.map(opt => {
-                        const isSel = String(familyWizardData.familyType) === String(opt.id) || String(familyWizardData.familyType) === opt.value;
-                        return (
-                          <button
-                            key={String(opt.id)}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, familyType: Number(opt.id) || 1 }))}
-                            className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* Family Type Chips (Only show if unfilled) */}
+                  {!formData.FamilyType && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-900 block">What is your family type?</label>
+                      <div className="flex flex-wrap gap-2">
+                        {familyTypeOpts.map(opt => {
+                          const isSel = String(familyWizardData.familyType) === String(opt.id) || String(familyWizardData.familyType) === opt.value;
+                          return (
+                            <button
+                              key={String(opt.id)}
+                              type="button"
+                              onClick={() => setFamilyWizardData(prev => ({ ...prev, familyType: Number(opt.id) || 1 }))}
+                              className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Family Status Chips */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-900 block">What is your family status?</label>
-                    <div className="flex flex-wrap gap-2">
-                      {familyStatusOpts.map(opt => {
-                        const isSel = String(familyWizardData.familyStatus) === String(opt.id) || String(familyWizardData.familyStatus) === opt.value;
-                        return (
-                          <button
-                            key={String(opt.id)}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, familyStatus: Number(opt.id) || 2 }))}
-                            className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* Family Status Chips (Only show if unfilled) */}
+                  {!formData.FamilyStatus && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-900 block">What is your family status?</label>
+                      <div className="flex flex-wrap gap-2">
+                        {familyStatusOpts.map(opt => {
+                          const isSel = String(familyWizardData.familyStatus) === String(opt.id) || String(familyWizardData.familyStatus) === opt.value;
+                          return (
+                            <button
+                              key={String(opt.id)}
+                              type="button"
+                              onClick={() => setFamilyWizardData(prev => ({ ...prev, familyStatus: Number(opt.id) || 2 }))}
+                              className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Native Location Link (Screenshot 3) */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 block">What is your native location?</label>
-                    <button
-                      type="button"
-                      onClick={() => openLocationSheet('NativeLocation', 'familyWizard')}
-                      className="text-xs font-bold text-[#d91b5c] hover:underline block"
-                    >
-                      {familyWizardData.nativeLocation || formData.NativeLocation ? `${familyWizardData.nativeLocation || formData.NativeLocation} (Tap to change)` : "+ Add native location"}
-                    </button>
-                  </div>
+                  {/* Native Location Link (Only show if unfilled) */}
+                  {!formData.NativeLocation && (
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-900 block">What is your native location?</label>
+                      <button
+                        type="button"
+                        onClick={() => openLocationSheet('NativeLocation', 'familyWizard')}
+                        className="text-xs font-bold text-[#d91b5c] hover:underline block"
+                      >
+                        {familyWizardData.nativeLocation ? `${familyWizardData.nativeLocation} (Tap to change)` : "+ Add native location"}
+                      </button>
+                    </div>
+                  )}
 
                   {/* Series: Father's Name -> Father's Occupation -> Mother's Name -> Mother's Occupation */}
                   {!formData.FatherName && (
@@ -3433,95 +3439,103 @@ export default function EditMyProfilePage() {
                     </div>
                   )}
 
-                  {/* Sibling Circle Counter Chips (0, 1, 2, 3, 4+) */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-900 block">No. of Brothers</label>
-                    <div className="flex items-center gap-2">
-                      {[0, 1, 2, 3, 4].map(num => {
-                        const isSel = familyWizardData.totalBrothers === num;
-                        return (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, totalBrothers: num, marriedBrothers: num === 0 ? 0 : Math.min(prev.marriedBrothers, num) }))}
-                            className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            {num === 4 ? '4+' : num}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Married Brothers (Only if Brothers > 0) */}
-                  {familyWizardData.totalBrothers > 0 && (
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-900 block">Married Brothers</label>
-                      <div className="flex items-center gap-2">
-                        {Array.from({ length: familyWizardData.totalBrothers + 1 }, (_, i) => i).map(num => {
-                          const isSel = familyWizardData.marriedBrothers === num;
-                          return (
-                            <button
-                              key={num}
-                              type="button"
-                              onClick={() => setFamilyWizardData(prev => ({ ...prev, marriedBrothers: num }))}
-                              className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
-                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              {num}
-                            </button>
-                          );
-                        })}
+                  {/* Sibling Circle Counter Chips (Only show if Brothers == 0) */}
+                  {!(Number(formData.TotalBrothers || 0) > 0) && (
+                    <>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-900 block">No. of Brothers</label>
+                        <div className="flex items-center gap-2">
+                          {[0, 1, 2, 3, 4].map(num => {
+                            const isSel = familyWizardData.totalBrothers === num;
+                            return (
+                              <button
+                                key={num}
+                                type="button"
+                                onClick={() => setFamilyWizardData(prev => ({ ...prev, totalBrothers: num, marriedBrothers: num === 0 ? 0 : Math.min(prev.marriedBrothers, num) }))}
+                                className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
+                                  isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
+                                }`}
+                              >
+                                {num === 4 ? '4+' : num}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
+
+                      {/* Married Brothers (Only if Brothers > 0) */}
+                      {familyWizardData.totalBrothers > 0 && (
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-900 block">Married Brothers</label>
+                          <div className="flex items-center gap-2">
+                            {Array.from({ length: familyWizardData.totalBrothers + 1 }, (_, i) => i).map(num => {
+                              const isSel = familyWizardData.marriedBrothers === num;
+                              return (
+                                <button
+                                  key={num}
+                                  type="button"
+                                  onClick={() => setFamilyWizardData(prev => ({ ...prev, marriedBrothers: num }))}
+                                  className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
+                                    isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {num}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
 
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-900 block">No. of Sisters</label>
-                    <div className="flex items-center gap-2">
-                      {[0, 1, 2, 3, 4].map(num => {
-                        const isSel = familyWizardData.totalSisters === num;
-                        return (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, totalSisters: num, marriedSisters: num === 0 ? 0 : Math.min(prev.marriedSisters, num) }))}
-                            className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            {num === 4 ? '4+' : num}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Married Sisters (Only if Sisters > 0) */}
-                  {familyWizardData.totalSisters > 0 && (
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-900 block">Married Sisters</label>
-                      <div className="flex items-center gap-2">
-                        {Array.from({ length: familyWizardData.totalSisters + 1 }, (_, i) => i).map(num => {
-                          const isSel = familyWizardData.marriedSisters === num;
-                          return (
-                            <button
-                              key={num}
-                              type="button"
-                              onClick={() => setFamilyWizardData(prev => ({ ...prev, marriedSisters: num }))}
-                              className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
-                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              {num}
-                            </button>
-                          );
-                        })}
+                  {!(Number(formData.TotalSisters || 0) > 0) && (
+                    <>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-900 block">No. of Sisters</label>
+                        <div className="flex items-center gap-2">
+                          {[0, 1, 2, 3, 4].map(num => {
+                            const isSel = familyWizardData.totalSisters === num;
+                            return (
+                              <button
+                                key={num}
+                                type="button"
+                                onClick={() => setFamilyWizardData(prev => ({ ...prev, totalSisters: num, marriedSisters: num === 0 ? 0 : Math.min(prev.marriedSisters, num) }))}
+                                className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
+                                  isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
+                                }`}
+                              >
+                                {num === 4 ? '4+' : num}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
+
+                      {/* Married Sisters (Only if Sisters > 0) */}
+                      {familyWizardData.totalSisters > 0 && (
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-900 block">Married Sisters</label>
+                          <div className="flex items-center gap-2">
+                            {Array.from({ length: familyWizardData.totalSisters + 1 }, (_, i) => i).map(num => {
+                              const isSel = familyWizardData.marriedSisters === num;
+                              return (
+                                <button
+                                  key={num}
+                                  type="button"
+                                  onClick={() => setFamilyWizardData(prev => ({ ...prev, marriedSisters: num }))}
+                                  className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border transition-all ${
+                                    isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {num}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -3675,27 +3689,29 @@ export default function EditMyProfilePage() {
                     </div>
                   )}
 
-                  {/* Hajj / Umrah */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Have you performed Hajj or Umrah?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {hajjOpts.map(opt => {
-                        const isSel = religiousWizardData.hajjUmrah.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setReligiousWizardData(prev => ({ ...prev, hajjUmrah: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* Hajj / Umrah (Only show if unfilled) */}
+                  {!formData.HajjUmrah && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Have you performed Hajj or Umrah?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {hajjOpts.map(opt => {
+                          const isSel = religiousWizardData.hajjUmrah.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setReligiousWizardData(prev => ({ ...prev, hajjUmrah: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 <button
@@ -3728,71 +3744,77 @@ export default function EditMyProfilePage() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-slate-900">
-                  {/* 1. Diet Preference Chips */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-900 block">What is your diet preference?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {dietOpts.map(opt => {
-                        const isSel = lifestyleWizardData.dietType.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setLifestyleWizardData(prev => ({ ...prev, dietType: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* 1. Diet Preference Chips (Only show if unfilled) */}
+                  {!formData.DietType && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-900 block">What is your diet preference?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {dietOpts.map(opt => {
+                          const isSel = lifestyleWizardData.dietType.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setLifestyleWizardData(prev => ({ ...prev, dietType: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* 2. Smoking Habit */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Smoking Habit</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {smokeOpts.map(opt => {
-                        const isSel = lifestyleWizardData.smokeHabit.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setLifestyleWizardData(prev => ({ ...prev, smokeHabit: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* 2. Smoking Habit (Only show if unfilled) */}
+                  {!formData.SmokeHabit && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Smoking Habit</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {smokeOpts.map(opt => {
+                          const isSel = lifestyleWizardData.smokeHabit.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setLifestyleWizardData(prev => ({ ...prev, smokeHabit: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* 3. Drinking Habit */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Drinking Habit</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {drinkOpts.map(opt => {
-                        const isSel = lifestyleWizardData.drinkHabit.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setLifestyleWizardData(prev => ({ ...prev, drinkHabit: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* 3. Drinking Habit (Only show if unfilled) */}
+                  {!formData.DrinkHabit && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Drinking Habit</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {drinkOpts.map(opt => {
+                          const isSel = lifestyleWizardData.drinkHabit.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setLifestyleWizardData(prev => ({ ...prev, drinkHabit: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* 3b. Cooking Skills (Only show if not filled yet) */}
                   {!formData.CookingSkill && (
@@ -3818,137 +3840,145 @@ export default function EditMyProfilePage() {
                     </div>
                   )}
 
-                  {/* 4. Sports & Fitness */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-900">Sports & Fitness</label>
-                      {lifestyleWizardData.sports.length > 0 && (
-                        <button 
-                          type="button" 
+                  {/* 4. Sports & Fitness (Only show if unfilled) */}
+                  {!formData.Sports && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-900">Sports & Fitness</label>
+                        {lifestyleWizardData.sports.length > 0 && (
+                          <button 
+                            type="button" 
+                            onClick={() => openMultiSelectSheet('Sports', true)}
+                            className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        )}
+                      </div>
+                      {lifestyleWizardData.sports.length === 0 ? (
+                        <button
+                          type="button"
                           onClick={() => openMultiSelectSheet('Sports', true)}
-                          className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Edit3 size={12} /> Edit
+                          <Plus size={14} /> Add Sports & Fitness
                         </button>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {lifestyleWizardData.sports.map(sp => (
+                            <span key={sp} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
+                              {sp}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    {lifestyleWizardData.sports.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => openMultiSelectSheet('Sports', true)}
-                        className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Plus size={14} /> Add Sports & Fitness
-                      </button>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {lifestyleWizardData.sports.map(sp => (
-                          <span key={sp} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
-                            {sp}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  )}
 
-                  {/* 5. Languages Known */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-900">Which languages do you know?</label>
-                      {lifestyleWizardData.languages.length > 0 && (
-                        <button 
-                          type="button" 
+                  {/* 5. Languages Known (Only show if unfilled) */}
+                  {!formData.LanguagesKnown && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-900">Which languages do you know?</label>
+                        {lifestyleWizardData.languages.length > 0 && (
+                          <button 
+                            type="button" 
+                            onClick={() => openMultiSelectSheet('LanguagesKnown', true)}
+                            className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        )}
+                      </div>
+                      {lifestyleWizardData.languages.length === 0 ? (
+                        <button
+                          type="button"
                           onClick={() => openMultiSelectSheet('LanguagesKnown', true)}
-                          className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Edit3 size={12} /> Edit
+                          <Plus size={14} /> Add Languages
                         </button>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {lifestyleWizardData.languages.map(lang => (
+                            <span key={lang} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
+                              {lang}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    {lifestyleWizardData.languages.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => openMultiSelectSheet('LanguagesKnown', true)}
-                        className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Plus size={14} /> Add Languages
-                      </button>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {lifestyleWizardData.languages.map(lang => (
-                          <span key={lang} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
-                            {lang}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  )}
 
-                  {/* 6. Hobbies */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-900">Hobbies</label>
-                      {lifestyleWizardData.hobbies.length > 0 && (
-                        <button 
-                          type="button" 
+                  {/* 6. Hobbies (Only show if unfilled) */}
+                  {!formData.Hobbies && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-900">Hobbies</label>
+                        {lifestyleWizardData.hobbies.length > 0 && (
+                          <button 
+                            type="button" 
+                            onClick={() => openMultiSelectSheet('Hobbies', true)}
+                            className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        )}
+                      </div>
+                      {lifestyleWizardData.hobbies.length === 0 ? (
+                        <button
+                          type="button"
                           onClick={() => openMultiSelectSheet('Hobbies', true)}
-                          className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Edit3 size={12} /> Edit
+                          <Plus size={14} /> Add Hobbies
                         </button>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {lifestyleWizardData.hobbies.map(hob => (
+                            <span key={hob} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
+                              {hob}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    {lifestyleWizardData.hobbies.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => openMultiSelectSheet('Hobbies', true)}
-                        className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Plus size={14} /> Add Hobbies
-                      </button>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {lifestyleWizardData.hobbies.map(hob => (
-                          <span key={hob} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
-                            {hob}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  )}
 
-                  {/* 7. Music Preferences */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-900">Music</label>
-                      {lifestyleWizardData.music.length > 0 && (
-                        <button 
-                          type="button" 
+                  {/* 7. Music Preferences (Only show if unfilled) */}
+                  {!formData.Music && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-900">Music</label>
+                        {lifestyleWizardData.music.length > 0 && (
+                          <button 
+                            type="button" 
+                            onClick={() => openMultiSelectSheet('Music', true)}
+                            className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        )}
+                      </div>
+                      {lifestyleWizardData.music.length === 0 ? (
+                        <button
+                          type="button"
                           onClick={() => openMultiSelectSheet('Music', true)}
-                          className="text-[#d91b5c] text-xs font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Edit3 size={12} /> Edit
+                          <Plus size={14} /> Add Music
                         </button>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {lifestyleWizardData.music.map(item => (
+                            <span key={item} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
+                              {item}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    {lifestyleWizardData.music.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => openMultiSelectSheet('Music', true)}
-                        className="w-full py-2 px-3 rounded-xl border border-dashed border-[#d91b5c] text-[#d91b5c] font-bold text-xs bg-rose-50/40 hover:bg-rose-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Plus size={14} /> Add Music
-                      </button>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {lifestyleWizardData.music.map(item => (
-                          <span key={item} className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-[11px] font-semibold border border-slate-200">
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
 
                 <button
