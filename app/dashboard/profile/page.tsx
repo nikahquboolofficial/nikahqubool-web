@@ -2100,36 +2100,6 @@ export default function ProfileDetailPage() {
                   </div>
                 </div>
 
-                {/* Father's Name (VIP / Own Profile only — masked by server for Free users) */}
-                {(profileData.fatherName || profileData.FatherName) && (
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                      <User size={16} />
-                    </div>
-                    <div className="min-w-0 pt-0.5">
-                      <span className="text-[11.5px] text-slate-400 font-medium block">Father&apos;s Name</span>
-                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                        {profileData.fatherName || profileData.FatherName}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Mother's Name (VIP / Own Profile only — masked by server for Free users) */}
-                {(profileData.motherName || profileData.MotherName) && (
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
-                      <User size={16} />
-                    </div>
-                    <div className="min-w-0 pt-0.5">
-                      <span className="text-[11.5px] text-slate-400 font-medium block">Mother&apos;s Name</span>
-                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
-                        {profileData.motherName || profileData.MotherName}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
                 {/* Native Place */}
                 {(profileData.nativeCityName || profileData.NativeCityName) && (
                   <div className="flex items-start gap-3.5">
@@ -2160,7 +2130,22 @@ export default function ProfileDetailPage() {
                   </div>
                 )}
 
-                {/* Father's Occupation */}
+                {/* 1. Father's Name */}
+                {(profileData.fatherName || profileData.FatherName) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <User size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Father&apos;s Name</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {profileData.fatherName || profileData.FatherName}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. Father's Occupation */}
                 {(profileData.fatherOccupationName || profileData.FatherOccupationName || profileData.fatherOccupation || profileData.FatherOccupation) && (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
@@ -2175,7 +2160,22 @@ export default function ProfileDetailPage() {
                   </div>
                 )}
 
-                {/* Mother's Occupation */}
+                {/* 3. Mother's Name */}
+                {(profileData.motherName || profileData.MotherName) && (
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">
+                      <User size={16} />
+                    </div>
+                    <div className="min-w-0 pt-0.5">
+                      <span className="text-[11.5px] text-slate-400 font-medium block">Mother&apos;s Name</span>
+                      <span className="text-[13.5px] font-medium text-slate-800 block mt-0.5">
+                        {profileData.motherName || profileData.MotherName}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. Mother's Occupation */}
                 {(profileData.motherOccupationName || profileData.MotherOccupationName || profileData.motherOccupation || profileData.MotherOccupation) && (
                   <div className="flex items-start gap-3.5">
                     <div className="w-9 h-9 rounded-full bg-[#FFF5F8] border border-rose-100/90 flex items-center justify-center text-[#d91b5c] shrink-0">

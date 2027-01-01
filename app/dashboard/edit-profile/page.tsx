@@ -2745,6 +2745,16 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
+              {Boolean(formData.FatherName) && (
+                <div onClick={() => openTextInputSheet("Father's Name", "Enter father's full name", 'FatherName', formData.FatherName, "e.g. Mohd. Tariq Khan", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Father&apos;s Name</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FatherName}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
               {Boolean(formData.FatherOccupation && formData.FatherOccupation !== 'None') && (
                 <div 
                   onClick={() => openOptionSheet("Select Father's Profession", "FatherOccupation", formData.FatherOccupation, parentOccupationOpts)}
@@ -2758,6 +2768,16 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
+              {Boolean(formData.MotherName) && (
+                <div onClick={() => openTextInputSheet("Mother's Name", "Enter mother's full name", 'MotherName', formData.MotherName, "e.g. Farhana Begum", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-900 block">Mother&apos;s Name</span>
+                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MotherName}</span>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              )}
+
               {Boolean(formData.MotherOccupation && formData.MotherOccupation !== 'None') && (
                 <div 
                   onClick={() => openOptionSheet("Select Mother's Profession", "MotherOccupation", formData.MotherOccupation, parentOccupationOpts)}
@@ -2766,26 +2786,6 @@ export default function EditMyProfilePage() {
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Mother&apos;s Occupation</span>
                     <span className="text-xs mt-0.5 block">{renderLabel(getMasterLabel('PARENT_OCCUPATIONS', formData.MotherOccupation) || formData.MotherOccupation, "Select Occupation")}</span>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-400" />
-                </div>
-              )}
-
-              {Boolean(formData.FatherName) && (
-                <div onClick={() => openTextInputSheet("Father's Name", "Enter father's full name", 'FatherName', formData.FatherName, "e.g. Mohd. Tariq Khan", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
-                  <div>
-                    <span className="text-[13px] font-bold text-slate-900 block">Father&apos;s Name</span>
-                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.FatherName}</span>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-400" />
-                </div>
-              )}
-
-              {Boolean(formData.MotherName) && (
-                <div onClick={() => openTextInputSheet("Mother's Name", "Enter mother's full name", 'MotherName', formData.MotherName, "e.g. Farhana Begum", 60)} className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer">
-                  <div>
-                    <span className="text-[13px] font-bold text-slate-900 block">Mother&apos;s Name</span>
-                    <span className="text-xs text-slate-600 font-medium mt-0.5 block">{formData.MotherName}</span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </div>
@@ -3318,35 +3318,78 @@ export default function EditMyProfilePage() {
                     </button>
                   </div>
 
-                  {/* Father's Name, Mother's Name & Family Values (Only show pending/unfilled fields in Top Card!) */}
-                  {(!formData.FatherName || !formData.MotherName) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {!formData.FatherName && (
-                        <div>
-                          <label className="text-xs font-bold text-slate-900 block mb-1">Father&apos;s Name</label>
-                          <input
-                            type="text"
-                            maxLength={60}
-                            value={familyWizardData.fatherName}
-                            onChange={(e) => setFamilyWizardData(prev => ({ ...prev, fatherName: e.target.value }))}
-                            placeholder="Enter father's full name (max 60)"
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
-                          />
-                        </div>
-                      )}
-                      {!formData.MotherName && (
-                        <div>
-                          <label className="text-xs font-bold text-slate-900 block mb-1">Mother&apos;s Name</label>
-                          <input
-                            type="text"
-                            maxLength={60}
-                            value={familyWizardData.motherName}
-                            onChange={(e) => setFamilyWizardData(prev => ({ ...prev, motherName: e.target.value }))}
-                            placeholder="Enter mother's full name (max 60)"
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
-                          />
-                        </div>
-                      )}
+                  {/* Series: Father's Name -> Father's Occupation -> Mother's Name -> Mother's Occupation */}
+                  {!formData.FatherName && (
+                    <div>
+                      <label className="text-xs font-bold text-slate-900 block mb-1">Father&apos;s Name</label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={familyWizardData.fatherName}
+                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, fatherName: e.target.value }))}
+                        placeholder="Enter father's full name (max 60)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {!(formData.FatherOccupation && formData.FatherOccupation !== 'None') && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-900 block">What is your father&apos;s occupation?</label>
+                      <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
+                        {parentOccupationOpts.map(opt => {
+                          const isSel = familyWizardData.fatherOccupation.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={String(opt.id || opt.value)}
+                              type="button"
+                              onClick={() => setFamilyWizardData(prev => ({ ...prev, fatherOccupation: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {!formData.MotherName && (
+                    <div>
+                      <label className="text-xs font-bold text-slate-900 block mb-1">Mother&apos;s Name</label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={familyWizardData.motherName}
+                        onChange={(e) => setFamilyWizardData(prev => ({ ...prev, motherName: e.target.value }))}
+                        placeholder="Enter mother's full name (max 60)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#d91b5c] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {!(formData.MotherOccupation && formData.MotherOccupation !== 'None') && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-900 block">What is your mother&apos;s occupation?</label>
+                      <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
+                        {parentOccupationOpts.map(opt => {
+                          const isSel = familyWizardData.motherOccupation.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={String(opt.id || opt.value)}
+                              type="button"
+                              onClick={() => setFamilyWizardData(prev => ({ ...prev, motherOccupation: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -3389,50 +3432,6 @@ export default function EditMyProfilePage() {
                       />
                     </div>
                   )}
-
-                  {/* Father's Occupation Chips */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-900 block">What is your father's occupation?</label>
-                    <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
-                      {parentOccupationOpts.map(opt => {
-                        const isSel = familyWizardData.fatherOccupation.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={String(opt.id || opt.value)}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, fatherOccupation: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Mother's Occupation Chips */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-900 block">What is your mother's occupation?</label>
-                    <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
-                      {parentOccupationOpts.map(opt => {
-                        const isSel = familyWizardData.motherOccupation.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={String(opt.id || opt.value)}
-                            type="button"
-                            onClick={() => setFamilyWizardData(prev => ({ ...prev, motherOccupation: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
 
                   {/* Sibling Circle Counter Chips (0, 1, 2, 3, 4+) */}
                   <div className="space-y-2">
