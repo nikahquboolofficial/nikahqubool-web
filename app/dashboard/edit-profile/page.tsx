@@ -768,7 +768,7 @@ export default function EditMyProfilePage() {
     return Math.min(100, score);
   }, [isPhotosCompleted, isFamilyCompleted, isReligiousCompleted, isLifestyleCompleted, isOtherCompleted]);
 
-  // 🌟 UNCOMPLETED TRAY CARDS (Screenshot 6)
+  // 🌟 UNCOMPLETED TRAY CARDS (Zero stale closures — action dispatched by key on click!)
   const incompleteCards = useMemo(() => {
     const list: Array<{
       key: string;
@@ -776,7 +776,6 @@ export default function EditMyProfilePage() {
       scoreBadge: string;
       scoreVal: number;
       actionLabel: string;
-      onAction: () => void;
     }> = [];
 
     if (!isPhotosCompleted) {
@@ -786,12 +785,6 @@ export default function EditMyProfilePage() {
         scoreBadge: '+20% Score',
         scoreVal: 20,
         actionLabel: 'Add Details',
-        onAction: () => {
-          if (typeof window !== "undefined") {
-            sessionStorage.setItem('gallery_return_url', '/dashboard/edit-profile');
-          }
-          router.push('/dashboard/gallery?returnUrl=/dashboard/edit-profile');
-        }
       });
     }
 
@@ -802,7 +795,6 @@ export default function EditMyProfilePage() {
         scoreBadge: '+10% Score',
         scoreVal: 10,
         actionLabel: 'Add Details',
-        onAction: () => openFamilyWizard()
       });
     }
 
@@ -813,7 +805,6 @@ export default function EditMyProfilePage() {
         scoreBadge: '+5% Score',
         scoreVal: 5,
         actionLabel: 'Add Details',
-        onAction: () => openReligiousWizard()
       });
     }
 
@@ -824,7 +815,6 @@ export default function EditMyProfilePage() {
         scoreBadge: '+10% Score',
         scoreVal: 10,
         actionLabel: 'Add Details',
-        onAction: () => openLifestyleWizard()
       });
     }
 
@@ -835,7 +825,6 @@ export default function EditMyProfilePage() {
         scoreBadge: '+5% Score',
         scoreVal: 5,
         actionLabel: 'Add Details',
-        onAction: () => openOtherWizard()
       });
     }
 
@@ -846,12 +835,30 @@ export default function EditMyProfilePage() {
         scoreBadge: '',
         scoreVal: 0,
         actionLabel: formData.GovtIdDocUrl ? 'Under Review ⏳' : 'Verify Profile',
-        onAction: () => router.push('/dashboard/verification')
       });
     }
 
     return list;
   }, [isPhotosCompleted, isFamilyCompleted, isReligiousCompleted, isLifestyleCompleted, isOtherCompleted, isVerifiedCompleted, formData.GovtIdDocUrl]);
+
+  const handleIncompleteCardClick = (key: string) => {
+    if (key === 'photos') {
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem('gallery_return_url', '/dashboard/edit-profile');
+      }
+      router.push('/dashboard/gallery?returnUrl=/dashboard/edit-profile');
+    } else if (key === 'family') {
+      openFamilyWizard();
+    } else if (key === 'religious') {
+      openReligiousWizard();
+    } else if (key === 'lifestyle') {
+      openLifestyleWizard();
+    } else if (key === 'other') {
+      openOtherWizard();
+    } else if (key === 'verify') {
+      router.push('/dashboard/verification');
+    }
+  };
 
   // Open Family Wizard
   const openFamilyWizard = () => {
@@ -1196,21 +1203,19 @@ export default function EditMyProfilePage() {
     }
   };
 
-  // 🌟 SAVE OTHER WIZARD HANDLER
+  // 🌟 SAVE OTHER WIZARD HANDLER (1-Field Partial Save — Zero Forced All-Field Blocker!)
   const handleSaveOtherWizard = async () => {
     const token = getAuthToken();
     if (!token) return;
 
-    if (!otherWizardData.collegeName.trim()) {
-      toast.error("Please enter College / University Name.", { id: 'nq-toast' });
-      return;
-    }
-    if (!otherWizardData.disability) {
-      toast.error("Please select Disability status.", { id: 'nq-toast' });
-      return;
-    }
-    if (!otherWizardData.partnerExpectations.trim()) {
-      toast.error("Please enter Partner Expectations.", { id: 'nq-toast' });
+    const hasAny = Boolean(
+      otherWizardData.collegeName.trim() ||
+      otherWizardData.disability ||
+      otherWizardData.partnerExpectations.trim() ||
+      otherWizardData.aboutMe.trim()
+    );
+    if (!hasAny) {
+      toast.error("Please fill or select at least 1 detail to save.", { id: 'nq-toast' });
       return;
     }
 
@@ -1218,37 +1223,28 @@ export default function EditMyProfilePage() {
     try {
       const fd = new FormData();
       fd.append("UserId", String(formData.UserId || 0));
-      fd.append("CollegeName", otherWizardData.collegeName.trim());
-      fd.append("Disability", otherWizardData.disability);
-      const dOpt = disabilityOpts.find(o => o.value.toLowerCase() === otherWizardData.disability.toLowerCase());
-      if (dOpt?.id) fd.append("DisabilityId", String(dOpt.id));
-      fd.append("PartnerExpectations", otherWizardData.partnerExpectations.trim());
-      if (otherWizardData.aboutMe) {
+      if (otherWizardData.collegeName.trim()) fd.append("CollegeName", otherWizardData.collegeName.trim());
+      if (otherWizardData.disability) {
+        fd.append("Disability", otherWizardData.disability);
+        const dOpt = disabilityOpts.find(o => o.value.toLowerCase() === otherWizardData.disability.toLowerCase());
+        if (dOpt?.id) fd.append("DisabilityId", String(dOpt.id));
+      }
+      if (otherWizardData.partnerExpectations.trim()) fd.append("PartnerExpectations", otherWizardData.partnerExpectations.trim());
+      if (otherWizardData.aboutMe.trim()) {
         fd.append("AboutMe", otherWizardData.aboutMe.trim());
       }
-      fd.append("CompletedSection", "other");
 
       const res = await updateProfileApi(fd, token);
       if (res.success || (res as any).Success === 1) {
         setFormData((prev: any) => ({
           ...prev,
-          CollegeName: otherWizardData.collegeName.trim(),
-          Disability: otherWizardData.disability,
-          PartnerExpectations: otherWizardData.partnerExpectations.trim(),
-          ...(otherWizardData.aboutMe ? { AboutMe: otherWizardData.aboutMe.trim() } : {}),
+          ...(otherWizardData.collegeName.trim() ? { CollegeName: otherWizardData.collegeName.trim() } : {}),
+          ...(otherWizardData.disability ? { Disability: otherWizardData.disability } : {}),
+          ...(otherWizardData.partnerExpectations.trim() ? { PartnerExpectations: otherWizardData.partnerExpectations.trim() } : {}),
+          ...(otherWizardData.aboutMe.trim() ? { AboutMe: otherWizardData.aboutMe.trim() } : {}),
         }));
-
-        const nextCompleted = Array.from(new Set([...completedSections, 'other']));
-        setCompletedSections(nextCompleted);
         closeSheet();
-
-        const newScore = Math.min(100, profileCompletionScore + 5);
-        setCelebrationModal({
-          isOpen: true,
-          title: "Other Details",
-          scoreAdded: 5,
-          remainingScore: 100 - newScore,
-        });
+        toast.success("Other details updated!", { id: 'nq-toast' });
       } else {
         toast.error(res.message || "Failed to save details", { id: 'nq-toast' });
       }
@@ -1603,23 +1599,8 @@ export default function EditMyProfilePage() {
   };
 
   const handleSaveMultiSelect = () => {
-    if (openedFromWizard === 'lifestyleWizard') {
-      if (multiSelectKey === 'LanguagesKnown') {
-        setLifestyleWizardData(prev => ({ ...prev, languages: multiSelectItems }));
-      } else if (multiSelectKey === 'Hobbies') {
-        setLifestyleWizardData(prev => ({ ...prev, hobbies: multiSelectItems }));
-      } else if (multiSelectKey === 'Interests') {
-        setLifestyleWizardData(prev => ({ ...prev, interests: multiSelectItems }));
-      } else if (multiSelectKey === 'Music') {
-        setLifestyleWizardData(prev => ({ ...prev, music: multiSelectItems }));
-      } else if (multiSelectKey === 'Sports') {
-        setLifestyleWizardData(prev => ({ ...prev, sports: multiSelectItems }));
-      }
-      setOpenedFromWizard(null);
-      setActiveSheet('lifestyleWizard');
-      return;
-    }
     const joined = multiSelectItems.join(', ');
+    setOpenedFromWizard(null);
     saveFieldValue(multiSelectKey, joined);
   };
 
@@ -2288,7 +2269,7 @@ export default function EditMyProfilePage() {
             {incompleteCards.map((card) => (
               <div
                 key={card.key}
-                onClick={card.onAction}
+                onClick={() => handleIncompleteCardClick(card.key)}
                 className="min-w-[190px] p-3.5 rounded-2xl bg-white border border-rose-200/80 hover:border-[#d91b5c] shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-all cursor-pointer flex flex-col justify-between gap-2 shrink-0 group"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -4011,56 +3992,62 @@ export default function EditMyProfilePage() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-slate-900">
-                  {/* 1. College Name */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-900 block">College / University Name</label>
-                    <input
-                      type="text"
-                      maxLength={100}
-                      value={otherWizardData.collegeName}
-                      onChange={(e) => setOtherWizardData(prev => ({ ...prev, collegeName: e.target.value }))}
-                      placeholder="e.g. Aligarh Muslim University, Jamia Millia Islamia... (max 100)"
-                      className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50"
-                    />
-                  </div>
-
-                  {/* 2. Physical Disability */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Do you have any disability?</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {disabilityOpts.map(opt => {
-                        const isSel = otherWizardData.disability.toLowerCase() === opt.value.toLowerCase();
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setOtherWizardData(prev => ({ ...prev, disability: opt.value }))}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all ${
-                              isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.value}
-                          </button>
-                        );
-                      })}
+                  {/* 1. College Name (Only show if unfilled) */}
+                  {!formData.CollegeName && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-900 block">College / University Name</label>
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={otherWizardData.collegeName}
+                        onChange={(e) => setOtherWizardData(prev => ({ ...prev, collegeName: e.target.value }))}
+                        placeholder="e.g. Aligarh Muslim University, Jamia Millia Islamia... (max 100)"
+                        className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50"
+                      />
                     </div>
-                  </div>
+                  )}
 
-                  {/* 3. Partner Expectations */}
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                    <label className="text-xs font-bold text-slate-900 block">Partner Expectations</label>
-                    <textarea
-                      rows={3}
-                      maxLength={500}
-                      value={otherWizardData.partnerExpectations}
-                      onChange={(e) => setOtherWizardData(prev => ({ ...prev, partnerExpectations: e.target.value.slice(0, 500) }))}
-                      placeholder="Describe what qualities, deen, values, and education you are looking for in a partner..."
-                      className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50 resize-none leading-relaxed"
-                    />
-                    <div className="flex justify-end">
-                      <span className="text-[10px] font-bold text-slate-400">{otherWizardData.partnerExpectations.length}/500</span>
+                  {/* 2. Physical Disability (Only show if unfilled) */}
+                  {!formData.Disability && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Do you have any disability?</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {disabilityOpts.map(opt => {
+                          const isSel = otherWizardData.disability.toLowerCase() === opt.value.toLowerCase();
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setOtherWizardData(prev => ({ ...prev, disability: opt.value }))}
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                                isSel ? 'bg-[#d91b5c] text-white border-[#d91b5c]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {opt.value}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {/* 3. Partner Expectations (Only show if unfilled) */}
+                  {!formData.PartnerExpectations && (
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <label className="text-xs font-bold text-slate-900 block">Partner Expectations</label>
+                      <textarea
+                        rows={3}
+                        maxLength={500}
+                        value={otherWizardData.partnerExpectations}
+                        onChange={(e) => setOtherWizardData(prev => ({ ...prev, partnerExpectations: e.target.value.slice(0, 500) }))}
+                        placeholder="Describe what qualities, deen, values, and education you are looking for in a partner..."
+                        className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#d91b5c]/20 bg-slate-50/50 resize-none leading-relaxed"
+                      />
+                      <div className="flex justify-end">
+                        <span className="text-[10px] font-bold text-slate-400">{otherWizardData.partnerExpectations.length}/500</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -4272,29 +4259,8 @@ export default function EditMyProfilePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (openedFromWizard === 'familyWizard') {
-                        if (!selectedCountryId || !selectedStateId || !selectedCityId) {
-                          toast.error("Please select Country, State, and City.", { id: 'nq-toast' });
-                          return;
-                        }
-                        const countryObj = countriesList.find(c => Number(c.id) === selectedCountryId);
-                        const stateObj = countryStates.find(s => Number(s.id) === selectedStateId);
-                        const cityObj = stateCities.find(c => Number(c.id) === selectedCityId);
-                        const cntName = countryObj?.value || '';
-                        const sName = stateObj?.value || '';
-                        const cName = cityObj?.value || '';
-                        setFamilyWizardData(prev => ({
-                          ...prev,
-                          nativeCountryId: selectedCountryId,
-                          nativeStateId: selectedStateId,
-                          nativeCityId: selectedCityId,
-                          nativeLocation: [cName, sName, cntName].filter(Boolean).join(', ')
-                        }));
-                        setOpenedFromWizard(null);
-                        setActiveSheet('familyWizard');
-                      } else {
-                        handleSaveLocation();
-                      }
+                      setOpenedFromWizard(null);
+                      handleSaveLocation();
                     }}
                     disabled={Boolean(savingField) || !selectedCountryId || !selectedStateId || !selectedCityId}
                     className="w-full py-3.5 rounded-full bg-[#d91b5c] hover:bg-[#b8144b] text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-98 flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#d91b5c]"
