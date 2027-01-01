@@ -2811,7 +2811,7 @@ export default function EditMyProfilePage() {
                 </div>
               )}
 
-              {(formData.TotalBrothers !== undefined && formData.TotalBrothers !== null) && (
+              {Number(formData.TotalBrothers || 0) > 0 && (
                 <div
                   onClick={openCountersSheet}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2819,16 +2819,16 @@ export default function EditMyProfilePage() {
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Brother</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">
-                      {Number(formData.TotalBrothers) > 0
-                        ? `${formData.TotalBrothers}, (${formData.MarriedBrothers || 0} Married)`
-                        : '0'}
+                      {Number(formData.MarriedBrothers || 0) > 0
+                        ? `${formData.TotalBrothers}, (${formData.MarriedBrothers} Married)`
+                        : `${formData.TotalBrothers}`}
                     </span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
                 </div>
               )}
 
-              {(formData.TotalSisters !== undefined && formData.TotalSisters !== null) && (
+              {Number(formData.TotalSisters || 0) > 0 && (
                 <div
                   onClick={openCountersSheet}
                   className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors cursor-pointer"
@@ -2836,9 +2836,9 @@ export default function EditMyProfilePage() {
                   <div>
                     <span className="text-[13px] font-bold text-slate-900 block">Sister</span>
                     <span className="text-xs text-slate-600 font-medium mt-0.5 block">
-                      {Number(formData.TotalSisters) > 0
-                        ? `${formData.TotalSisters}, (${formData.MarriedSisters || 0} Married)`
-                        : '0'}
+                      {Number(formData.MarriedSisters || 0) > 0
+                        ? `${formData.TotalSisters}, (${formData.MarriedSisters} Married)`
+                        : `${formData.TotalSisters}`}
                     </span>
                   </div>
                   <ChevronRight size={16} className="text-slate-400" />
