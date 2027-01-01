@@ -819,11 +819,19 @@ export default function VIPCleanDashboardPage() {
             />
           </div>
         ) : loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <ProfileCardSkeleton key={idx} />
-            ))}
-          </div>
+          <RosePulseLoader
+            title={
+              activeTab === 'online'
+                ? 'Finding members online now…'
+                : 'Finding your best matches…'
+            }
+            subtitle={
+              activeTab === 'online'
+                ? 'Checking active verified profiles'
+                : 'Curating verified profiles for you'
+            }
+            minHeightClass="min-h-[58vh]"
+          />
         ) : displayedProfiles.length === 0 ? (
           <div className="py-16 px-4 text-center max-w-md mx-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 text-[#d91b5c] flex items-center justify-center mx-auto shadow-xs">
