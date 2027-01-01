@@ -1083,12 +1083,22 @@ function SettingsContent() {
       case 'namaz': {
         const list = prefData.namazHabits || [];
         if (list.length === 0) return 'Not set';
-        return list.length <= 2 ? list.join(', ') : `${list[0]} (+${list.length - 1})`;
+        const opts = (masterData.NAMAZ_HABITS && masterData.NAMAZ_HABITS.length > 0) ? masterData.NAMAZ_HABITS : PREF_NAMAZ_OPTIONS;
+        const names = list.map((item: any) => {
+          const m = opts.find((o) => String(o.id) === String(item) || o.value.toLowerCase() === String(item).toLowerCase());
+          return m ? m.value : String(item);
+        });
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       case 'hijab': {
         const list = prefData.hijabOrBeard || [];
         if (list.length === 0) return 'Not set';
-        return list.length <= 2 ? list.join(', ') : `${list[0]} (+${list.length - 1})`;
+        const opts = (masterData.HIJAB_BEARD && masterData.HIJAB_BEARD.length > 0) ? masterData.HIJAB_BEARD : PREF_HIJAB_BEARD_OPTIONS;
+        const names = list.map((item: any) => {
+          const m = opts.find((o) => String(o.id) === String(item) || o.value.toLowerCase() === String(item).toLowerCase());
+          return m ? m.value : String(item);
+        });
+        return names.length <= 2 ? names.join(', ') : `${names[0]} (+${names.length - 1})`;
       }
       default:
         return 'Not set';
